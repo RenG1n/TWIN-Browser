@@ -86,6 +86,10 @@
     XCTAssertNil([BrowserAddressResolver URLForAddress:@"   " searchEngine:@"Google"]);
 }
 
+- (void)testRelativeURLIsNotAcceptedAsAnAddress {
+    XCTAssertNil([BrowserAddressResolver URLForAddress:@"//example.com/path" searchEngine:@"Google"]);
+}
+
 - (void)testUnsupportedExplicitSchemesAreRejected {
     XCTAssertNil([BrowserAddressResolver URLForAddress:@"ftp://example.com/file" searchEngine:@"Google"]);
     XCTAssertNil([BrowserAddressResolver URLForAddress:@"file:///private/example" searchEngine:@"Google"]);

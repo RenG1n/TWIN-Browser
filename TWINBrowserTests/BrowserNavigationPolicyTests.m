@@ -49,6 +49,7 @@
 
 - (void)testNilAndUnknownURLsAreBlocked {
     XCTAssertEqual([BrowserNavigationPolicy dispositionForURL:nil], BrowserNavigationPolicyDispositionCancel);
+    XCTAssertEqual([BrowserNavigationPolicy dispositionForURL:[NSURL URLWithString:@"//example.com/path"]], BrowserNavigationPolicyDispositionCancel);
     XCTAssertEqual([BrowserNavigationPolicy dispositionForURL:[NSURL URLWithString:@"customscheme://example.com"]],
                    BrowserNavigationPolicyDispositionCancel);
 }

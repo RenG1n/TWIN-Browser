@@ -33,7 +33,7 @@ static NSUInteger const TWINMaximumBookmarkItems = 100;
 
     NSURLComponents *components = [NSURLComponents componentsWithString:URLString];
     NSString *scheme = components.scheme.lowercaseString;
-    if (!components || ![@[@"http", @"https"] containsObject:scheme] || components.host.length == 0) {
+    if (!components || scheme.length == 0 || ![@[@"http", @"https"] containsObject:scheme] || components.host.length == 0) {
         return nil;
     }
 

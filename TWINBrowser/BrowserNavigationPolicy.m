@@ -3,7 +3,10 @@
 @implementation BrowserNavigationPolicy
 
 + (BrowserNavigationPolicyDisposition)dispositionForURL:(NSURL *)URL {
+    if (![URL isKindOfClass:NSURL.class]) return BrowserNavigationPolicyDispositionCancel;
+
     NSString *scheme = URL.scheme.lowercaseString;
+    if (scheme.length == 0) return BrowserNavigationPolicyDispositionCancel;
     if ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]) {
         return BrowserNavigationPolicyDispositionAllowInWebView;
     }

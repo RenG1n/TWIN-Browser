@@ -4,7 +4,7 @@ static BOOL TWINIsValidWebURL(NSURL *URL) {
     if (!URL || URL.host.length == 0) return NO;
 
     NSString *scheme = URL.scheme.lowercaseString;
-    if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"]) return NO;
+    if (scheme.length == 0 || (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"])) return NO;
     if (URL.user.length > 0 || URL.password.length > 0) return NO;
 
     NSNumber *port = URL.port;
