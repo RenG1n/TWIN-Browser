@@ -24,6 +24,21 @@ class PrivateBrowsingHistoryContractTests(unittest.TestCase):
         self.assertIn("!isPrivateSessionRestoration", finish)
         self.assertIn("[self.historyStore recordTitle:pageTitle URL:webView.URL]", finish)
 
+    def test_user_navigation_cancels_the_one_shot_history_suppression(self):
+        for selector in (
+            "- (void)loadAddressOrSearch:",
+            "- (void)backTapped",
+            "- (void)forwardTapped",
+            "- (void)reloadTapped",
+        ):
+            method = CONTROLLER.split(selector, 1)[1].split("\\n- (", 1)[0]
+            self.assertIn("self.historySuppressedNavigation = nil", method)
+
+        start = CONTROLLER.split(
+            "- (void)webView:(WKWebView *)webView didStartProvisionalNavigation:", 1
+        )[1].split("\\n- (", 1)[0]
+        self.assertIn("navigation != self.historySuppressedNavigation", start)
+
     def test_failed_private_page_restoration_clears_suppression(self):
         for selector in (
             "- (void)webView:(WKWebView *)webView didFailNavigation:",
