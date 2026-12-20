@@ -1,5 +1,17 @@
 #import "BrowserAddressResolver.h"
 
+static BOOL TWINIsValidWebURL(NSURL *URL) {
+    if (!URL || URL.host.length == 0) return NO;
+
+    NSString *scheme = URL.scheme.lowercaseString;
+    if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"]) return NO;
+    if (URL.user.length > 0 || URL.password.length > 0) return NO;
+
+    NSNumber *port = URL.port;
+    if (port && (port.integerValue < 1 || port.integerValue > 65535)) return NO;
+    return YES;
+}
+
 @implementation BrowserAddressResolver
 
 + (NSArray<NSString *> *)supportedSearchEngines {
@@ -48,8 +60,7 @@
     BOOL hasExplicitScheme = [value rangeOfString:@"^[A-Za-z][A-Za-z0-9+.-]*://" options:NSRegularExpressionSearch].location != NSNotFound;
     if (hasExplicitScheme) {
         NSURL *URL = [NSURL URLWithString:value];
-        NSString *scheme = URL.scheme.lowercaseString;
-        if (!URL.host.length || ![@[@"http", @"https"] containsObject:scheme]) return nil;
+        if (!TWINIsValidWebURL(URL)) return nil;
         return URL;
     }
 
@@ -59,7 +70,7 @@
         ([value containsString:@"."] || [lowercaseValue hasPrefix:@"localhost"] || [value hasPrefix:@"["]);
     if (looksLikeHost) {
         NSURL *URL = [NSURL URLWithString:[@"https://" stringByAppendingString:value]];
-        if (!URL.host.length || ![@[@"http", @"https"] containsObject:URL.scheme.lowercaseString]) return nil;
+        if (!TWINIsValidWebURL(URL)) return nil;
         return URL;
     }
 
