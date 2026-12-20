@@ -18,6 +18,18 @@ class BrowserNavigationContractTests(unittest.TestCase):
         self.assertIn("WKNavigationActionPolicyCancel", method)
         self.assertIn("openURL:externalURL", method)
 
+    def test_private_browsing_blocks_external_app_handoffs(self):
+        start = CONTROLLER.index("decidePolicyForNavigationAction:")
+        start = CONTROLLER.rfind("- (void)webView:", 0, start)
+        end = CONTROLLER.index("#pragma mark - WKUIDelegate", start)
+        method = CONTROLLER[start:end]
+        external_block = method.split("if (isExternalAppLink)", 1)[1].split(
+            "Only a direct user click", 1
+        )[0]
+        self.assertIn("if (self.privateBrowsingEnabled)", external_block)
+        self.assertIn("WKNavigationActionPolicyCancel", external_block)
+        self.assertIn("External app links are disabled in Private Browsing.", external_block)
+
     def test_other_custom_schemes_are_blocked_inside_the_browser(self):
         start = CONTROLLER.index("decidePolicyForNavigationAction:")
         start = CONTROLLER.rfind("- (void)webView:", 0, start)
