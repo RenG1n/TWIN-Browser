@@ -556,11 +556,13 @@
                                            handler:^(UIAlertAction *action) {
         [weakSelf findOnCurrentPageTapped];
     }]];
-    [menu addAction:[UIAlertAction actionWithTitle:@"Share page…"
-                                             style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *action) {
-        [weakSelf shareCurrentPageTapped];
-    }]];
+    if (!self.privateBrowsingEnabled) {
+        [menu addAction:[UIAlertAction actionWithTitle:@"Share page…"
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf shareCurrentPageTapped];
+        }]];
+    }
     if (!self.privateBrowsingEnabled && [self.addressParser isSafeToShareURL:currentURL]) {
         [menu addAction:[UIAlertAction actionWithTitle:@"Copy page address"
                                                  style:UIAlertActionStyleDefault
