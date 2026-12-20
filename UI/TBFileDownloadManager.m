@@ -42,6 +42,7 @@ static const NSUInteger TBFileDownloadMaximumRedirects = 5;
     _session = [NSURLSession sessionWithConfiguration:configuration
                                              delegate:self
                                         delegateQueue:[NSOperationQueue mainQueue]];
+    [self clearStaleTemporaryFiles];
     return self;
 }
 
@@ -230,8 +231,19 @@ didCompleteWithError:(NSError *)error {
     if (completion) completion(fileURL, reportedError);
 }
 
+- (void)clearStaleTemporaryFiles {
+    NSURL *directoryURL = [self downloadsDirectoryURL];
+    NSArray<NSURL *> *files = [[NSFileManager defaultManager] contentsOfDirectoryAtURL:directoryURL
+                                                               includingPropertiesForKeys:nil
+                                                                                  options:0
+                                                                                    error:nil];
+    for (NSURL *fileURL in files) {
+        [self removeDownloadedFileAtURL:fileURL];
+    }
+}
+
 - (void)removeDownloadedFileAtURL:(NSURL *)fileURL {
-    if (!fileURL.isFileURL) return;
+    if (!fileURL || !fileURL.isFileURL) return;
     NSString *rootPath = [self.downloadsDirectoryURL URLByStandardizingPath].path;
     NSString *filePath = [fileURL URLByStandardizingPath].path;
     NSString *requiredPrefix = [rootPath stringByAppendingString:@"/"];
