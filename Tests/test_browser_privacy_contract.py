@@ -79,7 +79,11 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         self.assertIn('"End Private Browsing…"', CONTROLLER)
         self.assertIn("[WKWebsiteDataStore nonPersistentDataStore]", CONTROLLER)
         self.assertIn("[WKWebsiteDataStore defaultDataStore]", CONTROLLER)
-        self.assertIn("configuration.websiteDataStore = privateMode", CONTROLLER)
+        self.assertIn("self.privateWebsiteDataStore = [WKWebsiteDataStore nonPersistentDataStore]", CONTROLLER)
+        self.assertIn("configuration.websiteDataStore = self.privateWebsiteDataStore", CONTROLLER)
+        self.assertIn("configuration.websiteDataStore = [WKWebsiteDataStore defaultDataStore]", CONTROLLER)
+        self.assertIn("if (!self.privateWebsiteDataStore)", CONTROLLER)
+        self.assertIn("if (!enabled) self.privateWebsiteDataStore = nil", CONTROLLER)
         self.assertIn("- (void)applyPrivateBrowsingMode:(BOOL)enabled", CONTROLLER)
 
     def test_private_mode_guards_history_and_bookmark_actions_at_execution(self):
