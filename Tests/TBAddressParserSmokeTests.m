@@ -30,6 +30,15 @@ int main(void) {
         Check(url && [url.host isEqualToString:@"localhost"] && url.port.integerValue == 8080 && kind == TBAddressInputKindURL,
               @"localhost with port");
 
+        url = Parse(parser, @"localhost:8080/health", @"Google", &kind);
+        Check(url && [url.host isEqualToString:@"localhost"] && url.port.integerValue == 8080 &&
+              [url.path isEqualToString:@"/health"], @"host, port, and path");
+
+        url = Parse(parser, @"example.com:8080?mode=compact", @"Google", &kind);
+        NSURLComponents *portQuery = url ? [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO] : nil;
+        Check(url && [url.host isEqualToString:@"example.com"] && url.port.integerValue == 8080 &&
+              [portQuery.queryItems.firstObject.value isEqualToString:@"compact"], @"host, port, and query");
+
         url = Parse(parser, @"192.168.1.10:3000", @"Google", &kind);
         Check(url && [url.host isEqualToString:@"192.168.1.10"] && url.port.integerValue == 3000,
               @"IPv4 address with port");
