@@ -83,8 +83,8 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
             "candidateVideo.paused",
             "candidateVideo.ended",
             "selectedVideo.error.code",
-            "candidateVideo.muted",
-            "candidateVideo.autoplay",
+            "selectedVideo.muted",
+            "selectedVideo.autoplay",
             "runtimeVideoScope",
         ):
             self.assertIn(field, script)
