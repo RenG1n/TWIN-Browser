@@ -9,6 +9,7 @@ static const NSUInteger TBBrowserMaximumTitleLength = 72;
 static const NSUInteger TBBrowserMaximumURLLength = 4096;
 static const double TBBrowserMaximumStoredScrollOffset = 10000000.0;
 static const NSUInteger TBBrowserMaximumHistoryEntries = 50;
+static NSString * const TBBrowserUnrestorableHistoryMarker = @"__TWIN_UNRESTORABLE_ENTRY__";
 
 @interface TBBrowserTabStore ()
 @property (nonatomic, strong, nullable) NSUserDefaults *userDefaults;
@@ -188,7 +189,13 @@ static const NSUInteger TBBrowserMaximumHistoryEntries = 50;
 
     NSMutableArray<NSString *> *safeURLs = [NSMutableArray array];
     for (id item in (NSArray *)decoded) {
-        if (![item isKindOfClass:[NSString class]] || [(NSString *)item length] > TBBrowserMaximumURLLength) continue;
+        if (![item isKindOfClass:[NSString class]]) continue;
+        if ([(NSString *)item isEqualToString:TBBrowserUnrestorableHistoryMarker]) {
+            if (safeURLs.count && [safeURLs.lastObject isEqualToString:TBBrowserUnrestorableHistoryMarker]) continue;
+            [safeURLs addObject:TBBrowserUnrestorableHistoryMarker];
+            continue;
+        }
+        if ([(NSString *)item length] > TBBrowserMaximumURLLength) continue;
         NSURL *url = [NSURL URLWithString:item];
         BOOL permitted = [self.addressParser isSupportedWebNavigationURL:url] &&
             (self.allowsSensitiveURLs || [self.addressParser isSafeToShareURL:url]);
@@ -240,13 +247,13 @@ static const NSUInteger TBBrowserMaximumHistoryEntries = 50;
 
 - (BOOL)recordNavigationURL:(NSURL *)url {
     if (![self.addressParser isSupportedWebNavigationURL:url]) return NO;
-    if (!self.allowsSensitiveURLs && ![self.addressParser isSafeToShareURL:url]) return NO;
     NSUInteger tabIndex = [self indexOfTabIdentifier:self.activeIdentifier];
     if (tabIndex == NSNotFound) return NO;
 
+    BOOL isRestorable = self.allowsSensitiveURLs || [self.addressParser isSafeToShareURL:url];
     NSMutableArray<NSString *> *history = [[self historyURLsForTabAtIndex:tabIndex] mutableCopy];
     NSInteger historyIndex = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
-    NSString *urlString = url.absoluteString;
+    NSString *urlString = isRestorable ? url.absoluteString : TBBrowserUnrestorableHistoryMarker;
 
     if (historyIndex >= 0 && [history[(NSUInteger)historyIndex] isEqualToString:urlString]) {
         [self saveHistoryURLs:history index:historyIndex tabIndex:tabIndex];
@@ -277,12 +284,26 @@ static const NSUInteger TBBrowserMaximumHistoryEntries = 50;
     return YES;
 }
 
+- (NSInteger)previousRestorableHistoryIndex:(NSArray<NSString *> *)history fromIndex:(NSInteger)index {
+    for (NSInteger candidate = index - 1; candidate >= 0; candidate--) {
+        if (![history[(NSUInteger)candidate] isEqualToString:TBBrowserUnrestorableHistoryMarker]) return candidate;
+    }
+    return NSNotFound;
+}
+
+- (NSInteger)nextRestorableHistoryIndex:(NSArray<NSString *> *)history fromIndex:(NSInteger)index {
+    for (NSUInteger candidate = (NSUInteger)(index + 1); candidate < history.count; candidate++) {
+        if (![history[candidate] isEqualToString:TBBrowserUnrestorableHistoryMarker]) return (NSInteger)candidate;
+    }
+    return NSNotFound;
+}
+
 - (BOOL)canGoBack {
     NSUInteger tabIndex = [self indexOfTabIdentifier:self.activeIdentifier];
     if (tabIndex == NSNotFound) return NO;
     NSArray<NSString *> *history = [self historyURLsForTabAtIndex:tabIndex];
     NSInteger index = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
-    return index > 0;
+    return index > 0 && [self previousRestorableHistoryIndex:history fromIndex:index] != NSNotFound;
 }
 
 - (BOOL)canGoForward {
@@ -290,7 +311,7 @@ static const NSUInteger TBBrowserMaximumHistoryEntries = 50;
     if (tabIndex == NSNotFound) return NO;
     NSArray<NSString *> *history = [self historyURLsForTabAtIndex:tabIndex];
     NSInteger index = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
-    return index >= 0 && (NSUInteger)(index + 1) < history.count;
+    return index >= 0 && [self nextRestorableHistoryIndex:history fromIndex:index] != NSNotFound;
 }
 
 - (nullable NSURL *)goBackURL {
@@ -298,10 +319,10 @@ static const NSUInteger TBBrowserMaximumHistoryEntries = 50;
     if (tabIndex == NSNotFound) return nil;
     NSArray<NSString *> *history = [self historyURLsForTabAtIndex:tabIndex];
     NSInteger index = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
-    if (index <= 0) return nil;
-    index -= 1;
-    [self saveHistoryURLs:history index:index tabIndex:tabIndex];
-    return [NSURL URLWithString:history[(NSUInteger)index]];
+    NSInteger previousIndex = [self previousRestorableHistoryIndex:history fromIndex:index];
+    if (previousIndex == NSNotFound) return nil;
+    [self saveHistoryURLs:history index:previousIndex tabIndex:tabIndex];
+    return [NSURL URLWithString:history[(NSUInteger)previousIndex]];
 }
 
 - (nullable NSURL *)goForwardURL {
@@ -309,10 +330,10 @@ static const NSUInteger TBBrowserMaximumHistoryEntries = 50;
     if (tabIndex == NSNotFound) return nil;
     NSArray<NSString *> *history = [self historyURLsForTabAtIndex:tabIndex];
     NSInteger index = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
-    if (index < 0 || (NSUInteger)(index + 1) >= history.count) return nil;
-    index += 1;
-    [self saveHistoryURLs:history index:index tabIndex:tabIndex];
-    return [NSURL URLWithString:history[(NSUInteger)index]];
+    NSInteger nextIndex = [self nextRestorableHistoryIndex:history fromIndex:index];
+    if (nextIndex == NSNotFound) return nil;
+    [self saveHistoryURLs:history index:nextIndex tabIndex:tabIndex];
+    return [NSURL URLWithString:history[(NSUInteger)nextIndex]];
 }
 
 - (void)loadStoredTabs {
