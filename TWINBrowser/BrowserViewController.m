@@ -2,6 +2,7 @@
 #import "BrowserLibraryStore.h"
 #import "BrowserSiteCompatibility.h"
 #import "BrowserAddressResolver.h"
+#import "BrowserMediaCompatibility.h"
 
 static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
@@ -154,11 +155,11 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     WKUserScript *responsiveScript = [[WKUserScript alloc] initWithSource:viewportScript injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];
     [configuration.userContentController addUserScript:responsiveScript];
 
-    // iOS requires the page's video element to opt into inline playback.
-    // Apply this in subframes too (where embedded players commonly live), and
-    // watch for video elements added later by single-page applications.
-    NSString *inlineVideoScript = @"(function(){function markVideo(video){video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.playsInline=true;}function scan(root){if(!root)return;if(root.nodeType===1&&root.tagName==='VIDEO')markVideo(root);if(root.querySelectorAll){var videos=root.querySelectorAll('video');for(var i=0;i<videos.length;i++){markVideo(videos[i]);}}}scan(document);var observer=new MutationObserver(function(records){for(var i=0;i<records.length;i++){var nodes=records[i].addedNodes;for(var j=0;j<nodes.length;j++){scan(nodes[j]);}}});observer.observe(document,{childList:true,subtree:true});})();";
-    WKUserScript *inlineVideoUserScript = [[WKUserScript alloc] initWithSource:inlineVideoScript injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO];
+    // Embedded players often create their video elements after page load.
+    // This script covers every frame without forcing autoplay.
+    WKUserScript *inlineVideoUserScript = [[WKUserScript alloc] initWithSource:[BrowserMediaCompatibility inlinePlaybackUserScript]
+                                                                  injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+                                                               forMainFrameOnly:NO];
     [configuration.userContentController addUserScript:inlineVideoUserScript];
 }
 
