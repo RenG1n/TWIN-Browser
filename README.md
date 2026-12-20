@@ -25,7 +25,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - The address/search field uses the iOS WebSearch keyboard and accessible labels; the loading control switches between Stop and Reload. The bottom navigation toolbar moves above a docked iOS keyboard with the system keyboard animation; floating keyboards do not move it.
 - A local bookmark menu can save, open, and remove up to 30 HTTP/HTTPS pages. Bookmark URLs containing credentials or non-web schemes are rejected; entries remain on the device in `NSUserDefaults`.
 - Browsing history records completed HTTP/HTTPS pages locally, keeps up to 100 unique URLs, and can be cleared separately without changing bookmarks, cookies, website storage, or Safari history. URLs containing common authentication or one-time secret query parameters are excluded from history.
-- Private Browsing uses a dedicated non-persistent `WKWebsiteDataStore`; pages visited in the session are not added to local history, new bookmarks are disabled, and ending the session recreates the single WebView with normal persistent storage, discarding the temporary website session.
+- Private Browsing uses one shared non-persistent `WKWebsiteDataStore` for all tabs in that private session; pages visited in the session are not added to local history, new bookmarks are disabled, and ending the session discards the private tab list and temporary website data before returning to the normal tab set.
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected. URLs containing embedded usernames or passwords are rejected so credentials are not placed in the address bar or navigation history.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`; colon-based operators such as `site:example.com` are preserved as search text.
 - Users can request a desktop-style or mobile-style site per exact hostname. The default keeps WKWebView's native iOS user agent; a desktop-style UA is only applied after the user explicitly enables it for that host. Preferences are local and capped at 100 hostnames. A separate per-host text-size option offers 85%, 100%, 115%, 130%, and 150%; it uses the standard WebKit text-size-adjust CSS property only after the user selects a non-default size.
@@ -35,7 +35,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - The capability report is diagnostic only. A present API does not prove a specific site works, and an absent API does not by itself prove that the page needs remote rendering. A separately saved text-size preference may apply one bounded CSS text-size adjustment after a page loads; no capability probing or general script rewriting occurs automatically.
 - The supplied purple compass artwork is installed as the app's `AppIcon` asset catalog with iPhone 2x icons and the 1024×1024 App Store icon. CI checks the catalog wiring, compiled `Assets.car`, and primary icon name.
 - The bottom-toolbar info button starts local WebKit capability detection only on demand and opens the current page's compatibility report and can copy it for troubleshooting. The report includes the page host, profile, iOS version, selected Web APIs, and media capability declarations; it does not include cookies, page text, or the full URL.
-- Links that request a separate window are opened in the existing WebView to preserve the single-tab, low-memory design.
+- Links that request a separate window are opened in the current WebView. The browser now offers up to five lightweight tabs, but keeps only the selected tab's WKWebView alive; switching tabs tears down the old WebView and restores the selected tab by reloading its last safe URL. Page JavaScript state, form state, scroll position, and per-tab back/forward stacks are not preserved yet.
 - JavaScript alert, confirm, and prompt dialogs are presented through native UIKit alerts that identify the requesting frame's host.
 - User-clicked `mailto:`, `tel:`, and `sms:` links are handed to the corresponding iOS app; script-triggered handoffs are blocked.
 - Browser navigations are restricted to HTTP and HTTPS. Other custom URI schemes are blocked, except for explicit user-clicked `mailto:`, `tel`, and `sms` handoffs.
@@ -43,7 +43,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Web-content process termination triggers one guarded automatic reload per page URL while the app is active. After an iOS memory warning, automatic recovery is paused until the user navigates or taps Reload. If WebKit stops while the app is backgrounded or inactive, recovery is deferred until the app becomes active; repeated failure leaves a manual Reload action. If iOS reports memory pressure during an active navigation, TWIN stops that load and clears the progress indicator rather than immediately starting another request. A delayed content-process termination callback from a WebView that has already been replaced (for example, when switching Private Browsing modes) is ignored.
 - App lifecycle notifications are observed only for recovery coordination; leaving the app does not clear cookies, site data, or browsing state.
 - A dedicated privacy menu lets the user explicitly clear all website data through `WKWebsiteDataStore`; it warns that site sign-ins may be lost, keeps the selected search engine, and does not touch Safari data. A separate confirmation-gated action clears matching website data records for the current host only, leaving other sites and local browser preferences intact.
-- CI tests the profile validator and the background-aware WebKit recovery and privacy-menu contracts, runs macOS Foundation smoke tests against the actual Objective-C address parser and site detector (including blocked URI schemes and embedded URL credentials in typed addresses and website navigations), compiles the unsigned iOS app, and verifies that `SiteProfiles.json` is copied into the app bundle.
+- CI tests the profile validator, browser lifecycle, privacy and tab contracts, runs macOS Foundation smoke tests against the actual Objective-C address parser, site detector, bookmark/history stores, website preferences and tab store, compiles the unsigned iOS app, and verifies the app bundle and icon assets. These checks do not replace physical iPhone 6 tests.
 
 ## Development stages
 
@@ -66,6 +66,9 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Expand opt-in, read-only WebKit diagnostics with guarded storage and WebGL checks plus modern API availability reporting.
 - [x] Pause automatic WebKit recovery after iOS memory warnings and add lifecycle contract tests.
 - [x] Keep the bottom navigation toolbar accessible above the docked iOS keyboard; ignore floating keyboards.
+- [x] Add a five-tab descriptor store with a single live WebView, tab switching and closing.
+- [x] Keep private tab URLs in a volatile-only store and share one ephemeral WebKit data store across tabs in a private session.
+- [x] Persist safe normal-tab URLs and restore the active normal tab at launch.
 - [ ] Review lifecycle, layout, and memory behavior on a physical iPhone 6.
 
 ### Beta 0.1 goals
@@ -78,7 +81,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 
 ### Later stages
 - Site-specific compatibility adaptations backed by reproducible failures and tests.
-- Tab lifecycle and memory management suitable for a 1 GB device.
+- Full tab/session behavior, including scroll/form restoration, per-tab navigation history, and memory-pressure validation on a 1 GB device.
 - Privacy and permission controls.
 - Isolated remote Chromium fallback service, including explicit privacy controls and a clear indication when remote browsing is active.
 
