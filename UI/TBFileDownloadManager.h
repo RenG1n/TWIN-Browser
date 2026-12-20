@@ -12,6 +12,7 @@ typedef void (^TBFileDownloadCompletion)(NSURL * _Nullable fileURL, NSError * _N
 
 - (void)downloadFileAtURL:(NSURL *)url completion:(TBFileDownloadCompletion)completion;
 - (void)cancelCurrentDownload;
+- (void)invalidate;
 - (void)removeDownloadedFileAtURL:(NSURL *)fileURL;
 
 @end
