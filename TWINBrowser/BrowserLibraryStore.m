@@ -29,11 +29,19 @@ static NSUInteger const TWINMaximumBookmarkItems = 100;
 }
 
 - (NSString *)privacySafeURLString:(NSString *)URLString {
-    if (URLString.length == 0) return nil;
+    if (![URLString isKindOfClass:NSString.class] || URLString.length == 0) return nil;
+
     NSURLComponents *components = [NSURLComponents componentsWithString:URLString];
-    if (!components || ![@[@"http", @"https"] containsObject:components.scheme.lowercaseString] || components.host.length == 0) {
+    NSString *scheme = components.scheme.lowercaseString;
+    if (!components || ![@[@"http", @"https"] containsObject:scheme] || components.host.length == 0) {
         return nil;
     }
+
+    NSCharacterSet *whitespace = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+    if ([components.host rangeOfCharacterFromSet:whitespace].location != NSNotFound) return nil;
+    NSNumber *port = components.port;
+    if (port && (port.integerValue < 1 || port.integerValue > 65535)) return nil;
+
     // Never persist credentials embedded in a URL.
     components.user = nil;
     components.password = nil;
@@ -41,15 +49,38 @@ static NSUInteger const TWINMaximumBookmarkItems = 100;
 }
 
 - (NSString *)normalizedTitle:(NSString *)title fallback:(NSString *)fallback {
-    NSString *value = [title stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSString *candidate = [title isKindOfClass:NSString.class] ? title : @"";
+    NSString *value = [candidate stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (value.length == 0) value = fallback;
     if (value.length > 200) value = [[value substringToIndex:200] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     return value ?: @"Untitled";
 }
 
 - (NSArray<NSDictionary<NSString *, id> *> *)itemsForKey:(NSString *)key {
-    NSArray *items = [self.defaults arrayForKey:key];
-    return [items isKindOfClass:NSArray.class] ? items : @[];
+    NSArray *storedItems = [self.defaults arrayForKey:key];
+    if (![storedItems isKindOfClass:NSArray.class]) return @[];
+
+    BOOL isHistory = [key isEqualToString:TWINHistoryDefaultsKey];
+    NSMutableArray<NSDictionary<NSString *, id> *> *validatedItems = [NSMutableArray array];
+    for (id candidate in storedItems) {
+        if (![candidate isKindOfClass:NSDictionary.class]) continue;
+
+        id rawURL = candidate[@"url"];
+        if (![rawURL isKindOfClass:NSString.class]) continue;
+        NSString *safeURL = [self privacySafeURLString:rawURL];
+        if (safeURL.length == 0) continue;
+
+        NSString *title = [self normalizedTitle:candidate[@"title"] fallback:safeURL];
+        NSMutableDictionary<NSString *, id> *entry = [@{@"url": safeURL, @"title": title} mutableCopy];
+        if (isHistory) {
+            id visitedAt = candidate[@"visitedAt"];
+            if ([visitedAt isKindOfClass:NSDate.class]) {
+                entry[@"visitedAt"] = visitedAt;
+            }
+        }
+        [validatedItems addObject:entry];
+    }
+    return validatedItems;
 }
 
 - (void)recordVisitToURL:(NSString *)URL title:(NSString *)title {

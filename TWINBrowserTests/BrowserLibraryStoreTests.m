@@ -92,6 +92,42 @@
     XCTAssertEqual(store.historyItems.count, 1);
 }
 
+
+- (void)testCorruptStoredHistoryEntriesAreIgnoredAndTitlesAreNormalized {
+    NSArray *corruptEntries = @[
+        @"not a dictionary",
+        @{@"url": [NSNull null], @"title": @"Missing URL"},
+        @{@"url": @"javascript:alert(1)", @"title": @"Unsafe URL"},
+        @{@"url": @"https://example.com:65536", @"title": @"Invalid port"},
+        @{@"url": @"https://example.com/valid", @"title": @42, @"visitedAt": @"not a date"}
+    ];
+    [self.defaults setObject:corruptEntries forKey:@"TWINBrowser.History"];
+
+    NSArray *items = [BrowserLibraryStore sharedStore].historyItems;
+    XCTAssertEqual(items.count, 1);
+    XCTAssertEqualObjects(items.firstObject[@"url"], @"https://example.com/valid");
+    XCTAssertEqualObjects(items.firstObject[@"title"], @"https://example.com/valid");
+    XCTAssertNil(items.firstObject[@"visitedAt"]);
+}
+
+- (void)testBookmarkReadsIgnoreMalformedPersistedItems {
+    [self.defaults setObject:@[
+        @{@"url": @"file:///private/data", @"title": @"Local"},
+        @{@"url": @"https://example.com/saved", @"title": @"  Saved  "}
+    ] forKey:@"TWINBrowser.Bookmarks"];
+
+    NSArray *items = [BrowserLibraryStore sharedStore].bookmarkItems;
+    XCTAssertEqual(items.count, 1);
+    XCTAssertEqualObjects(items.firstObject[@"title"], @"Saved");
+}
+
+- (void)testBookmarkRejectsInvalidPortAndStripsCredentials {
+    BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
+    XCTAssertFalse([store addBookmarkURL:@"https://example.com:65536" title:@"Bad port"]);
+    XCTAssertTrue([store addBookmarkURL:@"https://alice:secret@example.com/saved" title:@"Saved"]);
+    XCTAssertEqualObjects(store.bookmarkItems.firstObject[@"url"], @"https://example.com/saved");
+}
+
 - (void)testClearHistoryDoesNotClearBookmarks {
     BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
     [store recordVisitToURL:@"https://example.com" title:@"Example"];
