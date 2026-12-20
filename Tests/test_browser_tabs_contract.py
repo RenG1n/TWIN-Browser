@@ -120,9 +120,10 @@ class BrowserTabsContractTests(unittest.TestCase):
         self.assertIn("[self.activeTabStore goForwardURL]", CONTROLLER)
 
     def test_back_forward_uses_the_live_webkit_stack_only_for_an_exact_url_match(self):
-        helper = CONTROLLER.split(
+        implementation = CONTROLLER.split("@implementation TBBrowserViewController", 1)[1]
+        helper = implementation.split(
             "- (BOOL)traverseLiveWebViewHistoryToURL:", 1
-        )[1].split("\n- (void)", 1)[0]
+        )[1].split("\n- (void)backTapped", 1)[0]
         self.assertIn("backForwardList.backItem", helper)
         self.assertIn("backForwardList.forwardItem", helper)
         self.assertIn("targetItem.URL isEqual:url", helper)
