@@ -16,6 +16,7 @@
 @property (nonatomic, strong) TBCompatibilityManager *compatibilityManager;
 @property (nonatomic, strong) TBAddressParser *addressParser;
 @property (nonatomic, assign) BOOL observingProgress;
+@property (nonatomic, strong) NSURL *recoveryAttemptedURL;
 @end
 
 @implementation TBBrowserViewController
@@ -193,15 +194,32 @@
         return;
     }
 
+    self.recoveryAttemptedURL = nil;
     [self.compatibilityManager prepareWebView:self.webView forURL:url];
     [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 }
 
-- (void)backTapped { if (self.webView.canGoBack) [self.webView goBack]; }
-- (void)forwardTapped { if (self.webView.canGoForward) [self.webView goForward]; }
+- (void)backTapped {
+    if (self.webView.canGoBack) {
+        self.recoveryAttemptedURL = nil;
+        [self.webView goBack];
+    }
+}
+
+- (void)forwardTapped {
+    if (self.webView.canGoForward) {
+        self.recoveryAttemptedURL = nil;
+        [self.webView goForward];
+    }
+}
+
 - (void)reloadTapped {
-    if (self.webView.loading) [self.webView stopLoading];
-    else [self.webView reload];
+    if (self.webView.loading) {
+        [self.webView stopLoading];
+    } else {
+        self.recoveryAttemptedURL = nil;
+        [self.webView reload];
+    }
 }
 
 - (void)updateNavigationButtons {
@@ -221,7 +239,8 @@
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
-    self.statusLabel.text = @"Loading…";
+    BOOL isRecoveryReload = self.recoveryAttemptedURL && [self.recoveryAttemptedURL isEqual:webView.URL];
+    self.statusLabel.text = isRecoveryReload ? @"Recovering page…" : @"Loading…";
     self.statusLabel.accessibilityHint = nil;
     self.progressView.hidden = NO;
     self.progressView.progress = 0;
@@ -230,6 +249,9 @@
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     self.addressField.text = webView.URL.absoluteString;
+    if (self.recoveryAttemptedURL && ![self.recoveryAttemptedURL isEqual:webView.URL]) {
+        self.recoveryAttemptedURL = nil;
+    }
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
     self.statusLabel.text = [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
@@ -265,9 +287,30 @@
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
-    self.statusLabel.text = @"Page process stopped. Reload to continue.";
-    self.statusLabel.accessibilityHint = @"The local WebKit content process was terminated, possibly due to memory pressure. Tap Reload to try again.";
+    NSURL *terminatedURL = webView.URL;
+    if (terminatedURL && ![self.recoveryAttemptedURL isEqual:terminatedURL]) {
+        // Try one automatic reload for this URL. A repeated process termination
+        // is left to the user rather than entering an endless reload loop.
+        self.recoveryAttemptedURL = terminatedURL;
+        self.statusLabel.text = @"Page stopped. Trying one recovery reload…";
+        self.statusLabel.accessibilityHint = @"WebKit's content process stopped. TWIN Browser will try one reload; repeated failure requires a manual retry.";
+        [self updateNavigationButtons];
+        [webView reload];
+        return;
+    }
+
+    self.statusLabel.text = @"Page process stopped. Tap Reload to retry.";
+    self.statusLabel.accessibilityHint = @"The local WebKit content process stopped again after one automatic recovery attempt. Tap Reload to try manually.";
     [self updateNavigationButtons];
+}
+
+- (void)webView:(WKWebView *)webView
+ decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction
+ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    if (navigationAction.navigationType == WKNavigationTypeLinkActivated) {
+        self.recoveryAttemptedURL = nil;
+    }
+    decisionHandler(WKNavigationActionPolicyAllow);
 }
 
 #pragma mark - WKUIDelegate
