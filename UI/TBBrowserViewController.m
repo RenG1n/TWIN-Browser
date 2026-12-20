@@ -858,6 +858,10 @@
 }
 
 - (void)shareCurrentPageTapped {
+    if (self.privateBrowsingEnabled) {
+        self.statusLabel.text = @"Sharing is disabled in Private Browsing.";
+        return;
+    }
     NSURL *url = self.webView.URL;
     if (![self.addressParser isSupportedWebNavigationURL:url]) {
         self.statusLabel.text = @"Open a website before sharing.";
@@ -902,6 +906,10 @@
 }
 
 - (void)showBookmarksTapped {
+    if (self.privateBrowsingEnabled) {
+        self.statusLabel.text = @"Bookmarks are unavailable in Private Browsing.";
+        return;
+    }
     NSArray<NSDictionary<NSString *, NSString *> *> *bookmarks = [self.bookmarkStore allBookmarks];
     if (bookmarks.count == 0) {
         UIAlertController *empty = [UIAlertController alertControllerWithTitle:@"Bookmarks"
@@ -939,6 +947,10 @@
 }
 
 - (void)showRemoveBookmarkMenuTapped {
+    if (self.privateBrowsingEnabled) {
+        self.statusLabel.text = @"Bookmarks cannot be changed in Private Browsing.";
+        return;
+    }
     NSArray<NSDictionary<NSString *, NSString *> *> *bookmarks = [self.bookmarkStore allBookmarks];
     if (bookmarks.count == 0) return;
 
@@ -951,6 +963,7 @@
         [menu addAction:[UIAlertAction actionWithTitle:title
                                                  style:UIAlertActionStyleDestructive
                                                handler:^(UIAlertAction *action) {
+            if (!weakSelf || weakSelf.privateBrowsingEnabled) return;
             if ([weakSelf.bookmarkStore removeBookmarkAtIndex:index]) {
                 weakSelf.statusLabel.text = @"Bookmark removed.";
                 weakSelf.statusLabel.accessibilityHint = [NSString stringWithFormat:@"%@ was removed from bookmarks.", title];
@@ -966,6 +979,10 @@
 }
 
 - (void)showHistoryTapped {
+    if (self.privateBrowsingEnabled) {
+        self.statusLabel.text = @"Browsing history is unavailable in Private Browsing.";
+        return;
+    }
     NSArray<NSDictionary<NSString *, id> *> *entries = [self.historyStore allHistory];
     if (entries.count == 0) {
         UIAlertController *empty = [UIAlertController alertControllerWithTitle:@"History"
@@ -1001,6 +1018,10 @@
 }
 
 - (void)confirmClearHistoryTapped {
+    if (self.privateBrowsingEnabled) {
+        self.statusLabel.text = @"Browsing history cannot be changed in Private Browsing.";
+        return;
+    }
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Clear browsing history?"
                                                                    message:@"This removes TWIN Browser's locally saved list of visited pages. Cookies, website storage, bookmarks, and Safari history are not changed."
                                                             preferredStyle:UIAlertControllerStyleAlert];
@@ -1009,6 +1030,7 @@
     [alert addAction:[UIAlertAction actionWithTitle:@"Clear history"
                                               style:UIAlertActionStyleDestructive
                                             handler:^(UIAlertAction *action) {
+        if (!weakSelf || weakSelf.privateBrowsingEnabled) return;
         [weakSelf.historyStore clearHistory];
         weakSelf.statusLabel.text = @"Browsing history cleared.";
         weakSelf.statusLabel.accessibilityHint = @"Website data and saved bookmarks were not changed.";
