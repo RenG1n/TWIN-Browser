@@ -70,6 +70,15 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("isSafeToShareURL:safeURL", method)
         self.assertIn('actionWithTitle:@"Open in Safari"', method)
 
+    def test_canceled_navigation_always_clears_the_loading_indicator(self):
+        method = CONTROLLER.split("- (void)showNavigationError:(NSError *)error {", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("NSURLErrorCancelled", method)
+        self.assertIn("[self.progressView setProgress:0.0 animated:NO]", method)
+        self.assertIn("self.progressView.hidden = YES", method)
+        self.assertIn("[self updateNavigationButtons]", method)
+
     def test_find_on_page_is_user_triggered_from_browser_menu(self):
         self.assertIn('"Find on this page…"', CONTROLLER)
         self.assertIn("[weakSelf findOnCurrentPageTapped]", CONTROLLER)
