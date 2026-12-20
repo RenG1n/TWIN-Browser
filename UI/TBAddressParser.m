@@ -56,6 +56,11 @@
     return components.URL;
 }
 
+- (BOOL)isSupportedWebNavigationURL:(NSURL *)url {
+    NSString *scheme = url.scheme.lowercaseString;
+    return url.host.length > 0 && ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]);
+}
+
 - (NSURL *)searchURLForText:(NSString *)text searchEngine:(NSString *)searchEngine {
     BOOL useYandex = [searchEngine isEqualToString:@"Yandex"];
     NSURLComponents *components = [NSURLComponents componentsWithString:
