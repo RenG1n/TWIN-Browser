@@ -314,16 +314,31 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
             if (siteKind == BrowserSiteKindYouTube) siteName = @"YouTube";
             else if (siteKind == BrowserSiteKindTwitch) siteName = @"Twitch";
             NSString *host = inspectedURL.host ?: @"No page loaded";
+            NSArray *videoStates = [report[@"videoStates"] isKindOfClass:NSArray.class] ? report[@"videoStates"] : @[];
+            NSString *playerSummary = @"No HTML video element detected";
+            if (videoStates.count > 0 && [videoStates.firstObject isKindOfClass:NSDictionary.class]) {
+                NSDictionary *player = videoStates.firstObject;
+                playerSummary = [NSString stringWithFormat:
+                    @"First player: ready %ld, network %ld, %@, source %@, error %ld",
+                    (long)[player[@"readyState"] integerValue],
+                    (long)[player[@"networkState"] integerValue],
+                    [player[@"paused"] boolValue] ? @"paused" : @"playing",
+                    [player[@"hasCurrentSource"] boolValue] ? @"present" : @"not found",
+                    (long)[player[@"errorCode"] integerValue]];
+            }
+            NSUInteger videoCount = [report[@"videoCount"] respondsToSelector:@selector(unsignedIntegerValue)] ? [report[@"videoCount"] unsignedIntegerValue] : 0;
             NSString *message = [NSString stringWithFormat:
-                @"Current page: %@ (%@)\n\nMedia Source Extensions: %@\nManaged Media Source: %@\nNative HLS: %@\nMP4: %@\nInline video: %@\n\niOS: %@",
+                @"Current page: %@ (%@)\n\niOS: %@\n\nMedia Source Extensions: %@\nManaged Media Source: %@\nNative HLS: %@\nMP4: %@\nInline video: %@\n\nVideo elements: %lu\n%@",
                 siteName,
                 host,
+                UIDevice.currentDevice.systemVersion,
                 [report[@"mediaSource"] boolValue] ? @"Available" : @"Unavailable",
                 [report[@"managedMediaSource"] boolValue] ? @"Available" : @"Unavailable",
                 supportLabel(report[@"nativeHLS"]),
                 supportLabel(report[@"mp4"]),
                 [report[@"playsInline"] boolValue] ? @"Supported" : @"Not reported",
-                UIDevice.currentDevice.systemVersion];
+                (unsigned long)videoCount,
+                playerSummary];
             UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"WebKit Media Support" message:message preferredStyle:UIAlertControllerStyleAlert];
             [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
             [self presentViewController:alert animated:YES completion:nil];

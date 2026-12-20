@@ -15,6 +15,10 @@
     XCTAssertTrue([script containsString:@"ManagedMediaSource"]);
     XCTAssertTrue([script containsString:@"application/vnd.apple.mpegurl"]);
     XCTAssertTrue([script containsString:@"video/mp4"]);
+    XCTAssertTrue([script containsString:@"videoCount"]);
+    XCTAssertTrue([script containsString:@"videoStates"]);
+    XCTAssertTrue([script containsString:@"hasCurrentSource"]);
+    XCTAssertFalse([script containsString:@"currentSrc:v.currentSrc"]);
 }
 
 - (void)testInlinePlaybackAttributesAreAppliedToExistingAndNestedDynamicVideos {
@@ -60,6 +64,17 @@
                             XCTAssertTrue([report[@"managedMediaSource"] isKindOfClass:NSNumber.class]);
                             XCTAssertTrue([report[@"nativeHLS"] isKindOfClass:NSString.class]);
                             XCTAssertTrue([report[@"mp4"] isKindOfClass:NSString.class]);
+                            XCTAssertTrue([report[@"videoCount"] isKindOfClass:NSNumber.class]);
+                            XCTAssertEqual([report[@"videoCount"] unsignedIntegerValue], 2);
+                            XCTAssertTrue([report[@"videoStates"] isKindOfClass:NSArray.class]);
+                            NSArray *videoStates = report[@"videoStates"];
+                            XCTAssertEqual(videoStates.count, 2);
+                            NSDictionary *firstPlayer = videoStates.firstObject;
+                            XCTAssertTrue([firstPlayer[@"readyState"] isKindOfClass:NSNumber.class]);
+                            XCTAssertTrue([firstPlayer[@"networkState"] isKindOfClass:NSNumber.class]);
+                            XCTAssertTrue([firstPlayer[@"paused"] isKindOfClass:NSNumber.class]);
+                            XCTAssertTrue([firstPlayer[@"hasCurrentSource"] isKindOfClass:NSNumber.class]);
+                            XCTAssertTrue([firstPlayer[@"errorCode"] isKindOfClass:NSNumber.class]);
                             [self.navigationExpectation fulfill];
                         }];
                     }];

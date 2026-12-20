@@ -7,7 +7,7 @@
 }
 
 + (NSString *)capabilityReportScript {
-    return @"(function(){var video=document.createElement('video');var hls='';try{hls=video.canPlayType('application/vnd.apple.mpegurl')||'';}catch(e){}var mp4='';try{mp4=video.canPlayType('video/mp4')||'';}catch(e){}return JSON.stringify({mediaSource:typeof window.MediaSource==='function',managedMediaSource:typeof window.ManagedMediaSource==='function',nativeHLS:hls,mp4:mp4,playsInline:('playsInline' in video),userAgent:navigator.userAgent});})()";
+    return @"(function(){var video=document.createElement('video');var hls='';try{hls=video.canPlayType('application/vnd.apple.mpegurl')||'';}catch(e){}var mp4='';try{mp4=video.canPlayType('video/mp4')||'';}catch(e){}var videos=Array.prototype.slice.call(document.querySelectorAll('video'),0,3).map(function(v){return {readyState:v.readyState,networkState:v.networkState,paused:v.paused,ended:v.ended,muted:v.muted,hasCurrentSource:!!v.currentSrc,errorCode:v.error?v.error.code:0};});return JSON.stringify({mediaSource:typeof window.MediaSource==='function',managedMediaSource:typeof window.ManagedMediaSource==='function',nativeHLS:hls,mp4:mp4,playsInline:('playsInline' in video),videoCount:document.querySelectorAll('video').length,videoStates:videos,userAgent:navigator.userAgent});})()";
 }
 
 @end
