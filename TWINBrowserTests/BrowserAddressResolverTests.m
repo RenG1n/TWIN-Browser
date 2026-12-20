@@ -2,6 +2,10 @@
 #import "../TWINBrowser/BrowserAddressResolver.h"
 
 @interface BrowserAddressResolverTests : XCTestCase
+@end
+
+@implementation BrowserAddressResolverTests
+
 - (void)testInvalidPortsAreRejected {
     XCTAssertNil([BrowserAddressResolver URLForAddress:@"https://example.com:0" searchEngine:@"Google"]);
     XCTAssertNil([BrowserAddressResolver URLForAddress:@"https://example.com:65536" searchEngine:@"Google"]);
@@ -11,10 +15,6 @@
     XCTAssertNil([BrowserAddressResolver URLForAddress:@"https://user:password@example.com" searchEngine:@"Google"]);
     XCTAssertNil([BrowserAddressResolver URLForAddress:@"user:password@example.com" searchEngine:@"Google"]);
 }
-
-@end
-
-@implementation BrowserAddressResolverTests
 
 - (void)testAllSixSearchEnginesAreAvailable {
     XCTAssertEqualObjects([BrowserAddressResolver supportedSearchEngines],
