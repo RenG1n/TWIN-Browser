@@ -302,6 +302,7 @@
         self.privateWebsiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
         self.privateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
         [self.privateTabStore updateActiveTabWithTitle:(self.webView.title ?: @"Private Tab") URL:currentURL];
+        [self.privateTabStore setActiveTabScrollOffsetY:self.webView.scrollView.contentOffset.y];
     } else {
         self.privateTabStore = nil;
         NSString *normalActiveID = self.normalTabStore.activeTabIdentifier;
@@ -396,8 +397,10 @@
     NSURL *url = self.webView.URL;
     if ([self.addressParser isSupportedWebNavigationURL:url]) {
         [self.activeTabStore updateActiveTabWithTitle:(self.webView.title ?: @"Loading…") URL:url];
+        [self.activeTabStore setActiveTabScrollOffsetY:self.webView.scrollView.contentOffset.y];
     } else {
         [self.activeTabStore updateActiveTabWithTitle:@"New Tab" URL:nil];
+        [self.activeTabStore setActiveTabScrollOffsetY:0.0];
     }
     [self updateTabsButton];
 }
@@ -762,13 +765,28 @@
     }
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
-    BOOL isPrivateSessionRestoration = navigation == self.historySuppressedNavigation;
-    if (isPrivateSessionRestoration) self.historySuppressedNavigation = nil;
-    if (!self.privateBrowsingEnabled && !isPrivateSessionRestoration) {
+    BOOL isTabRestoration = navigation == self.historySuppressedNavigation;
+    if (isTabRestoration) self.historySuppressedNavigation = nil;
+    if (!self.privateBrowsingEnabled && !isTabRestoration) {
         [self.historyStore recordTitle:pageTitle URL:webView.URL];
     }
     [self applySavedTextScaleToWebView:webView];
     [self.activeTabStore updateActiveTabWithTitle:pageTitle URL:webView.URL];
+    if (isTabRestoration) {
+        double savedOffsetY = [self.activeTabStore scrollOffsetYForIdentifier:self.activeTabStore.activeTabIdentifier];
+        if (savedOffsetY > 0.0) {
+            __weak typeof(self) weakSelf = self;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!weakSelf || weakSelf.webView != webView) return;
+                UIScrollView *scrollView = webView.scrollView;
+                CGFloat maximumOffsetY = MAX(0.0, scrollView.contentSize.height - scrollView.bounds.size.height);
+                CGFloat restoredOffsetY = MIN((CGFloat)savedOffsetY, maximumOffsetY);
+                [scrollView setContentOffset:CGPointMake(scrollView.contentOffset.x, restoredOffsetY) animated:NO];
+            });
+        }
+    } else {
+        [self.activeTabStore setActiveTabScrollOffsetY:0.0];
+    }
     [self updateTabsButton];
     self.statusLabel.text = self.privateBrowsingEnabled
         ? [NSString stringWithFormat:@"Private · %@ · %@", pageTitle, profile.siteName]
