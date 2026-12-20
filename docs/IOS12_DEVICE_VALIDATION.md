@@ -81,6 +81,7 @@ Use non-sensitive test pages and accounts.
 - [ ] While private mode is active, confirm bookmark/history view, remove, and clear actions are absent from the browser menu.
 - [ ] Sign into a test site in normal browsing, then enter Private Browsing; confirm the normal session's cookies are not available in the private session.
 - [ ] End Private Browsing; confirm the normal browser session still has its original website data and that the private session has been discarded.
+- [ ] Confirm the page automatically reopened when ending Private Browsing is not added as a new entry to normal browsing history.
 - [ ] Start another private session and confirm data from the previous private session is not present.
 - [ ] Clear website data while Private Browsing is active; confirm the normal persistent browsing store is not affected.
 - [ ] Confirm clearing TWIN website data does not claim to clear Safari data.
