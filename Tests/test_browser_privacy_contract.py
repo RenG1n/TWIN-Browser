@@ -27,7 +27,7 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         clear_method = CONTROLLER.split("- (void)clearAllWebsiteData", 1)[1].split(
             "\n- (void)", 1
         )[0]
-        self.assertIn("[WKWebsiteDataStore defaultDataStore]", clear_method)
+        self.assertIn("self.webView.configuration.websiteDataStore", clear_method)
         self.assertIn("[WKWebsiteDataStore allWebsiteDataTypes]", clear_method)
         self.assertIn("removeDataOfTypes:dataTypes", clear_method)
         self.assertIn("[NSDate distantPast]", clear_method)
@@ -56,6 +56,31 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         self.assertIn("isEqualToString:@\"http\"", helper)
         self.assertIn("isEqualToString:@\"https\"", helper)
 
+
+    def test_private_mode_uses_ephemeral_webkit_storage(self):
+        self.assertIn('"Start Private Browsing…"', CONTROLLER)
+        self.assertIn('"End Private Browsing…"', CONTROLLER)
+        self.assertIn("[WKWebsiteDataStore nonPersistentDataStore]", CONTROLLER)
+        self.assertIn("[WKWebsiteDataStore defaultDataStore]", CONTROLLER)
+        self.assertIn("configuration.websiteDataStore = privateMode", CONTROLLER)
+        self.assertIn("- (void)applyPrivateBrowsingMode:(BOOL)enabled", CONTROLLER)
+
+    def test_private_mode_does_not_record_history_or_add_bookmarks(self):
+        finish = CONTROLLER.split(
+            "- (void)webView:(WKWebView *)webView didFinishNavigation:", 1
+        )[1].split("\n- (", 1)[0]
+        self.assertIn("if (!self.privateBrowsingEnabled)", finish)
+        bookmark = CONTROLLER.split("- (void)bookmarkCurrentPage {", 1)[1].split(
+            "\n- (", 1
+        )[0]
+        self.assertIn("if (self.privateBrowsingEnabled)", bookmark)
+        self.assertIn("Bookmarks are disabled in Private Browsing.", bookmark)
+
+    def test_site_and_global_clear_target_the_active_webkit_session(self):
+        for selector in ("- (void)clearWebsiteDataForHost:", "- (void)clearAllWebsiteData"):
+            method = CONTROLLER.split(selector, 1)[1].split("\n- (", 1)[0]
+            self.assertIn("self.webView.configuration.websiteDataStore", method)
+            self.assertNotIn("[WKWebsiteDataStore defaultDataStore]", method)
 
 if __name__ == "__main__":
     unittest.main()
