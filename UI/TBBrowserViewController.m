@@ -546,26 +546,29 @@
                                            handler:^(UIAlertAction *action) {
         [weakSelf shareCurrentPageTapped];
     }]];
-    [menu addAction:[UIAlertAction actionWithTitle:@"Bookmark this page"
-                                             style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *action) {
-        [weakSelf bookmarkCurrentPage];
-    }]];
-    [menu addAction:[UIAlertAction actionWithTitle:@"Show bookmarks"
-                                             style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *action) {
-        [weakSelf showBookmarksTapped];
-    }]];
-    [menu addAction:[UIAlertAction actionWithTitle:@"Show history"
-                                             style:UIAlertActionStyleDefault
-                                           handler:^(UIAlertAction *action) {
-        [weakSelf showHistoryTapped];
-    }]];
-    [menu addAction:[UIAlertAction actionWithTitle:@"Clear browsing history…"
-                                             style:UIAlertActionStyleDestructive
-                                           handler:^(UIAlertAction *action) {
-        [weakSelf confirmClearHistoryTapped];
-    }]];
+    if (!self.privateBrowsingEnabled) {
+        [menu addAction:[UIAlertAction actionWithTitle:@"Bookmark this page"
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf bookmarkCurrentPage];
+        }]];
+        [menu addAction:[UIAlertAction actionWithTitle:@"Show bookmarks"
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf showBookmarksTapped];
+        }]];
+        [menu addAction:[UIAlertAction actionWithTitle:@"Show history"
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf showHistoryTapped];
+        }]];
+        [menu addAction:[UIAlertAction actionWithTitle:@"Clear browsing history…"
+                                                 style:UIAlertActionStyleDestructive
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf confirmClearHistoryTapped];
+        }]];
+
+    }
     if (currentHost.length > 0) {
         [menu addAction:[UIAlertAction actionWithTitle:@"Clear data for this website…"
                                                  style:UIAlertActionStyleDestructive
