@@ -15,6 +15,16 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         self.assertNotIn("diagnoseWebView", finish)
         self.assertIn("intentionally opt-in", finish)
 
+    def test_each_explicit_diagnostics_request_takes_a_fresh_runtime_snapshot(self):
+        action = CONTROLLER.split("- (void)showDiagnosticsTapped", 1)[1].split(
+            "- (void)presentDiagnosticsForURL:", 1
+        )[0]
+        self.assertIn("diagnoseWebView:self.webView completion:", action)
+        self.assertNotIn("reportMatchesPage", action)
+        self.assertNotIn("latestCapabilityReport", CONTROLLER)
+        self.assertNotIn("latestDiagnosticsURL", CONTROLLER)
+        self.assertIn("[weakSelf presentDiagnosticsForURL:pageURL report:capabilities]", action)
+
     def test_diagnostics_are_started_only_from_explicit_button_action(self):
         action = CONTROLLER.split("- (void)showDiagnosticsTapped", 1)[1].split(
             "- (void)presentDiagnosticsForURL:", 1

@@ -43,8 +43,6 @@
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
 @property (nonatomic, strong) UIButton *privacyButton;
-@property (nonatomic, copy) NSDictionary *latestCapabilityReport;
-@property (nonatomic, strong) NSURL *latestDiagnosticsURL;
 @property (nonatomic, assign) BOOL applicationInBackground;
 @property (nonatomic, assign) BOOL pendingWebContentRecovery;
 @property (nonatomic, assign) BOOL memoryWarningSinceLastNavigation;
@@ -132,8 +130,6 @@
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
-    self.latestCapabilityReport = nil;
-    self.latestDiagnosticsURL = nil;
     [self.addressField resignFirstResponder];
 
     self.statusLabel.text = @"Memory is low. Automatic page recovery is paused.";
@@ -373,8 +369,6 @@
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
-    self.latestCapabilityReport = nil;
-    self.latestDiagnosticsURL = nil;
     self.pendingWebContentRecovery = NO;
     self.recoveryAttemptedURL = nil;
     self.memoryWarningSinceLastNavigation = NO;
@@ -549,8 +543,6 @@
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
-    self.latestCapabilityReport = nil;
-    self.latestDiagnosticsURL = nil;
     self.historySuppressedNavigation = nil;
     [self replaceActiveWebView];
 
@@ -912,8 +904,6 @@
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
-    self.latestCapabilityReport = nil;
-    self.latestDiagnosticsURL = nil;
 
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:url];
     self.statusLabel.text = self.privateBrowsingEnabled
@@ -936,8 +926,6 @@
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
-    self.latestCapabilityReport = nil;
-    self.latestDiagnosticsURL = nil;
     BOOL isRecoveryReload = self.recoveryAttemptedURL && [self.recoveryAttemptedURL isEqual:webView.URL];
     self.statusLabel.text = self.privateBrowsingEnabled
         ? (isRecoveryReload ? @"Private · Recovering…" : @"Private · Loading…")
@@ -1568,8 +1556,6 @@
             [dataStore removeDataOfTypes:dataTypes forDataRecords:matchingRecords completionHandler:^{
                 dispatch_async(dispatch_get_main_queue(), ^{
                     if (!weakSelf) return;
-                    weakSelf.latestCapabilityReport = nil;
-                    weakSelf.latestDiagnosticsURL = nil;
                     weakSelf.statusLabel.text = @"Website data cleared.";
                     weakSelf.statusLabel.accessibilityHint = @"Only matching website data records were removed. Reload the current page to refresh its session.";
                 });
@@ -1604,8 +1590,6 @@
                  completionHandler:^{
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!weakSelf) return;
-            weakSelf.latestCapabilityReport = nil;
-            weakSelf.latestDiagnosticsURL = nil;
             weakSelf.statusLabel.text = weakSelf.privateBrowsingEnabled
                 ? @"Private session data cleared."
                 : @"Website data cleared.";
@@ -1626,13 +1610,6 @@
     if (self.webView.loading) {
         self.statusLabel.text = @"Wait for the page to finish before checking compatibility.";
         self.statusLabel.accessibilityHint = @"Diagnostics are not run while a page is loading.";
-        return;
-    }
-
-    BOOL reportMatchesPage = self.latestCapabilityReport &&
-        self.latestDiagnosticsURL && [pageURL isEqual:self.latestDiagnosticsURL];
-    if (reportMatchesPage) {
-        [self presentDiagnosticsForURL:pageURL report:self.latestCapabilityReport];
         return;
     }
 
@@ -1663,8 +1640,6 @@
                 return;
             }
 
-            weakSelf.latestCapabilityReport = capabilities;
-            weakSelf.latestDiagnosticsURL = pageURL;
             [weakSelf presentDiagnosticsForURL:pageURL report:capabilities];
         });
     }];
@@ -1871,8 +1846,6 @@
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
-    self.latestCapabilityReport = nil;
-    self.latestDiagnosticsURL = nil;
     [self.progressView setHidden:YES];
 
     if (self.memoryWarningSinceLastNavigation) {
