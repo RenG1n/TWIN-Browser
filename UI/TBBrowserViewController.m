@@ -687,7 +687,7 @@
         [self diagnosticTextForReport:report key:@"mediaSource"],
         [self diagnosticTextForReport:report key:@"mseH264"],
         [self diagnosticTextForReport:report key:@"hls"],
-        [self diagnosticTextForReport:report key:@"mp4"]]
+        [self diagnosticTextForReport:report key:@"mp4"]];
 
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Page compatibility"
                                                                    message:message
