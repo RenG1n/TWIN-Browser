@@ -1,0 +1,19 @@
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+typedef NS_ENUM(NSInteger, TBAddressInputKind) {
+    TBAddressInputKindSearch = 0,
+    TBAddressInputKindURL,
+    TBAddressInputKindInvalid
+};
+
+@interface TBAddressParser : NSObject
+
+- (nullable NSURL *)URLForInput:(NSString *)input
+                   searchEngine:(NSString *)searchEngine
+                           kind:(TBAddressInputKind * _Nullable)kind;
+
+@end
+
+NS_ASSUME_NONNULL_END
