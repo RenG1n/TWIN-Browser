@@ -51,7 +51,7 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 - [ ] Change text size to 85%, 115%, and 150%; confirm the setting applies only to the current hostname.
 - [ ] Return text size to 100% and confirm the page restores its normal text scaling.
 
-## C. Browser data and privacy
+## D. Browser data and privacy
 
 Use non-sensitive test pages and accounts.
 
@@ -62,7 +62,7 @@ Use non-sensitive test pages and accounts.
 - [ ] Clear website data after reading the confirmation; verify the page can be reloaded and that the Google/Yandex preference remains.
 - [ ] Confirm clearing TWIN website data does not claim to clear Safari data.
 
-## D. Lifecycle and memory pressure
+## E. Lifecycle and memory pressure
 
 - [ ] Load a page, background the app, return, and confirm the page remains usable.
 - [ ] With a page loading, background and foreground the app; check for stuck progress UI.
@@ -73,7 +73,7 @@ Use non-sensitive test pages and accounts.
 - [ ] After a memory warning, verify automatic recovery pauses and manual Reload remains available.
 - [ ] Record app and WebContent memory observations separately where Instruments or other trusted tooling makes that possible. Do not infer WebContent memory from the app process alone.
 
-## E. Diagnostics
+## F. Diagnostics
 
 - [ ] Open a fully loaded page and request the ⓘ report.
 - [ ] Confirm the report names the current host and site profile.

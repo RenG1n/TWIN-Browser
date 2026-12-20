@@ -398,7 +398,8 @@
     [self updateNavigationButtons];
 
     // Capability detection is intentionally opt-in from the ⓘ button.
-    // Normal navigation does not run extra page JavaScript.
+    // A saved non-default text-size preference is the only page script applied here;
+    // no capability probe or compatibility rewrite runs during normal navigation.
 }
 
 - (NSString *)diagnosticTextForReport:(NSDictionary *)report key:(NSString *)key {
