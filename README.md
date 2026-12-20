@@ -26,6 +26,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`.
 - Versioned site metadata is loaded once from `Compatibility/SiteProfiles.json` and cached for subsequent navigations.
+- Site detection recognizes common regional Google and Yandex domains, YouTube's privacy-enhanced embed domain, and Twitch player subdomains; domain matching rejects lookalike suffixes.
 - The local WKWebView runs a small ES5-compatible capability check after navigation. It reports feature availability such as Media Source Extensions, HLS/MP4 playback declarations, WebAssembly, and selected Web APIs.
 - The capability report is diagnostic only. A present API does not prove a specific site works, and an absent API does not by itself prove that the page needs remote rendering.
 - Links that request a separate window are opened in the existing WebView to preserve the single-tab, low-memory design.
@@ -33,7 +34,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - User-clicked `mailto:`, `tel:`, and `sms:` links are handed to the corresponding iOS app; script-triggered handoffs are blocked.
 - Common network and TLS navigation failures receive readable status messages, with detailed error data retained in the diagnostic log.
 - Web-content process termination triggers one guarded automatic reload per page URL; repeated failure stops retrying and leaves a manual Reload action.
-- CI tests the profile validator (including invalid schema versions), runs macOS Foundation smoke tests against the actual Objective-C address parser, and verifies that `SiteProfiles.json` is copied into the built app bundle.
+- CI tests the profile validator (including invalid schema versions), runs macOS Foundation smoke tests against the actual Objective-C address parser and site detector (including lookalike-domain rejection), and verifies that `SiteProfiles.json` is copied into the built app bundle.
 
 ## Development stages
 
