@@ -5,6 +5,9 @@
 
 @interface BrowserViewController (SmokeTestSupport)
 - (void)loadInitialPage;
+- (void)openNewTab;
+- (void)closeTabAtIndex:(NSUInteger)index;
+- (void)switchToTabAtIndex:(NSUInteger)index;
 @end
 
 @interface TWINBrowserViewControllerSmokeTestController : BrowserViewController
@@ -89,6 +92,37 @@
         XCTAssertGreaterThanOrEqual(CGRectGetHeight(control.bounds), 40.0);
         XCTAssertEqualObjects(((UIButton *)control).accessibilityLabel, expectedAccessibilityLabels[index]);
     }
+}
+
+- (void)testTabLifecycleKeepsActiveIndexValidAndEnforcesEightTabLimit {
+    BrowserViewController *controller = [self newLaidOutBrowserController];
+
+    for (NSUInteger index = 1; index < 8; index++) {
+        [controller openNewTab];
+    }
+
+    NSMutableArray *tabs = [controller valueForKey:@"webViews"];
+    XCTAssertEqual(tabs.count, 8, @"The browser must allow up to eight open tabs.");
+
+    [controller openNewTab];
+    XCTAssertEqual(tabs.count, 8, @"Opening a ninth tab must not exceed the configured limit.");
+
+    [controller switchToTabAtIndex:3];
+    XCTAssertEqual([[controller valueForKey:@"activeTabIndex"] unsignedIntegerValue], 3u);
+
+    [controller closeTabAtIndex:1];
+    XCTAssertEqual(tabs.count, 7);
+    XCTAssertEqual([[controller valueForKey:@"activeTabIndex"] unsignedIntegerValue], 2u,
+                   @"Closing a tab before the active tab must preserve the selected tab.");
+
+    [controller closeTabAtIndex:2];
+    XCTAssertEqual(tabs.count, 6);
+    XCTAssertEqual([[controller valueForKey:@"activeTabIndex"] unsignedIntegerValue], 2u,
+                   @"Closing the active tab must select a valid neighboring tab.");
+
+    [controller closeTabAtIndex:0];
+    XCTAssertEqual(tabs.count, 5);
+    XCTAssertEqual([[controller valueForKey:@"activeTabIndex"] unsignedIntegerValue], 1u);
 }
 
 - (void)testBrowserWebViewEnablesInlineMediaAirPlayAndPictureInPicture {
