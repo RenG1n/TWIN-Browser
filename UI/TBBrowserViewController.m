@@ -444,7 +444,7 @@
         return;
     }
 
-    BOOL isSupportedWebScheme = [scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"];
+    BOOL isSupportedWebScheme = [self.addressParser isSupportedWebNavigationURL:navigationAction.request.URL];
     if (!isSupportedWebScheme) {
         // Only web pages may navigate inside the browser. Custom URI schemes are
         // blocked unless they are one of the explicit, user-clicked handoffs above.
