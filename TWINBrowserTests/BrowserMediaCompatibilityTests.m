@@ -49,7 +49,19 @@
                     [webView evaluateJavaScript:@"document.getElementById('dynamic').paused && !document.getElementById('dynamic').autoplay" completionHandler:^(id playbackState, NSError *playbackError) {
                         XCTAssertNil(playbackError);
                         XCTAssertEqualObjects(playbackState, @YES);
+                        [webView evaluateJavaScript:[BrowserMediaCompatibility capabilityReportScript] completionHandler:^(id reportResult, NSError *reportError) {
+                            XCTAssertNil(reportError);
+                            XCTAssertTrue([reportResult isKindOfClass:NSString.class]);
+                            NSData *data = [(NSString *)reportResult dataUsingEncoding:NSUTF8StringEncoding];
+                            NSDictionary *report = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+                            XCTAssertTrue([report[@"mediaSource"] isKindOfClass:NSNumber.class]);
+                            XCTAssertTrue([report[@"managedMediaSource"] isKindOfClass:NSNumber.class]);
+                            XCTAssertTrue([report[@"nativeHLS"] isKindOfClass:NSString.class]);
+                            XCTAssertTrue([report[@"mp4"] isKindOfClass:NSString.class]);
+                            [self.navigationExpectation fulfill];
+                        }];
                     }];
+                }];
 
                     [webView evaluateJavaScript:[BrowserMediaCompatibility capabilityReportScript] completionHandler:^(id reportResult, NSError *reportError) {
                         XCTAssertNil(reportError);
