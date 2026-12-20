@@ -281,8 +281,45 @@
 }
 
 - (void)showNavigationError:(NSError *)error {
-    if (error.code == NSURLErrorCancelled) return;
-    self.statusLabel.text = [NSString stringWithFormat:@"Could not load page (%ld)", (long)error.code];
+    if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) return;
+
+    NSString *message = @"Could not load this page.";
+    if ([error.domain isEqualToString:NSURLErrorDomain]) {
+        switch (error.code) {
+            case NSURLErrorNotConnectedToInternet:
+                message = @"No internet connection.";
+                break;
+            case NSURLErrorTimedOut:
+                message = @"Connection timed out.";
+                break;
+            case NSURLErrorCannotFindHost:
+            case NSURLErrorDNSLookupFailed:
+                message = @"Website address could not be found.";
+                break;
+            case NSURLErrorCannotConnectToHost:
+                message = @"Could not connect to the website.";
+                break;
+            case NSURLErrorNetworkConnectionLost:
+                message = @"Network connection was lost.";
+                break;
+            case NSURLErrorSecureConnectionFailed:
+            case NSURLErrorServerCertificateUntrusted:
+            case NSURLErrorServerCertificateHasBadDate:
+            case NSURLErrorServerCertificateHasUnknownRoot:
+            case NSURLErrorServerCertificateNotYetValid:
+                message = @"Secure connection failed. Check the website certificate and device date.";
+                break;
+            case NSURLErrorAppTransportSecurityRequiresSecureConnection:
+                message = @"This website requires a secure HTTPS connection.";
+                break;
+            default:
+                break;
+        }
+    }
+
+    NSLog(@"[TWIN Navigation] %@ (%ld): %@", error.domain, (long)error.code, error.localizedDescription);
+    self.statusLabel.text = message;
+    self.statusLabel.accessibilityHint = error.localizedDescription;
     self.progressView.hidden = YES;
     [self updateNavigationButtons];
 }
