@@ -35,6 +35,7 @@
 @property (nonatomic, strong) NSLayoutConstraint *toolbarBottomConstraint;
 @property (nonatomic, strong) NSArray<NSLayoutConstraint *> *webViewConstraints;
 @property (nonatomic, assign) BOOL privateBrowsingEnabled;
+@property (nonatomic, assign) BOOL pendingSafeUnsupportedResponseHandoff;
 @property (nonatomic, strong) WKNavigation *historySuppressedNavigation;
 - (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode;
 - (void)installWebView:(WKWebView *)webView;
@@ -490,6 +491,7 @@
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    self.pendingSafeUnsupportedResponseHandoff = NO;
     self.addressField.text = webView.URL.absoluteString;
     if (self.recoveryAttemptedURL && ![self.recoveryAttemptedURL isEqual:webView.URL]) {
         self.recoveryAttemptedURL = nil;
@@ -1182,11 +1184,13 @@
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    self.pendingSafeUnsupportedResponseHandoff = NO;
     if (navigation == self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
     [self showNavigationError:error];
 }
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    self.pendingSafeUnsupportedResponseHandoff = NO;
     if (navigation == self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
     [self showNavigationError:error];
 }
@@ -1302,6 +1306,9 @@
 - (void)webView:(WKWebView *)webView
  decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction
  decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    BOOL isMainFrameNavigation = !navigationAction.targetFrame || navigationAction.targetFrame.isMainFrame;
+    if (isMainFrameNavigation) self.pendingSafeUnsupportedResponseHandoff = NO;
+
     NSString *scheme = navigationAction.request.URL.scheme.lowercaseString;
     BOOL isExternalAppLink = [@[@"mailto", @"tel", @"sms"] containsObject:scheme];
 
@@ -1334,8 +1341,10 @@
         return;
     }
 
-    BOOL isMainFrameNavigation = !navigationAction.targetFrame || navigationAction.targetFrame.isMainFrame;
     if (isMainFrameNavigation) {
+        NSString *httpMethod = navigationAction.request.HTTPMethod;
+        BOOL isGET = httpMethod.length == 0 || [httpMethod caseInsensitiveCompare:@"GET"] == NSOrderedSame;
+        self.pendingSafeUnsupportedResponseHandoff = navigationAction.navigationType == WKNavigationTypeLinkActivated && isGET;
         [self applyWebsitePreferencesForURL:navigationAction.request.URL];
     }
     BOOL isUserNavigation = navigationAction.navigationType == WKNavigationTypeLinkActivated ||
@@ -1365,18 +1374,27 @@
 
     if (navigationResponse.isForMainFrame && !navigationResponse.canShowMIMEType) {
         NSURL *responseURL = navigationResponse.response.URL;
+        BOOL mayOfferSafari = self.pendingSafeUnsupportedResponseHandoff;
+        self.pendingSafeUnsupportedResponseHandoff = NO;
         decisionHandler(WKNavigationResponsePolicyCancel);
-        [self presentUnsupportedResponseForURL:responseURL];
+        [self presentUnsupportedResponseForURL:responseURL mayOfferSafari:mayOfferSafari];
         return;
     }
 
+    if (navigationResponse.isForMainFrame) self.pendingSafeUnsupportedResponseHandoff = NO;
     decisionHandler(WKNavigationResponsePolicyAllow);
 }
 
-- (void)presentUnsupportedResponseForURL:(NSURL *)url {
+- (void)presentUnsupportedResponseForURL:(NSURL *)url mayOfferSafari:(BOOL)mayOfferSafari {
     if (self.privateBrowsingEnabled) {
         self.statusLabel.text = @"This file type cannot be previewed in Private Browsing.";
         self.statusLabel.accessibilityHint = @"External browser handoff is disabled during a private session.";
+        return;
+    }
+
+    if (!mayOfferSafari) {
+        self.statusLabel.text = @"This file type cannot be previewed. Open a direct file link in Safari if needed.";
+        self.statusLabel.accessibilityHint = @"External opening is offered only for a direct, user-tapped GET link.";
         return;
     }
 
