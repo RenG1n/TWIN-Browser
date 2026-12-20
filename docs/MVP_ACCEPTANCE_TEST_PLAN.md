@@ -39,6 +39,8 @@ Repeat with Google, Bing, DuckDuckGo, Brave, Ecosia, and Yandex:
 - [ ] Punctuation in a query remains part of the search term.
 - [ ] Entering a bare domain opens it using HTTPS.
 - [ ] Entering an explicit HTTP or HTTPS URL preserves its scheme.
+- [ ] A plain HTTP website can load in WKWebView, while HTTPS websites continue to use normal system certificate validation.
+- [ ] Localhost and .local destinations can be reached when the device is connected to the appropriate local network.
 - [ ] Home opens the currently selected search engine.
 - [ ] The chosen search engine remains selected after relaunch.
 

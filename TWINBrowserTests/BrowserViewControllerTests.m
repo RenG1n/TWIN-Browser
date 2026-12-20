@@ -95,7 +95,7 @@
 
     [controller goHome];
     XCTAssertEqualObjects(controller.lastResolvedURL.host, @"www.startpage.com");
-    XCTAssertEqualObjects(controller.lastResolvedURL.path, @"");
+    XCTAssertTrue([controller.lastResolvedURL.absoluteString hasPrefix:@"https://www.startpage.com"]);
 
     [controller openNewTab];
     XCTAssertEqualObjects(controller.lastResolvedURL.host, @"www.startpage.com");

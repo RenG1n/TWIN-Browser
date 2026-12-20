@@ -7,6 +7,14 @@
     <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <!-- A general-purpose browser must be able to navigate to HTTP sites.
+             This exception is limited to WebKit web content; HTTPS trust evaluation remains system-managed. -->
+        <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
+        <!-- Allow local hostnames and .local development/router interfaces. -->
+        <key>NSAllowsLocalNetworking</key><true/>
+    </dict>
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSRequiresIPhoneOS</key><true/>
