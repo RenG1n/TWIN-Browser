@@ -22,7 +22,7 @@ class PrivateBrowsingHistoryContractTests(unittest.TestCase):
             "- (void)webView:(WKWebView *)webView didFinishNavigation:", 1
         )[1].split("\n- (", 1)[0]
         self.assertIn("navigation == self.historySuppressedNavigation", finish)
-        self.assertIn("!isPrivateSessionRestoration", finish)
+        self.assertIn("!isTabRestoration", finish)
         self.assertIn("[self.historyStore recordTitle:pageTitle URL:webView.URL]", finish)
 
     def test_user_navigation_cancels_the_one_shot_history_suppression(self):
