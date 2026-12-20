@@ -6,7 +6,7 @@ A lightweight, compatibility-aware browser for **iPhone 6 / iOS 12.5.8**.
 
 **Early development — not ready for installation or release.** The first Objective-C/UIKit and WKWebView scaffold is under review in [Pull Request #1](https://github.com/RenG1n/TWIN-Browser/pull/1).
 
-No IPA will be published in GitHub Releases until the project meets its agreed quality and device-testing criteria. CI validates the profile configuration, compiles the app, and verifies the app bundle; it does not package or publish IPA artifacts.
+No IPA will be published in GitHub Releases until the project meets its agreed quality and device-testing criteria. CI validates configuration, runs address parser smoke tests, compiles the app, and verifies the app bundle; it does not package or publish IPA artifacts.
 
 ## Product direction
 
@@ -21,12 +21,14 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 
 ## Current implementation
 
-- A dedicated address parser distinguishes HTTP/HTTPS addresses from search text, supports host/port input, and rejects unsupported schemes such as `javascript:`.
-- Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`, so query text is encoded by Foundation.
+- A dedicated address parser distinguishes HTTP/HTTPS addresses from search text, supports host/port input, and rejects non-web URI schemes.
+- Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected.
+- Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`.
 - Versioned site metadata is loaded from `Compatibility/SiteProfiles.json`.
-- The local WKWebView runs a small ES5-compatible capability check after navigation. It records feature availability such as Media Source Extensions, HLS/MP4 playback declarations, WebAssembly, and selected Web APIs.
+- The local WKWebView runs a small ES5-compatible capability check after navigation. It reports feature availability such as Media Source Extensions, HLS/MP4 playback declarations, WebAssembly, and selected Web APIs.
 - The capability report is diagnostic only. A present API does not prove a specific site works, and an absent API does not by itself prove that the page needs remote rendering.
 - Web-content process termination is reported; the user can manually reload the page.
+- CI runs macOS Foundation smoke tests against the actual Objective-C address parser and verifies that `SiteProfiles.json` is copied into the built app bundle.
 
 ## Development stages
 
@@ -37,6 +39,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Add initial WebKit navigation diagnostics.
 - [x] Obtain a clean CI build.
 - [x] Add versioned site profile loading and JSON validation.
+- [x] Add address parsing and Foundation smoke tests.
 - [ ] Review lifecycle, layout, and memory behavior.
 
 ### Beta 0.1 goals
@@ -59,13 +62,13 @@ TWIN-Browser cannot upgrade Apple's system WebKit or guarantee that every modern
 
 ## Build and testing
 
-The project uses Xcode and GitHub Actions. CI validates the JSON profiles and builds the iOS app for a generic iOS device without code signing. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
+The project uses Xcode and GitHub Actions. CI validates JSON profiles, executes Foundation-based tests for the actual Objective-C address parser, builds the iOS app for a generic iOS device without code signing, and checks that the profile JSON is bundled. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
 
-Useful manual address-input cases for device testing:
-- `example.com` and `https://example.com` should open as addresses.
-- `localhost:8080` should be interpreted as a host and port.
-- `old safari compatibility` should be submitted as search text.
-- `javascript:alert(1)` should be rejected as an unsupported scheme.
+Manual device checks should cover:
+- `example.com` and `https://example.com` open as addresses.
+- `localhost:8080` opens as a host and port.
+- `old safari compatibility` becomes a search query.
+- `javascript:alert(1)` and `file:///etc/passwd` are rejected.
 
 ## Licensing
 
