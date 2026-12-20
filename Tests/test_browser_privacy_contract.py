@@ -76,6 +76,26 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         self.assertIn("if (self.privateBrowsingEnabled)", bookmark)
         self.assertIn("Bookmarks are disabled in Private Browsing.", bookmark)
 
+    def test_private_mode_clearing_describes_the_temporary_session(self):
+        confirmation = CONTROLLER.split("- (void)confirmClearWebsiteDataTapped", 1)[1].split(
+            "\\n- (void)clearAllWebsiteData", 1
+        )[0]
+        self.assertIn("current Private Browsing session", confirmation)
+        self.assertIn("Normal browsing data", confirmation)
+        self.assertIn("Safari data are not changed", confirmation)
+
+    def test_switching_private_mode_discards_the_old_webview_and_observer(self):
+        method = CONTROLLER.split("- (void)applyPrivateBrowsingMode:(BOOL)enabled", 1)[1].split(
+            "\\n- (void)", 1
+        )[0]
+        self.assertIn("[oldWebView stopLoading]", method)
+        self.assertIn("oldWebView.navigationDelegate = nil", method)
+        self.assertIn("oldWebView.UIDelegate = nil", method)
+        self.assertIn("deactivateConstraints", method)
+        self.assertIn('removeObserver:self forKeyPath:@"estimatedProgress"', method)
+        self.assertIn("[oldWebView removeFromSuperview]", method)
+        self.assertIn("[self installWebView:self.webView]", method)
+
     def test_site_and_global_clear_target_the_active_webkit_session(self):
         for selector in ("- (void)clearWebsiteDataForHost:", "- (void)clearAllWebsiteData"):
             method = CONTROLLER.split(selector, 1)[1].split("\n- (", 1)[0]
