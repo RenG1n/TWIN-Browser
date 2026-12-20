@@ -17,6 +17,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) TBSiteDetector *siteDetector;
 - (TBCompatibilityProfile *)profileForURL:(NSURL * _Nullable)url;
 - (void)prepareWebView:(WKWebView * _Nullable)webView forURL:(NSURL * _Nullable)url;
+- (NSArray<NSString *> *)potentialLimitationsForReport:(NSDictionary *)report
+                                                profile:(TBCompatibilityProfile *)profile;
 - (void)diagnoseWebView:(WKWebView * _Nullable)webView
              completion:(void (^ _Nullable)(NSDictionary * _Nullable capabilities))completion;
 @end
