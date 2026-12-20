@@ -642,6 +642,11 @@
         self.statusLabel.text = @"Open a website before sharing.";
         return;
     }
+    if (![self.addressParser isSafeToShareURL:url]) {
+        self.statusLabel.text = @"This page URL contains sensitive sign-in data.";
+        self.statusLabel.accessibilityHint = @"The share sheet was not opened to avoid exposing authentication or session values.";
+        return;
+    }
     NSString *title = self.webView.title.length ? self.webView.title : url.host;
     UIActivityViewController *activity = [[UIActivityViewController alloc] initWithActivityItems:@[title, url]
                                                                            applicationActivities:nil];
