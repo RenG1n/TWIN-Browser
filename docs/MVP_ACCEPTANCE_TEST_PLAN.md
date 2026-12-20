@@ -32,7 +32,7 @@ Do not mark one platform as supported based on results from the other.
 
 ## 2. Address bar and search
 
-Repeat with Google, Bing, DuckDuckGo, Brave, Ecosia, and Yandex:
+Repeat with Google, Bing, DuckDuckGo, Brave, Ecosia, Yandex, Startpage, Qwant, and Yahoo:
 
 - [ ] Choosing a search engine updates the visible selection.
 - [ ] Entering a multi-word query opens that engine's results.
