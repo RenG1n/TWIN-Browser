@@ -1349,6 +1349,80 @@
     decisionHandler(WKNavigationActionPolicyAllow);
 }
 
+- (void)webView:(WKWebView *)webView
+ decidePolicyForNavigationResponse:(WKNavigationResponse *)navigationResponse
+ decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
+    // Ignore delayed callbacks from a WebView that has already been replaced.
+    if (webView != self.webView) {
+        decisionHandler(WKNavigationResponsePolicyCancel);
+        return;
+    }
+
+    if (navigationResponse.isForMainFrame && !navigationResponse.canShowMIMEType) {
+        NSURL *responseURL = navigationResponse.response.URL;
+        decisionHandler(WKNavigationResponsePolicyCancel);
+        [self presentUnsupportedResponseForURL:responseURL];
+        return;
+    }
+
+    decisionHandler(WKNavigationResponsePolicyAllow);
+}
+
+- (void)presentUnsupportedResponseForURL:(NSURL *)url {
+    if (self.privateBrowsingEnabled) {
+        self.statusLabel.text = @"This file type cannot be previewed in Private Browsing.";
+        self.statusLabel.accessibilityHint = @"External browser handoff is disabled during a private session.";
+        return;
+    }
+
+    if (![self.addressParser isSupportedWebNavigationURL:url] ||
+        ![self.addressParser isSafeToShareURL:url]) {
+        self.statusLabel.text = @"This file cannot be previewed. External opening was blocked for safety.";
+        self.statusLabel.accessibilityHint = @"The file URL is unsupported or contains sensitive sign-in data.";
+        return;
+    }
+
+    if (!self.view.window) {
+        self.statusLabel.text = @"This file type cannot be previewed in TWIN Browser.";
+        self.statusLabel.accessibilityHint = nil;
+        return;
+    }
+
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Can't preview this file"
+                                                                   message:@"TWIN Browser on iOS 12 cannot display this response. Open the file in Safari instead?"
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
+    __weak typeof(self) weakSelf = self;
+    NSURL *safeURL = [url copy];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Open in Safari"
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+        TBBrowserViewController *strongSelf = weakSelf;
+        if (!strongSelf ||
+            strongSelf.privateBrowsingEnabled ||
+            ![strongSelf.addressParser isSupportedWebNavigationURL:safeURL] ||
+            ![strongSelf.addressParser isSafeToShareURL:safeURL]) {
+            strongSelf.statusLabel.text = @"External opening was blocked for safety.";
+            return;
+        }
+
+        [[UIApplication sharedApplication] openURL:safeURL
+                                           options:@{}
+                                 completionHandler:^(BOOL success) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                TBBrowserViewController *currentSelf = weakSelf;
+                if (!currentSelf) return;
+                currentSelf.statusLabel.text = success
+                    ? @"Opened the file in Safari."
+                    : @"Safari could not open this file.";
+            });
+        }];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
 #pragma mark - WKUIDelegate
 
 - (WKWebView *)webView:(WKWebView *)webView
