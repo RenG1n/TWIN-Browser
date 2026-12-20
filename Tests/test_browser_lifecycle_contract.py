@@ -37,6 +37,24 @@ class BrowserLifecycleContractTests(unittest.TestCase):
         )[1].split("\n- (void)webView:", 1)[0]
         self.assertIn("if (webView != self.webView) return", process_handler)
 
+
+    def test_replaced_webview_navigation_callbacks_cannot_mutate_active_session(self):
+        signatures = [
+            "- (void)webView:(WKWebView *)webView didStartProvisionalNavigation:",
+            "- (void)webView:(WKWebView *)webView didFinishNavigation:",
+            "- (void)webView:(WKWebView *)webView didFailNavigation:",
+            "- (void)webView:(WKWebView *)webView didFailProvisionalNavigation:",
+        ]
+        for signature in signatures:
+            method = CONTROLLER.split(signature, 1)[1].split("\\n- (void)", 1)[0]
+            self.assertIn("if (webView != self.webView) return;", method)
+
+        action = CONTROLLER.split("decidePolicyForNavigationAction:", 1)[1].split(
+            "decidePolicyForNavigationResponse:", 1
+        )[0]
+        self.assertIn("if (webView != self.webView)", action)
+        self.assertIn("decisionHandler(WKNavigationActionPolicyCancel)", action)
+
     def test_manual_reload_clears_the_memory_warning_recovery_guard(self):
         reload_handler = CONTROLLER.split("- (void)reloadTapped", 1)[1].split(
             "\n- (void)updateNavigationButtons", 1
