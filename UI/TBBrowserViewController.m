@@ -35,6 +35,10 @@
 @property (nonatomic, strong) NSLayoutConstraint *toolbarBottomConstraint;
 @property (nonatomic, strong) NSArray<NSLayoutConstraint *> *webViewConstraints;
 @property (nonatomic, assign) BOOL privateBrowsingEnabled;
+- (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode;
+- (void)installWebView:(WKWebView *)webView;
+- (void)confirmPrivateBrowsingToggleTapped;
+- (void)applyPrivateBrowsingMode:(BOOL)enabled;
 @end
 
 @implementation TBBrowserViewController
@@ -961,7 +965,9 @@
 }
 
 - (void)confirmClearWebsiteDataTapped {
-    NSString *message = @"This removes cookies, cached files, local storage, and website databases for every site in TWIN Browser. You may be signed out. The current page stays open; reload it to refresh its session. Your Google/Yandex search preference is kept. Safari data is not affected.";
+    NSString *message = self.privateBrowsingEnabled
+        ? @"This removes cookies, cached files, local storage, and website databases for every site in the current Private Browsing session. Normal browsing data, bookmarks, history, and Safari data are not changed."
+        : @"This removes cookies, cached files, local storage, and website databases for every site in TWIN Browser. You may be signed out. The current page stays open; reload it to refresh its session. Your Google/Yandex search preference is kept. Safari data is not affected.";
     UIAlertController *confirmation = [UIAlertController alertControllerWithTitle:@"Clear all website data?"
                                                                            message:message
                                                                     preferredStyle:UIAlertControllerStyleAlert];
@@ -986,8 +992,12 @@
             if (!weakSelf) return;
             weakSelf.latestCapabilityReport = nil;
             weakSelf.latestDiagnosticsURL = nil;
-            weakSelf.statusLabel.text = @"Website data cleared.";
-            weakSelf.statusLabel.accessibilityHint = @"Cookies, caches, local storage, and website databases were removed. Reload the current page to refresh its session.";
+            weakSelf.statusLabel.text = weakSelf.privateBrowsingEnabled
+                ? @"Private session data cleared."
+                : @"Website data cleared.";
+            weakSelf.statusLabel.accessibilityHint = weakSelf.privateBrowsingEnabled
+                ? @"Temporary cookies, caches, local storage, and website databases were removed from the current private session."
+                : @"Cookies, caches, local storage, and website databases were removed. Reload the current page to refresh its session.";
         });
     }];
 }
