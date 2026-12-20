@@ -34,7 +34,7 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("isSafeToShareURL:currentURL", menu)
         self.assertIn("[weakSelf copyCurrentPageAddressTapped]", menu)
         method = CONTROLLER.split("- (void)copyCurrentPageAddressTapped {", 1)[1].split(
-            "\\n- (void)", 1
+            "\n- (void)", 1
         )[0]
         self.assertIn("self.privateBrowsingEnabled", method)
         self.assertIn("isSupportedWebNavigationURL:url", method)
