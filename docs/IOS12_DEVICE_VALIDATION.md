@@ -91,6 +91,8 @@ Use non-sensitive test pages and accounts.
 - [ ] Use a long page and scroll for several minutes; watch for crashes, blank rendering, or repeated reloads.
 - [ ] If iOS terminates the WebContent process, verify there is at most one automatic recovery attempt for the current URL.
 - [ ] After a memory warning, verify automatic recovery pauses and manual Reload remains available.
+- [ ] Trigger a memory warning while a page is loading; verify the active load stops, the progress indicator clears, and TWIN does not immediately reload.
+- [ ] Switch between normal and Private Browsing, then verify a delayed callback from the replaced WebView cannot trigger a reload or change the active page.
 - [ ] Record app and WebContent memory observations separately where Instruments or other trusted tooling makes that possible. Do not infer WebContent memory from the app process alone.
 
 ## G. Diagnostics
