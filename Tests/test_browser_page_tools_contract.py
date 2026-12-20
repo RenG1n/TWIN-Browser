@@ -222,6 +222,16 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("[weakSelf.fileDownloadManager cancelCurrentDownload]", menu)
         self.assertIn("!self.privateBrowsingEnabled", menu)
 
+    def test_attachment_content_disposition_uses_the_same_safe_file_flow(self):
+        controller = CONTROLLER.split("decidePolicyForNavigationResponse:", 1)[1].split(
+            "- (void)presentDownloadedFileAtURL:", 1
+        )[0]
+        self.assertIn('valueForHTTPHeaderField:@"Content-Disposition"', controller)
+        self.assertIn('rangeOfString:@"attachment"', controller)
+        self.assertIn("navigationResponse.canShowMIMEType && !serverRequestsAttachment", controller)
+        self.assertIn("navigationResponse.isForMainFrame && !responseCanBePresentedInline", controller)
+        self.assertIn("self.pendingSafeUnsupportedResponseHandoff", controller)
+
 
 if __name__ == "__main__":
     unittest.main()
