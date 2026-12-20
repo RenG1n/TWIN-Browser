@@ -148,7 +148,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
         configuration.defaultWebpagePreferences.preferredContentMode = WKContentModeMobile;
     }
 
-    NSString *viewportScript = @"(function(){var root=document.head||document.documentElement;if(!root)return;var v=document.querySelector('meta[name=\"viewport\"]');if(!v){v=document.createElement('meta');v.name='viewport';root.appendChild(v);}var content=v.getAttribute('content')||'';if(!/\bwidth\s*=\s*device-width\b/i.test(content)){content=content.replace(/(^|,)\s*width\s*=\s*[^,]+/i,'');content=(content?content.replace(/,\s*$/,'')+',':'')+'width=device-width';}if(!/\binitial-scale\s*=/i.test(content)){content+=', initial-scale=1';}v.setAttribute('content',content);})();";
+    NSString *viewportScript = @"(function(){var root=document.head||document.documentElement;if(!root)return;var v=document.querySelector('meta[name=\"viewport\"]');if(!v){v=document.createElement('meta');v.name='viewport';root.appendChild(v);}var content=v.getAttribute('content')||'';if(!/\\bwidth\\s*=\\s*device-width\\b/i.test(content)){content=content.replace(/(^|,)\\s*width\\s*=\\s*[^,]+/i,'');content=(content?content.replace(/,\\s*$/,'')+',':'')+'width=device-width';}if(!/\\binitial-scale\\s*=/i.test(content)){content+=', initial-scale=1';}v.setAttribute('content',content);})();";
     WKUserScript *responsiveScript = [[WKUserScript alloc] initWithSource:viewportScript injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];
     [configuration.userContentController addUserScript:responsiveScript];
 }
