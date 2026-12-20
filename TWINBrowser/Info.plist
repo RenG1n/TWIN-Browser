@@ -7,6 +7,8 @@
     <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>TWIN Browser uses local network access when you open a local website or device interface, such as a .local address, router, or development server.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <!-- A general-purpose browser must be able to navigate to HTTP sites.

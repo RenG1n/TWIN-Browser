@@ -41,6 +41,7 @@ Repeat with Google, Bing, DuckDuckGo, Brave, Ecosia, Yandex, Startpage, Qwant, a
 - [ ] Entering an explicit HTTP or HTTPS URL preserves its scheme.
 - [ ] A plain HTTP website can load in WKWebView, while HTTPS websites continue to use normal system certificate validation.
 - [ ] Localhost and .local destinations can be reached when the device is connected to the appropriate local network.
+- [ ] On a physical iOS 14+ device, verify local-hostname access and any system local-network permission explanation; confirm ordinary public websites still work if local access is denied.
 - [ ] Home opens the currently selected search engine.
 - [ ] The chosen search engine remains selected after relaunch.
 
