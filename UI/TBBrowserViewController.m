@@ -550,6 +550,13 @@
                                            handler:^(UIAlertAction *action) {
         [weakSelf shareCurrentPageTapped];
     }]];
+    if (!self.privateBrowsingEnabled && [self.addressParser isSafeToShareURL:currentURL]) {
+        [menu addAction:[UIAlertAction actionWithTitle:@"Copy page address"
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf copyCurrentPageAddressTapped];
+        }]];
+    }
     if (!self.privateBrowsingEnabled &&
         [self.addressParser isSafeToShareURL:currentURL]) {
         [menu addAction:[UIAlertAction actionWithTitle:@"Open in Safari"
@@ -777,6 +784,28 @@
                 : @"Could not open this page in Safari.";
         });
     }];
+}
+
+- (void)copyCurrentPageAddressTapped {
+    NSURL *url = self.webView.URL;
+    if (self.privateBrowsingEnabled) {
+        self.statusLabel.text = @"Copying page addresses is disabled in Private Browsing.";
+        self.statusLabel.accessibilityHint = @"Private session URLs are not copied to the system clipboard.";
+        return;
+    }
+    if (![self.addressParser isSupportedWebNavigationURL:url]) {
+        self.statusLabel.text = @"Open a website before copying its address.";
+        return;
+    }
+    if (![self.addressParser isSafeToShareURL:url]) {
+        self.statusLabel.text = @"This page URL contains sensitive sign-in data.";
+        self.statusLabel.accessibilityHint = @"The address was not copied to avoid exposing authentication or session values.";
+        return;
+    }
+
+    UIPasteboard.generalPasteboard.string = url.absoluteString;
+    self.statusLabel.text = @"Page address copied.";
+    self.statusLabel.accessibilityHint = @"The current page address was copied to the system clipboard.";
 }
 
 - (void)shareCurrentPageTapped {
