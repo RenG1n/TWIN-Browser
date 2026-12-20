@@ -87,7 +87,8 @@
     }
 
     NSString *fragmentQuery = components.percentEncodedFragment;
-    NSRange questionMark = [fragmentQuery rangeOfString:@"?" options:NSBackwardsSearch];
+    // Parse from the first query delimiter so a later '?' cannot hide an earlier secret key.
+    NSRange questionMark = [fragmentQuery rangeOfString:@"?"];
     if (questionMark.location != NSNotFound) {
         fragmentQuery = [fragmentQuery substringFromIndex:questionMark.location + 1];
     }
