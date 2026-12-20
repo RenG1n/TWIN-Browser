@@ -126,7 +126,7 @@ A public GitHub repository is still publicly readable and can be downloaded. The
 
 ## Unsupported file responses
 - If iOS 12 WebKit reports that a main-frame response cannot be displayed, TWIN cancels the navigation and explains the limitation instead of leaving a blank or stuck page.
-- For direct, user-tapped GET links that WKWebView cannot preview, TWIN offers a bounded in-app download (public HTTP/HTTPS file, up to 25 MB) or explicit Safari handoff. The in-app downloader uses a cookie-free, credential-free ephemeral URLSession, validates up to five redirects, and removes temporary files after the share sheet closes. Form submissions and script-initiated responses do not qualify; downloads and external handoff are disabled in Private Browsing.
+- For direct, user-tapped GET links that WKWebView cannot preview, TWIN offers a bounded in-app download (public HTTP/HTTPS file, up to 25 MB) or explicit Safari handoff. The in-app downloader uses a cookie-free, credential-free ephemeral URLSession, validates up to five redirects, and removes temporary files after the share sheet closes. An active transfer can be canceled from the browser menu. Form submissions and script-initiated responses do not qualify; downloads and external handoff are disabled in Private Browsing.
 
 ## Private Browsing
 - When the app resigns active during a private session, an opaque privacy screen covers the browser window to keep page content out of the app switcher snapshot. The cover is removed when TWIN becomes active again.
