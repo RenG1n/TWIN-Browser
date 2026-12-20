@@ -113,15 +113,19 @@
     NSString *script =
         @"(function () {"
          "var video = document.createElement('video');"
+         "var audio = document.createElement('audio');"
          "var canPlay = video && typeof video.canPlayType === 'function';"
          "var mediaSource = window.MediaSource;"
-         "var supportsMSEH264 = !!(mediaSource && typeof mediaSource.isTypeSupported === 'function' && "
-             "mediaSource.isTypeSupported('video/mp4; codecs=\"avc1.42E01E\"'));"
+         "var canUseMSE = !!(mediaSource && typeof mediaSource.isTypeSupported === 'function');"
+         "function videoType(type) { try { return canPlay ? (video.canPlayType(type) || '') : ''; } catch (e) { return ''; } }"
+         "function audioType(type) { try { return audio && typeof audio.canPlayType === 'function' ? (audio.canPlayType(type) || '') : ''; } catch (e) { return ''; } }"
+         "function mseType(type) { try { return canUseMSE && mediaSource.isTypeSupported(type); } catch (e) { return false; } }"
          "var webgl = false;"
+         "var webgl2 = false;"
          "var localStorageAvailable = false;"
          "var sessionStorageAvailable = false;"
-         "try { var canvas = document.createElement('canvas'); webgl = !!(canvas.getContext && "
-             "(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))); } catch (e) { webgl = false; }"
+         "try { var canvas = document.createElement('canvas'); webgl = !!(canvas.getContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))); } catch (e) { webgl = false; }"
+         "try { var canvas2 = document.createElement('canvas'); webgl2 = !!(canvas2.getContext && canvas2.getContext('webgl2')); } catch (e) { webgl2 = false; }"
          "try { localStorageAvailable = !!window.localStorage; } catch (e) { localStorageAvailable = false; }"
          "try { sessionStorageAvailable = !!window.sessionStorage; } catch (e) { sessionStorageAvailable = false; }"
          "return {"
@@ -136,14 +140,32 @@
              "cssSupports: !!(window.CSS && typeof window.CSS.supports === 'function'),"
              "historyPushState: !!(window.history && typeof window.history.pushState === 'function'),"
              "webgl: webgl,"
+             "webgl2: webgl2,"
              "localStorage: localStorageAvailable,"
              "sessionStorage: sessionStorageAvailable,"
              "serviceWorker: !!(navigator.serviceWorker),"
              "indexedDB: typeof window.indexedDB !== 'undefined',"
-             "mediaSource: typeof mediaSource !== 'undefined',"
-             "mseH264: supportsMSEH264,"
-             "hls: canPlay ? video.canPlayType('application/vnd.apple.mpegurl') : '',"
-             "mp4: canPlay ? video.canPlayType('video/mp4; codecs=\"avc1.42E01E\"') : ''"
+             "mediaSource: canUseMSE,"
+             "mseH264: mseType('video/mp4; codecs=\"avc1.42E01E\"'),"
+             "mseH264High: mseType('video/mp4; codecs=\"avc1.640028\"'),"
+             "mseAAC: mseType('audio/mp4; codecs=\"mp4a.40.2\"'),"
+             "mseVP9: mseType('video/mp4; codecs=\"vp09.00.10.08\"'),"
+             "mseWebMVP9: mseType('video/webm; codecs=\"vp9\"'),"
+             "videoElement: !!video,"
+             "playsInline: !!(video && ('playsInline' in video)),"
+             "webkitEnterFullscreen: typeof video.webkitEnterFullscreen === 'function',"
+             "pictureInPicture: !!document.pictureInPictureEnabled,"
+             "requestVideoFrameCallback: typeof video.requestVideoFrameCallback === 'function',"
+             "mediaRecorder: typeof window.MediaRecorder === 'function',"
+             "webRTC: typeof window.RTCPeerConnection === 'function',"
+             "mediaSession: !!navigator.mediaSession,"
+             "hls: videoType('application/vnd.apple.mpegurl'),"
+             "hlsXmpegurl: videoType('application/x-mpegURL'),"
+             "mp4: videoType('video/mp4; codecs=\"avc1.42E01E\"'),"
+             "mp4H264High: videoType('video/mp4; codecs=\"avc1.640028\"'),"
+             "aac: audioType('audio/mp4; codecs=\"mp4a.40.2\"'),"
+             "webmVP8: videoType('video/webm; codecs=\"vp8\"'),"
+             "webmVP9: videoType('video/webm; codecs=\"vp9\"')"
          "};"
         "})()";
 
@@ -157,15 +179,14 @@
         NSDictionary *report = (NSDictionary *)result;
         NSString *hls = [report[@"hls"] isKindOfClass:[NSString class]] ? report[@"hls"] : @"";
         NSString *mp4 = [report[@"mp4"] isKindOfClass:[NSString class]] ? report[@"mp4"] : @"";
-        NSLog(@"[TWIN WebKit] fetch:%@ | MutationObserver:%@ | ResizeObserver:%@ | WebGL:%@ | MSE:%@ | MSE H.264:%@ | HLS:%@ | MP4:%@",
+        NSLog(@"[TWIN WebKit] fetch:%@ | WebGL2:%@ | MSE:%@ | MSE H.264:%@ | HLS:%@ | MP4:%@ | WebRTC:%@",
               [report[@"fetch"] boolValue] ? @"yes" : @"no",
-              [report[@"mutationObserver"] boolValue] ? @"yes" : @"no",
-              [report[@"resizeObserver"] boolValue] ? @"yes" : @"no",
-              [report[@"webgl"] boolValue] ? @"yes" : @"no",
+              [report[@"webgl2"] boolValue] ? @"yes" : @"no",
               [report[@"mediaSource"] boolValue] ? @"yes" : @"no",
               [report[@"mseH264"] boolValue] ? @"yes" : @"no",
-              hls.length ? hls : @"no",
-              mp4.length ? mp4 : @"no");
+              hls.length ? hls : @"not declared",
+              mp4.length ? mp4 : @"not declared",
+              [report[@"webRTC"] boolValue] ? @"yes" : @"no");
 
         if (completion) completion(report);
     }];
