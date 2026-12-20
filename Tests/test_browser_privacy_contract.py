@@ -89,15 +89,15 @@ class BrowserPrivacyContractTests(unittest.TestCase):
             "- (void)showRemoveBookmarkMenuTapped",
             "- (void)confirmClearHistoryTapped",
         ):
-            method = CONTROLLER.split(selector, 1)[1].split("\\n- (", 1)[0]
+            method = CONTROLLER.split(selector, 1)[1].split("\n- (", 1)[0]
             self.assertIn("self.privateBrowsingEnabled", method)
 
         remove_method = CONTROLLER.split("- (void)showRemoveBookmarkMenuTapped", 1)[1].split(
-            "\\n- (void)", 1
+            "\n- (void)", 1
         )[0]
         self.assertIn("weakSelf.privateBrowsingEnabled", remove_method)
         clear_method = CONTROLLER.split("- (void)confirmClearHistoryTapped", 1)[1].split(
-            "\\n- (void)", 1
+            "\n- (void)", 1
         )[0]
         self.assertIn("weakSelf.privateBrowsingEnabled", clear_method)
 
@@ -118,7 +118,7 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         )[0]
         self.assertIn("if (!self.privateBrowsingEnabled)", menu)
         private_actions = menu.split("if (!self.privateBrowsingEnabled)", 1)[1].split(
-            "\\n    }", 1
+            "\n    }", 1
         )[0]
         for action in (
             "Bookmark this page",
@@ -144,7 +144,7 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         self.assertIn("[self replaceActiveWebView]", method)
 
         replacement = CONTROLLER.split("- (void)replaceActiveWebView {", 1)[1].split(
-            "\\n- (", 1
+            "\n- (", 1
         )[0]
         self.assertIn("[oldWebView stopLoading]", replacement)
         self.assertIn("oldWebView.navigationDelegate = nil", replacement)
