@@ -35,6 +35,7 @@
 @property (nonatomic, strong) NSLayoutConstraint *toolbarBottomConstraint;
 @property (nonatomic, strong) NSArray<NSLayoutConstraint *> *webViewConstraints;
 @property (nonatomic, assign) BOOL privateBrowsingEnabled;
+@property (nonatomic, strong) WKNavigation *historySuppressedNavigation;
 - (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode;
 - (void)installWebView:(WKWebView *)webView;
 - (void)confirmPrivateBrowsingToggleTapped;
@@ -250,6 +251,8 @@
 
     NSURL *currentURL = self.webView.URL;
     BOOL canRestorePage = [self.addressParser isSupportedWebNavigationURL:currentURL];
+    BOOL leavingPrivateBrowsing = self.privateBrowsingEnabled && !enabled;
+    self.historySuppressedNavigation = nil;
 
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
@@ -284,7 +287,8 @@
 
     if (canRestorePage) {
         [self.compatibilityManager prepareWebView:self.webView forURL:currentURL];
-        [self.webView loadRequest:[NSURLRequest requestWithURL:currentURL]];
+        WKNavigation *restorationNavigation = [self.webView loadRequest:[NSURLRequest requestWithURL:currentURL]];
+        if (leavingPrivateBrowsing) self.historySuppressedNavigation = restorationNavigation;
     }
     [self updateNavigationButtons];
 }
@@ -487,7 +491,9 @@
     }
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
-    if (!self.privateBrowsingEnabled) {
+    BOOL isPrivateSessionRestoration = navigation == self.historySuppressedNavigation;
+    if (isPrivateSessionRestoration) self.historySuppressedNavigation = nil;
+    if (!self.privateBrowsingEnabled && !isPrivateSessionRestoration) {
         [self.historyStore recordTitle:pageTitle URL:webView.URL];
     }
     [self applySavedTextScaleToWebView:webView];
@@ -1169,10 +1175,12 @@
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if (navigation == self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
     [self showNavigationError:error];
 }
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if (navigation == self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
     [self showNavigationError:error];
 }
 
