@@ -1,0 +1,217 @@
+#import "TBBrowserViewController.h"
+
+@interface TBBrowserViewController ()
+@property (nonatomic, strong) UITextField *addressField;
+@property (nonatomic, strong) UIButton *goButton;
+@property (nonatomic, strong) UIProgressView *progressView;
+@property (nonatomic, strong) WKWebView *webView;
+@property (nonatomic, strong) UIButton *backButton;
+@property (nonatomic, strong) UIButton *forwardButton;
+@property (nonatomic, strong) UIButton *reloadButton;
+@property (nonatomic, strong) UILabel *statusLabel;
+@property (nonatomic, strong) id progressObservation;
+@end
+
+@implementation TBBrowserViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor systemBackgroundColor];
+    [self buildInterface];
+    [self loadAddressOrSearch:@"https://www.google.com"];
+}
+
+- (void)dealloc {
+    if (self.progressObservation) {
+        [self.webView removeObserver:self forKeyPath:@"estimatedProgress"];
+    }
+}
+
+- (void)buildInterface {
+    self.addressField = [[UITextField alloc] init];
+    self.addressField.translatesAutoresizingMaskIntoConstraints = NO;
+    self.addressField.borderStyle = UITextBorderStyleRoundedRect;
+    self.addressField.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    self.addressField.autocorrectionType = UITextAutocorrectionTypeNo;
+    self.addressField.keyboardType = UIKeyboardTypeURL;
+    self.addressField.returnKeyType = UIReturnKeyGo;
+    self.addressField.clearButtonMode = UITextFieldViewModeWhileEditing;
+    self.addressField.placeholder = @"Search or enter website";
+    self.addressField.delegate = self;
+    [self.view addSubview:self.addressField];
+
+    self.goButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.goButton.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.goButton setTitle:@"Go" forState:UIControlStateNormal];
+    [self.goButton addTarget:self action:@selector(goTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:self.goButton];
+
+    self.progressView = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
+    self.progressView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.progressView.hidden = YES;
+    [self.view addSubview:self.progressView];
+
+    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+    configuration.allowsInlineMediaPlayback = YES;
+    self.webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+    self.webView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.webView.navigationDelegate = self;
+    self.webView.allowsBackForwardNavigationGestures = YES;
+    [self.view addSubview:self.webView];
+    [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew context:NULL];
+
+    UIView *toolbar = [[UIView alloc] init];
+    toolbar.translatesAutoresizingMaskIntoConstraints = NO;
+    toolbar.backgroundColor = [UIColor secondarySystemBackgroundColor];
+    [self.view addSubview:toolbar];
+
+    self.backButton = [self toolbarButton:@"‹" action:@selector(backTapped)];
+    self.forwardButton = [self toolbarButton:@"›" action:@selector(forwardTapped)];
+    self.reloadButton = [self toolbarButton:@"↻" action:@selector(reloadTapped)];
+    [toolbar addSubview:self.backButton];
+    [toolbar addSubview:self.forwardButton];
+    [toolbar addSubview:self.reloadButton];
+
+    self.statusLabel = [[UILabel alloc] init];
+    self.statusLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    self.statusLabel.font = [UIFont systemFontOfSize:11.0];
+    self.statusLabel.textColor = [UIColor secondaryLabelColor];
+    self.statusLabel.text = @"Ready";
+    [self.view addSubview:self.statusLabel];
+
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [self.addressField.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12],
+        [self.addressField.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
+        [self.addressField.heightAnchor constraintEqualToConstant:40],
+        [self.goButton.leadingAnchor constraintEqualToAnchor:self.addressField.trailingAnchor constant:8],
+        [self.goButton.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-12],
+        [self.goButton.centerYAnchor constraintEqualToAnchor:self.addressField.centerYAnchor],
+        [self.goButton.widthAnchor constraintEqualToConstant:38],
+        [self.progressView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
+        [self.progressView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
+        [self.progressView.topAnchor constraintEqualToAnchor:self.addressField.bottomAnchor constant:5],
+        [self.webView.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor constant:3],
+        [self.webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.webView.bottomAnchor constraintEqualToAnchor:toolbar.topAnchor],
+        [toolbar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [toolbar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [toolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
+        [toolbar.heightAnchor constraintEqualToConstant:48],
+        [self.backButton.leadingAnchor constraintEqualToAnchor:toolbar.leadingAnchor constant:20],
+        [self.backButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
+        [self.forwardButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor],
+        [self.forwardButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
+        [self.reloadButton.trailingAnchor constraintEqualToAnchor:toolbar.trailingAnchor constant:-20],
+        [self.reloadButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
+        [self.statusLabel.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12],
+        [self.statusLabel.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-12],
+        [self.statusLabel.bottomAnchor constraintEqualToAnchor:toolbar.topAnchor constant:-3],
+        [self.statusLabel.heightAnchor constraintEqualToConstant:14]
+    ]];
+    [self updateNavigationButtons];
+}
+
+- (UIButton *)toolbarButton:(NSString *)title action:(SEL)action {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    button.translatesAutoresizingMaskIntoConstraints = NO;
+    button.titleLabel.font = [UIFont systemFontOfSize:27.0 weight:UIFontWeightRegular];
+    [button setTitle:title forState:UIControlStateNormal];
+    [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
+    return button;
+}
+
+- (void)goTapped {
+    [self.addressField resignFirstResponder];
+    [self loadAddressOrSearch:self.addressField.text];
+}
+
+- (BOOL)textFieldShouldReturn:(UITextField *)textField {
+    [self goTapped];
+    return YES;
+}
+
+- (void)loadAddressOrSearch:(NSString *)input {
+    NSString *value = [input stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (value.length == 0) return;
+
+    NSURL *url = nil;
+    BOOL looksLikeSearch = [value containsString:@" "] ||
+        (![value containsString:@"."] && ![value hasPrefix:@"localhost"]);
+    if (looksLikeSearch) {
+        NSString *query = [value stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]];
+        url = [NSURL URLWithString:[NSString stringWithFormat:@"https://www.google.com/search?q=%@", query]];
+    } else {
+        NSString *candidate = value;
+        if (![candidate hasPrefix:@"http://"] && ![candidate hasPrefix:@"https://"]) {
+            candidate = [@"https://" stringByAppendingString:candidate];
+        }
+        url = [NSURL URLWithString:candidate];
+    }
+
+    if (!url || !url.host.length) {
+        self.statusLabel.text = @"Invalid address";
+        return;
+    }
+    [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+}
+
+- (void)backTapped { if (self.webView.canGoBack) [self.webView goBack]; }
+- (void)forwardTapped { if (self.webView.canGoForward) [self.webView goForward]; }
+- (void)reloadTapped {
+    if (self.webView.loading) [self.webView stopLoading];
+    else [self.webView reload];
+}
+
+- (void)updateNavigationButtons {
+    self.backButton.enabled = self.webView.canGoBack;
+    self.forwardButton.enabled = self.webView.canGoForward;
+    self.backButton.alpha = self.backButton.enabled ? 1.0 : 0.35;
+    self.forwardButton.alpha = self.forwardButton.enabled ? 1.0 : 0.35;
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context {
+    if (object == self.webView && [keyPath isEqualToString:@"estimatedProgress"]) {
+        self.progressView.hidden = self.webView.estimatedProgress >= 1.0;
+        [self.progressView setProgress:self.webView.estimatedProgress animated:YES];
+        return;
+    }
+    [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+}
+
+- (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+    self.statusLabel.text = @"Loading…";
+    self.progressView.hidden = NO;
+    self.progressView.progress = 0;
+    [self updateNavigationButtons];
+}
+
+- (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    self.addressField.text = webView.URL.absoluteString;
+    self.statusLabel.text = webView.title.length ? webView.title : @"Loaded";
+    self.progressView.hidden = YES;
+    [self updateNavigationButtons];
+}
+
+- (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    [self showNavigationError:error];
+}
+
+- (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    [self showNavigationError:error];
+}
+
+- (void)showNavigationError:(NSError *)error {
+    if (error.code == NSURLErrorCancelled) return;
+    self.statusLabel.text = [NSString stringWithFormat:@"Could not load page (%ld)", (long)error.code];
+    self.progressView.hidden = YES;
+    [self updateNavigationButtons];
+}
+
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    self.statusLabel.text = @"Page process stopped. Reload to continue.";
+    [self updateNavigationButtons];
+}
+
+@end
