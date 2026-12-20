@@ -105,6 +105,26 @@ Use non-sensitive test pages and accounts.
 - [ ] Switch between normal and Private Browsing, then verify a delayed callback from the replaced WebView cannot trigger a reload or change the active page.
 - [ ] Record app and WebContent memory observations separately where Instruments or other trusted tooling makes that possible. Do not infer WebContent memory from the app process alone.
 
+
+## H. Tabs and session restoration
+
+The current tab implementation intentionally keeps only one live WKWebView. Switching tabs reloads the saved safe URL; it does not preserve in-page JavaScript state, form contents, scroll position, or a tab-specific back/forward stack.
+
+- [ ] Open a second tab and confirm it starts as a blank page without replacing the first tab's saved URL.
+- [ ] Switch back and forth between two normal tabs; confirm each restores its saved URL and title.
+- [ ] Open five tabs and confirm the New Tab action is unavailable or the browser explains the five-tab limit.
+- [ ] Close the active tab and confirm another remaining tab becomes active.
+- [ ] Close the final tab and confirm one clean blank tab remains.
+- [ ] Background and relaunch TWIN; confirm the selected normal tab is restored.
+- [ ] Persist an ordinary URL with a harmless query parameter; confirm it can be restored.
+- [ ] Open a dummy URL containing `access_token`, `refresh_token`, or `code`; confirm that value is not written into the persistent tab store and is not restored after relaunch.
+- [ ] Start Private Browsing, sign into a non-sensitive test account in one private tab, create another private tab, and confirm the shared private session behaves consistently across tabs.
+- [ ] Confirm private tab switching keeps the temporary session's test-site login while the session is active.
+- [ ] End Private Browsing; confirm private tabs and their temporary website data are discarded and the previous normal tab is restored.
+- [ ] Start a new private session and confirm no private tab URL or test-site login from the previous private session returns.
+- [ ] Confirm switching tabs leaves no more than one live WKWebView attached to the browser controller.
+- [ ] Record app and WebContent memory observations on the iPhone 6; do not infer performance from CI alone.
+
 ## G. Diagnostics
 
 - [ ] Open a fully loaded page and request the ⓘ report.
