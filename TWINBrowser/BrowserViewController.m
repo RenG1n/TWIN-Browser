@@ -1,5 +1,7 @@
 #import "BrowserViewController.h"
 
+static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
+
 @interface BrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
 @property (nonatomic, strong) WKWebView *webView;
@@ -20,8 +22,9 @@
 }
 
 - (void)dealloc {
-    if (self.progressObserver) {
-        [self.webView removeObserver:self forKeyPath:@"estimatedProgress"];
+    if (self.progressObserver && self.webView) {
+        [self.webView removeObserver:self forKeyPath:@"estimatedProgress" context:TWINEstimatedProgressContext];
+        self.progressObserver = nil;
     }
 }
 
@@ -47,8 +50,8 @@
     self.webView.translatesAutoresizingMaskIntoConstraints = NO;
     self.webView.navigationDelegate = self;
     [self.view addSubview:self.webView];
-    [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionNew context:NULL];
-    self.progressObserver = self;
+    [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionNew context:TWINEstimatedProgressContext];
+    self.progressObserver = @YES;
 
     UIStackView *toolbar = [[UIStackView alloc] initWithFrame:CGRectZero];
     toolbar.translatesAutoresizingMaskIntoConstraints = NO;
@@ -108,8 +111,9 @@
     } else if (looksLikeHost) {
         url = [NSURL URLWithString:[@"https://" stringByAppendingString:value]];
     } else {
-        NSString *query = [value stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet];
-        url = [NSURL URLWithString:[@"https://www.google.com/search?q=" stringByAppendingString:query]];
+        NSURLComponents *search = [NSURLComponents componentsWithString:@"https://www.google.com/search"];
+        search.queryItems = @[[NSURLQueryItem queryItemWithName:@"q" value:value]];
+        url = search.URL;
     }
     if (!url || !url.host.length || ![@[@"http", @"https"] containsObject:url.scheme.lowercaseString]) {
         [self showNavigationError:@"Enter a valid HTTP or HTTPS address."];
@@ -135,17 +139,22 @@
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context {
-    if (object == self.webView && [keyPath isEqualToString:@"estimatedProgress"]) {
+    if (context == TWINEstimatedProgressContext && object == self.webView && [keyPath isEqualToString:@"estimatedProgress"]) {
         self.progressView.progress = self.webView.estimatedProgress;
         self.progressView.hidden = self.webView.estimatedProgress >= 1.0;
-    } else {
-        [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+        return;
     }
+    [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
     self.progressView.hidden = NO;
     self.progressView.progress = 0;
+    [self updateNavigationButtons];
+}
+
+- (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation {
+    self.addressField.text = webView.URL.absoluteString;
     [self updateNavigationButtons];
 }
 
@@ -157,7 +166,7 @@
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     self.progressView.hidden = YES;
-    [self showNavigationError:error.localizedDescription];
+    if (error.code != NSURLErrorCancelled) [self showNavigationError:error.localizedDescription];
     [self updateNavigationButtons];
 }
 
