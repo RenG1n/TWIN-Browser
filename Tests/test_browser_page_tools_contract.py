@@ -116,6 +116,13 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("'unsupported'", method)
         self.assertIn("'not-found'", method)
 
+    def test_share_handler_rechecks_private_mode_even_if_menu_action_is_stale(self):
+        method = CONTROLLER.split("- (void)shareCurrentPageTapped {", 1)[1].split(
+            "\\n- (void)", 1
+        )[0]
+        self.assertIn("self.privateBrowsingEnabled", method)
+        self.assertIn("Sharing is disabled in Private Browsing.", method)
+
     def test_share_uses_native_activity_controller_and_validates_url(self):
         self.assertIn('"Share page…"', CONTROLLER)
         self.assertIn("[weakSelf shareCurrentPageTapped]", CONTROLLER)
