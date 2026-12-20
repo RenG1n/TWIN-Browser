@@ -101,3 +101,9 @@ Manual device checks should cover:
 The original project code and assets are proprietary. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party materials remain under their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 A public GitHub repository is still publicly readable and can be downloaded. The license states legal restrictions; it cannot technically prevent someone from copying repository contents. Use a private repository if source confidentiality is required.
+
+
+## Native page tools
+- Add an iOS share sheet for the current validated HTTP/HTTPS page, sharing its title and URL.
+- Add user-triggered find-on-page using WebKit's built-in `window.find`; search text is JSON-serialized before JavaScript interpolation. Unsupported pages and no-match results are reported without injecting DOM wrappers or changing page markup.
+- Add device checks for sharing, match navigation, no-match status, and unsupported pages.

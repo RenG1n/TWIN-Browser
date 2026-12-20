@@ -1,0 +1,37 @@
+"""Contract checks for safe native share and find-on-page actions."""
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTROLLER = (ROOT / "UI" / "TBBrowserViewController.m").read_text(encoding="utf-8")
+
+
+class PageToolsContractTests(unittest.TestCase):
+    def test_find_on_page_is_user_triggered_from_browser_menu(self):
+        self.assertIn('"Find on this page…"', CONTROLLER)
+        self.assertIn("[weakSelf findOnCurrentPageTapped]", CONTROLLER)
+        self.assertIn('"Find next"', CONTROLLER)
+
+    def test_find_query_is_json_encoded_before_javascript_interpolation(self):
+        method = CONTROLLER.split("- (void)findTextOnCurrentPage:", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("NSJSONSerialization dataWithJSONObject:@[cleanQuery]", method)
+        self.assertIn("typeof window.find!=='function'", method)
+        self.assertIn("'unsupported'", method)
+        self.assertIn("'not-found'", method)
+
+    def test_share_uses_native_activity_controller_and_validates_url(self):
+        self.assertIn('"Share page…"', CONTROLLER)
+        self.assertIn("[weakSelf shareCurrentPageTapped]", CONTROLLER)
+        method = CONTROLLER.split("- (void)shareCurrentPageTapped", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("isSupportedWebNavigationURL:url", method)
+        self.assertIn("UIActivityViewController", method)
+        self.assertIn("@[title, url]", method)
+
+
+if __name__ == "__main__":
+    unittest.main()

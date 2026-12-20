@@ -433,6 +433,16 @@
             [weakSelf showTextSizeOptionsTapped];
         }]];
     }
+    [menu addAction:[UIAlertAction actionWithTitle:@"Find on this page…"
+                                             style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *action) {
+        [weakSelf findOnCurrentPageTapped];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Share page…"
+                                             style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *action) {
+        [weakSelf shareCurrentPageTapped];
+    }]];
     [menu addAction:[UIAlertAction actionWithTitle:@"Bookmark this page"
                                              style:UIAlertActionStyleDefault
                                            handler:^(UIAlertAction *action) {
@@ -568,6 +578,78 @@
             NSLog(@"[TWIN Text Size] Could not apply text-size setting: %@", error.localizedDescription);
         }
     }];
+}
+
+- (void)findOnCurrentPageTapped {
+    if (!self.webView.URL || self.webView.loading) {
+        self.statusLabel.text = @"Wait for a page to finish loading before searching.";
+        return;
+    }
+    UIAlertController *prompt = [UIAlertController alertControllerWithTitle:@"Find on this page"
+                                                                    message:@"Search for text in the current page."
+                                                             preferredStyle:UIAlertControllerStyleAlert];
+    [prompt addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"Text to find";
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+        field.returnKeyType = UIReturnKeySearch;
+    }];
+    __weak typeof(self) weakSelf = self;
+    [prompt addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [prompt addAction:[UIAlertAction actionWithTitle:@"Find next" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSString *query = prompt.textFields.firstObject.text ?: @"";
+        [weakSelf findTextOnCurrentPage:query];
+    }]];
+    [self presentViewController:prompt animated:YES completion:nil];
+}
+
+- (void)findTextOnCurrentPage:(NSString *)query {
+    NSString *cleanQuery = [query stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (cleanQuery.length == 0) {
+        self.statusLabel.text = @"Enter text to search for.";
+        return;
+    }
+    NSData *encoded = [NSJSONSerialization dataWithJSONObject:@[cleanQuery] options:0 error:nil];
+    if (!encoded) {
+        self.statusLabel.text = @"Could not prepare the page search.";
+        return;
+    }
+    NSString *json = [[NSString alloc] initWithData:encoded encoding:NSUTF8StringEncoding];
+    NSString *script = [NSString stringWithFormat:
+        @"(function(q){if(typeof window.find!=='function'){return 'unsupported';}"
+         "return window.find(q,false,false,true,false,true,false)?'found':'not-found';})(%@[0]);", json];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!weakSelf) return;
+            if (error || ![result isKindOfClass:[NSString class]]) {
+                weakSelf.statusLabel.text = @"Page search is unavailable on this site.";
+            } else if ([result isEqualToString:@"found"]) {
+                weakSelf.statusLabel.text = [NSString stringWithFormat:@"Found: %@", cleanQuery];
+                weakSelf.statusLabel.accessibilityHint = @"The next matching text is selected in the page.";
+            } else if ([result isEqualToString:@"unsupported"]) {
+                weakSelf.statusLabel.text = @"This page does not support in-page search.";
+            } else {
+                weakSelf.statusLabel.text = [NSString stringWithFormat:@"No match for: %@", cleanQuery];
+            }
+        });
+    }];
+}
+
+- (void)shareCurrentPageTapped {
+    NSURL *url = self.webView.URL;
+    if (![self.addressParser isSupportedWebNavigationURL:url]) {
+        self.statusLabel.text = @"Open a website before sharing.";
+        return;
+    }
+    NSString *title = self.webView.title.length ? self.webView.title : url.host;
+    UIActivityViewController *activity = [[UIActivityViewController alloc] initWithActivityItems:@[title, url]
+                                                                           applicationActivities:nil];
+    if (activity.popoverPresentationController) {
+        activity.popoverPresentationController.sourceView = self.privacyButton;
+        activity.popoverPresentationController.sourceRect = self.privacyButton.bounds;
+    }
+    [self presentViewController:activity animated:YES completion:nil];
 }
 
 - (void)bookmarkCurrentPage {
