@@ -637,10 +637,18 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
 }
 
 - (void)updateNavigationButtons {
+    NSUInteger openTabCount = self.webViews.count;
     self.backButton.enabled = self.webView.canGoBack;
     self.forwardButton.enabled = self.webView.canGoForward;
     self.bookmarkButton.enabled = self.webView.URL != nil;
-    [self.tabsButton setTitle:[NSString stringWithFormat:@"%lu", (unsigned long)self.webViews.count] forState:UIControlStateNormal];
+
+    // Disable tab creation at the actual limit instead of inviting a tap that
+    // can only produce an error dialog. Closing a tab re-enables this control.
+    self.addTabButton.enabled = openTabCount < TWINMaximumOpenTabs;
+    [self.tabsButton setTitle:[NSString stringWithFormat:@"%lu", (unsigned long)openTabCount] forState:UIControlStateNormal];
+    self.tabsButton.accessibilityValue = [NSString stringWithFormat:@"%lu open", (unsigned long)openTabCount];
+    self.addTabButton.accessibilityValue = self.addTabButton.enabled ? @"Available" : @"Maximum of eight tabs reached";
+
     [self.reloadButton setTitle:self.webView.isLoading ? @"×" : @"↻" forState:UIControlStateNormal];
     self.reloadButton.accessibilityLabel = self.webView.isLoading ? @"Stop loading" : @"Reload";
 }

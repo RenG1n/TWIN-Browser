@@ -111,7 +111,7 @@
     [controller selectSearchEngine:@"Qwant"];
 
     XCTAssertEqualObjects([self.defaults stringForKey:@"TWINBrowser.SearchEngine"], @"Qwant");
-    UIButton *engineButton = (UIButton *)[self viewOfClass:UIButton.class inView:controller.view];
+    UIButton *engineButton = [controller valueForKey:@"searchEngineButton"];
     XCTAssertNotNil(engineButton);
     XCTAssertEqualObjects(engineButton.accessibilityValue, @"Qwant");
     XCTAssertTrue([[engineButton titleForState:UIControlStateNormal] containsString:@"Qwant"]);
@@ -174,6 +174,8 @@
 
     NSMutableArray *tabs = [controller valueForKey:@"webViews"];
     XCTAssertEqual(tabs.count, 8, @"The browser must allow up to eight open tabs.");
+    UIButton *newTabButton = [controller valueForKey:@"addTabButton"];
+    XCTAssertFalse(newTabButton.enabled, @"The New Tab control must disable at the eight-tab limit.");
 
     [controller openNewTab];
     XCTAssertEqual(tabs.count, 8, @"Opening a ninth tab must not exceed the configured limit.");
@@ -194,6 +196,7 @@
     [controller closeTabAtIndex:0];
     XCTAssertEqual(tabs.count, 5);
     XCTAssertEqual([[controller valueForKey:@"activeTabIndex"] unsignedIntegerValue], 1u);
+    XCTAssertTrue(newTabButton.enabled, @"Closing a tab must re-enable New Tab.");
 }
 
 - (void)testBrowserWebViewEnablesInlineMediaAirPlayAndPictureInPicture {
