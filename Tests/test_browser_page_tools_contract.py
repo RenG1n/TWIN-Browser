@@ -158,6 +158,10 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("TWIN does not send website cookies", method)
         self.assertIn("25 MB", method)
 
+    def test_browser_controller_imports_the_download_manager_type(self):
+        self.assertIn('#import "TBFileDownloadManager.h"', CONTROLLER)
+        self.assertIn("@property (nonatomic, strong) TBFileDownloadManager *fileDownloadManager", CONTROLLER)
+
     def test_download_manager_uses_ephemeral_cookie_free_session_and_bounds_downloads(self):
         manager = (ROOT / "UI" / "TBFileDownloadManager.m").read_text(encoding="utf-8")
         header = (ROOT / "UI" / "TBFileDownloadManager.h").read_text(encoding="utf-8")
