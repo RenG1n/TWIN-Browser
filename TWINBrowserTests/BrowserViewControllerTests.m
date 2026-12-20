@@ -13,6 +13,7 @@
 - (void)closeTabAtIndex:(NSUInteger)index;
 - (void)switchToTabAtIndex:(NSUInteger)index;
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView;
+- (void)removeProgressObserverFromWebView:(WKWebView *)webView;
 @end
 
 @interface TWINRecoveryTestWebView : WKWebView
@@ -198,17 +199,16 @@
 
 - (void)testWebContentProcessTerminationReloadsActiveTabAndDefersBackgroundTabs {
     BrowserViewController *controller = [self newLaidOutBrowserController];
-    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
-
     TWINRecoveryTestWebView *activeTab =
-        [[TWINRecoveryTestWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+        [[TWINRecoveryTestWebView alloc] initWithFrame:CGRectZero configuration:[[WKWebViewConfiguration alloc] init]];
     activeTab.reportedURL = [NSURL URLWithString:@"https://active.example/"];
 
     TWINRecoveryTestWebView *backgroundTab =
-        [[TWINRecoveryTestWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+        [[TWINRecoveryTestWebView alloc] initWithFrame:CGRectZero configuration:[[WKWebViewConfiguration alloc] init]];
     backgroundTab.reportedURL = [NSURL URLWithString:@"https://background.example/"];
 
     WKWebView *originalWebView = [controller valueForKey:@"webView"];
+    [controller removeProgressObserverFromWebView:originalWebView];
     [originalWebView removeFromSuperview];
     [controller setValue:[NSMutableArray arrayWithObjects:activeTab, backgroundTab, nil] forKey:@"webViews"];
     [controller setValue:activeTab forKey:@"webView"];
