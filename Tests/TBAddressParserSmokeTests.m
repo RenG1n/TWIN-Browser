@@ -34,6 +34,16 @@ int main(void) {
         Check(![parser isSupportedWebNavigationURL:[NSURL URLWithString:@"https:example.com"]],
               @"HTTPS URL without a host is rejected");
 
+        NSArray<NSString *> *credentialNavigationURLs = @[
+            @"https://user@example.com",
+            @"https://user:password@example.com",
+            @"http://:password@example.com"
+        ];
+        for (NSString *value in credentialNavigationURLs) {
+            Check(![parser isSupportedWebNavigationURL:[NSURL URLWithString:value]],
+                  [NSString stringWithFormat:@"credential-bearing website navigation is blocked: %@", value]);
+        }
+
         NSURL *url = Parse(parser, @"example.com", @"Google", &kind);
         Check(url && [url.scheme isEqualToString:@"https"] && [url.host isEqualToString:@"example.com"] && kind == TBAddressInputKindURL,
               @"bare domain defaults to HTTPS");
