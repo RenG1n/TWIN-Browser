@@ -153,6 +153,13 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     NSString *viewportScript = @"(function(){var root=document.head||document.documentElement;if(!root)return;var v=document.querySelector('meta[name=\"viewport\"]');if(!v){v=document.createElement('meta');v.name='viewport';root.appendChild(v);}var content=v.getAttribute('content')||'';if(!/\\bwidth\\s*=\\s*device-width\\b/i.test(content)){content=content.replace(/(^|,)\\s*width\\s*=\\s*[^,]+/i,'');content=(content?content.replace(/,\\s*$/,'')+',':'')+'width=device-width';}if(!/\\binitial-scale\\s*=/i.test(content)){content+=', initial-scale=1';}v.setAttribute('content',content);})();";
     WKUserScript *responsiveScript = [[WKUserScript alloc] initWithSource:viewportScript injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];
     [configuration.userContentController addUserScript:responsiveScript];
+
+    // iOS requires the page's video element to opt into inline playback.
+    // Apply this in subframes too (where embedded players commonly live), and
+    // watch for video elements added later by single-page applications.
+    NSString *inlineVideoScript = @"(function(){function markVideo(video){video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.playsInline=true;}function scan(root){if(!root)return;if(root.nodeType===1&&root.tagName==='VIDEO')markVideo(root);if(root.querySelectorAll){var videos=root.querySelectorAll('video');for(var i=0;i<videos.length;i++){markVideo(videos[i]);}}}scan(document);var observer=new MutationObserver(function(records){for(var i=0;i<records.length;i++){var nodes=records[i].addedNodes;for(var j=0;j<nodes.length;j++){scan(nodes[j]);}}});observer.observe(document,{childList:true,subtree:true});})();";
+    WKUserScript *inlineVideoUserScript = [[WKUserScript alloc] initWithSource:inlineVideoScript injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO];
+    [configuration.userContentController addUserScript:inlineVideoUserScript];
 }
 
 - (WKWebView *)createWebView {
