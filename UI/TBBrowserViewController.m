@@ -508,6 +508,7 @@
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+    if (webView != self.webView) return;
     if (navigation != self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
@@ -525,6 +526,7 @@
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    if (webView != self.webView) return;
     self.pendingSafeUnsupportedResponseHandoff = NO;
     self.addressField.text = webView.URL.absoluteString;
     if (self.recoveryAttemptedURL && ![self.recoveryAttemptedURL isEqual:webView.URL]) {
@@ -1240,12 +1242,14 @@
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if (webView != self.webView) return;
     self.pendingSafeUnsupportedResponseHandoff = NO;
     if (navigation == self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
     [self showNavigationError:error];
 }
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if (webView != self.webView) return;
     self.pendingSafeUnsupportedResponseHandoff = NO;
     if (navigation == self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
     [self showNavigationError:error];
@@ -1362,6 +1366,10 @@
 - (void)webView:(WKWebView *)webView
  decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction
  decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    if (webView != self.webView) {
+        decisionHandler(WKNavigationActionPolicyCancel);
+        return;
+    }
     BOOL isMainFrameNavigation = !navigationAction.targetFrame || navigationAction.targetFrame.isMainFrame;
     if (isMainFrameNavigation) self.pendingSafeUnsupportedResponseHandoff = NO;
 
