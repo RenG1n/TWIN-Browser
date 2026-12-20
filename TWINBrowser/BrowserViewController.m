@@ -647,6 +647,8 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    // A closing tab can still deliver a final WebKit callback while it is being torn down.
+    if ([self.webViews indexOfObjectIdenticalTo:webView] == NSNotFound) return;
     [[BrowserLibraryStore sharedStore] recordVisitToURL:webView.URL.absoluteString title:webView.title];
     if (webView != self.webView) return;
     self.addressField.text = webView.URL.absoluteString;
@@ -669,6 +671,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    if ([self.webViews indexOfObjectIdenticalTo:webView] == NSNotFound) return;
     // WebKit can reclaim a background tab's content process under memory pressure.
     // Reload every affected tab so it does not remain blank when the user returns.
     if (!webView.URL) {
