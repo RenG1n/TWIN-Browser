@@ -31,6 +31,9 @@ class BrowserBookmarkContractTests(unittest.TestCase):
         self.assertIn('isEqualToString:@"https"', STORE)
         self.assertIn("components.user.length > 0", STORE)
         self.assertIn("components.password.length > 0", STORE)
+        self.assertIn("components.fragment.length > 0", STORE)
+        self.assertIn("fragmentComponents.queryItems", STORE)
+        self.assertIn("@\"access_token\"", STORE)
 
     def test_bookmark_store_is_in_the_application_compile_phase(self):
         source_phase = PROJECT.split("isa = PBXSourcesBuildPhase", 1)[1].split(
