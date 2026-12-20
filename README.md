@@ -38,7 +38,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - History and bookmarks are browsable in 12-item pages; bookmark removal refreshes the visible list immediately.
 - History clearing requires confirmation, refreshes the history view immediately, and leaves bookmarks untouched; URL credentials are stripped before entries are saved.
 - Unit tests for address-bar URL/search resolution across all nine search engines, provider-specific query parameters, HTTPS home pages, query encoding, local and IPv6 addresses, scheme/credential/port rejection, history ordering, bookmark updates, unsupported schemes, and credential removal. Site compatibility, WebKit media behavior, and responsive-viewport fallback/preservation also have focused regression tests. UIKit smoke tests check the address-bar accessories, all eight toolbar controls and their tap-target sizes, accessibility labels, and inline-video/AirPlay/Picture in Picture configuration without requiring a live network connection.
-- XcodeGen project specification and GitHub Actions simulator build workflow.
+- XcodeGen project specification and GitHub Actions workflow covering Debug and Release builds for simulator and device SDKs, plus simulator unit tests.
 
 ## MVP priorities
 
