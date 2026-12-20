@@ -13,9 +13,10 @@ class PrivateBrowsingHistoryContractTests(unittest.TestCase):
         transition = CONTROLLER.split("- (void)applyPrivateBrowsingMode:(BOOL)enabled {", 1)[1].split(
             "\n- (void)", 1
         )[0]
-        self.assertIn("BOOL leavingPrivateBrowsing = self.privateBrowsingEnabled && !enabled;", transition)
+        self.assertIn("self.privateTabStore = nil", transition)
+        self.assertIn("self.normalTabStore.activeTabIdentifier", transition)
         self.assertIn("WKNavigation *restorationNavigation = [self.webView loadRequest:", transition)
-        self.assertIn("if (leavingPrivateBrowsing) self.historySuppressedNavigation = restorationNavigation;", transition)
+        self.assertIn("self.historySuppressedNavigation = restorationNavigation;", transition)
 
         finish = CONTROLLER.split(
             "- (void)webView:(WKWebView *)webView didFinishNavigation:", 1
