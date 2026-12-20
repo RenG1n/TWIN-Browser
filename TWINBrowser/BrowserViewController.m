@@ -16,7 +16,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 @property (nonatomic, strong) UIButton *bookmarkButton;
 @property (nonatomic, strong) UIButton *bookmarksButton;
 @property (nonatomic, strong) UIButton *historyButton;
-@property (nonatomic, strong) UIButton *newTabButton;
+@property (nonatomic, strong) UIButton *addTabButton;
 @property (nonatomic, strong) UIButton *tabsButton;
 @end
 
@@ -86,7 +86,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.bookmarkButton = [self buttonWithTitle:@"☆" accessibilityLabel:@"Add bookmark" action:@selector(addBookmark)];
     self.bookmarksButton = [self buttonWithTitle:@"★" accessibilityLabel:@"Show bookmarks" action:@selector(showBookmarks)];
     self.historyButton = [self buttonWithTitle:@"◷" accessibilityLabel:@"Show history" action:@selector(showHistory)];
-    self.newTabButton = [self buttonWithTitle:@"＋" accessibilityLabel:@"New tab" action:@selector(openNewTab)];
+    self.addTabButton = [self buttonWithTitle:@"＋" accessibilityLabel:@"New tab" action:@selector(openNewTab)];
     self.tabsButton = [self buttonWithTitle:@"1" accessibilityLabel:@"Show tabs" action:@selector(showTabs)];
     [toolbar addArrangedSubview:self.backButton];
     [toolbar addArrangedSubview:self.forwardButton];
@@ -94,7 +94,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [toolbar addArrangedSubview:self.bookmarkButton];
     [toolbar addArrangedSubview:self.bookmarksButton];
     [toolbar addArrangedSubview:self.historyButton];
-    [toolbar addArrangedSubview:self.newTabButton];
+    [toolbar addArrangedSubview:self.addTabButton];
     [toolbar addArrangedSubview:self.tabsButton];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
