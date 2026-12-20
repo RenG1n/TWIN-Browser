@@ -82,6 +82,25 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         self.assertIn("configuration.websiteDataStore = privateMode", CONTROLLER)
         self.assertIn("- (void)applyPrivateBrowsingMode:(BOOL)enabled", CONTROLLER)
 
+    def test_private_mode_guards_history_and_bookmark_actions_at_execution(self):
+        for selector in (
+            "- (void)showBookmarksTapped",
+            "- (void)showHistoryTapped",
+            "- (void)showRemoveBookmarkMenuTapped",
+            "- (void)confirmClearHistoryTapped",
+        ):
+            method = CONTROLLER.split(selector, 1)[1].split("\\n- (", 1)[0]
+            self.assertIn("self.privateBrowsingEnabled", method)
+
+        remove_method = CONTROLLER.split("- (void)showRemoveBookmarkMenuTapped", 1)[1].split(
+            "\\n- (void)", 1
+        )[0]
+        self.assertIn("weakSelf.privateBrowsingEnabled", remove_method)
+        clear_method = CONTROLLER.split("- (void)confirmClearHistoryTapped", 1)[1].split(
+            "\\n- (void)", 1
+        )[0]
+        self.assertIn("weakSelf.privateBrowsingEnabled", clear_method)
+
     def test_private_mode_does_not_record_history_or_add_bookmarks(self):
         finish = CONTROLLER.split(
             "- (void)webView:(WKWebView *)webView didFinishNavigation:", 1
