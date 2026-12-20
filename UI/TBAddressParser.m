@@ -19,7 +19,10 @@
     if ([self isBlockedScheme:typedScheme]) return nil;
 
     BOOL isPortNotation = [self looksLikeHostWithPort:value];
-    BOOL shouldParseAsScheme = hasExplicitScheme && !isPortNotation;
+    BOOL hasURISeparator = [value containsString:@"://"];
+    BOOL isHTTPFamilyScheme = [typedScheme isEqualToString:@"http"] || [typedScheme isEqualToString:@"https"];
+    BOOL shouldParseAsScheme = hasExplicitScheme && !isPortNotation && (isHTTPFamilyScheme || hasURISeparator);
+    BOOL looksLikeSearchOperator = hasExplicitScheme && !isPortNotation && !hasURISeparator;
     BOOL hasWhitespace = [value rangeOfCharacterFromSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].location != NSNotFound;
 
     if (shouldParseAsScheme) {
@@ -40,7 +43,7 @@
         [value.lowercaseString hasPrefix:@"www."] ||
         [value hasPrefix:@"["];
 
-    if (hasWhitespace || !looksLikeAddress) {
+    if (hasWhitespace || !looksLikeAddress || looksLikeSearchOperator) {
         NSURL *searchURL = [self searchURLForText:value searchEngine:searchEngine];
         if (searchURL && kind) *kind = TBAddressInputKindSearch;
         return searchURL;
