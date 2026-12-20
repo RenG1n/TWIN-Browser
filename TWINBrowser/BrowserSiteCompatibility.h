@@ -15,4 +15,10 @@ typedef NS_ENUM(NSInteger, BrowserSiteKind) {
 /// Twitch is intentionally not rewritten until a tested destination is established.
 + (NSURL *)compatibleURLForURL:(NSURL *)URL systemMajorVersion:(NSInteger)systemMajorVersion;
 
+/// Applies compatibility adaptation only to top-level navigations.
+/// Embedded frames retain their original URL so third-party players are not redirected.
++ (NSURL *)compatibleURLForNavigationURL:(NSURL *)URL
+                       systemMajorVersion:(NSInteger)systemMajorVersion
+                              isMainFrame:(BOOL)isMainFrame;
+
 @end

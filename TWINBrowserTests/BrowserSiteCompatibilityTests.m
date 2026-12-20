@@ -60,4 +60,31 @@
     XCTAssertEqualObjects([BrowserSiteCompatibility compatibleURLForURL:URL systemMajorVersion:12], URL);
 }
 
+- (void)testLegacyYouTubeAdaptationAppliesToMainFrameNavigation {
+    NSURL *URL = [NSURL URLWithString:@"https://www.youtube.com/watch?v=abc123"];
+    NSURL *compatibleURL = [BrowserSiteCompatibility compatibleURLForNavigationURL:URL
+                                                                 systemMajorVersion:12
+                                                                        isMainFrame:YES];
+
+    XCTAssertEqualObjects(compatibleURL.absoluteString, @"https://m.youtube.com/watch?v=abc123");
+}
+
+- (void)testLegacyYouTubeAdaptationDoesNotRewriteEmbeddedFrames {
+    NSURL *URL = [NSURL URLWithString:@"https://www.youtube.com/embed/abc123?autoplay=0"];
+    NSURL *compatibleURL = [BrowserSiteCompatibility compatibleURLForNavigationURL:URL
+                                                                 systemMajorVersion:12
+                                                                        isMainFrame:NO];
+
+    XCTAssertEqualObjects(compatibleURL, URL);
+}
+
+- (void)testEmbeddedTwitchPlayerURLIsNeverRewritten {
+    NSURL *URL = [NSURL URLWithString:@"https://player.twitch.tv/?channel=example"];
+    NSURL *compatibleURL = [BrowserSiteCompatibility compatibleURLForNavigationURL:URL
+                                                                 systemMajorVersion:12
+                                                                        isMainFrame:NO];
+
+    XCTAssertEqualObjects(compatibleURL, URL);
+}
+
 @end

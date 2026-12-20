@@ -33,4 +33,11 @@ static BOOL TWINHostMatchesDomain(NSString *host, NSString *domain) {
     return components.URL ?: URL;
 }
 
++ (NSURL *)compatibleURLForNavigationURL:(NSURL *)URL
+                       systemMajorVersion:(NSInteger)systemMajorVersion
+                              isMainFrame:(BOOL)isMainFrame {
+    if (!isMainFrame) return URL;
+    return [self compatibleURLForURL:URL systemMajorVersion:systemMajorVersion];
+}
+
 @end
