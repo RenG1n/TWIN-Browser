@@ -54,6 +54,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Add address parsing and Foundation smoke tests.
 - [x] Add a local bookmark and history stores with URL validation, duplicate detection, and bounded storage.
 - [x] Add local browsing history with URL validation, a 100-entry limit, and separate clearing.
+- [x] Add Python contract tests ensuring history is recorded only after successful navigation and cleared independently from website data and bookmarks.
 - [x] Pause automatic WebKit recovery after iOS memory warnings and add lifecycle contract tests.
 - [x] Keep the bottom navigation toolbar accessible above the docked iOS keyboard; ignore floating keyboards.
 - [ ] Review lifecycle, layout, and memory behavior on a physical iPhone 6.
