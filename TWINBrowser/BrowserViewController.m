@@ -1,6 +1,7 @@
 #import "BrowserViewController.h"
 #import "BrowserLibraryStore.h"
 #import "BrowserSiteCompatibility.h"
+#import "BrowserAddressResolver.h"
 
 static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
@@ -68,7 +69,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.addressField.leftView = self.homeButton;
     self.addressField.leftViewMode = UITextFieldViewModeAlways;
     NSString *savedSearchEngine = [[NSUserDefaults standardUserDefaults] stringForKey:@"TWINBrowser.SearchEngine"];
-    NSArray<NSString *> *supportedSearchEngines = @[@"Google", @"Bing", @"DuckDuckGo", @"Brave", @"Ecosia", @"Yandex"];
+    NSArray<NSString *> *supportedSearchEngines = [BrowserAddressResolver supportedSearchEngines];
     self.searchEngine = [supportedSearchEngines containsObject:savedSearchEngine] ? savedSearchEngine : @"Google";
     self.searchEngineButton = [UIButton buttonWithType:UIButtonTypeSystem];
     [self.searchEngineButton setTitle:[NSString stringWithFormat:@"%@ ▾", self.searchEngine] forState:UIControlStateNormal];
@@ -273,15 +274,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (NSString *)homeURLForSearchEngine {
-    NSDictionary<NSString *, NSString *> *homePages = @{
-        @"Google": @"https://www.google.com",
-        @"Bing": @"https://www.bing.com",
-        @"DuckDuckGo": @"https://duckduckgo.com",
-        @"Brave": @"https://search.brave.com",
-        @"Ecosia": @"https://www.ecosia.org",
-        @"Yandex": @"https://yandex.com"
-    };
-    return homePages[self.searchEngine] ?: homePages[@"Google"];
+    return [BrowserAddressResolver homeURLForSearchEngine:self.searchEngine].absoluteString;
 }
 
 - (void)goHome {
@@ -289,7 +282,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)showSearchEnginePicker {
-    NSArray<NSString *> *engines = @[@"Google", @"Bing", @"DuckDuckGo", @"Brave", @"Ecosia", @"Yandex"];
+    NSArray<NSString *> *engines = [BrowserAddressResolver supportedSearchEngines];
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Search Engine" message:@"Choose the search engine used for address-bar searches." preferredStyle:UIAlertControllerStyleActionSheet];
     for (NSString *engine in engines) {
         NSString *title = [engine isEqualToString:self.searchEngine] ? [@"✓ " stringByAppendingString:engine] : engine;
@@ -313,42 +306,13 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     return [BrowserSiteCompatibility compatibleURLForURL:URL systemMajorVersion:systemMajorVersion];
 }
 
-- (NSURL *)searchURLForQuery:(NSString *)query {
-    NSDictionary<NSString *, NSString *> *templates = @{
-        @"Google": @"https://www.google.com/search?q=",
-        @"Bing": @"https://www.bing.com/search?q=",
-        @"DuckDuckGo": @"https://duckduckgo.com/?q=",
-        @"Brave": @"https://search.brave.com/search?q=",
-        @"Ecosia": @"https://www.ecosia.org/search?q=",
-        @"Yandex": @"https://yandex.com/search/?text="
-    };
-    NSString *base = templates[self.searchEngine] ?: templates[@"Google"];
-    NSURLComponents *components = [NSURLComponents componentsWithString:base];
-    NSString *parameter = [self.searchEngine isEqualToString:@"Yandex"] ? @"text" : @"q";
-    components.queryItems = @[[NSURLQueryItem queryItemWithName:parameter value:query]];
-    return components.URL;
-}
-
 - (void)loadAddress:(NSString *)input {
-    NSString *value = [input stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    if (value.length == 0) return;
-
-    BOOL hasExplicitWebScheme = [value rangeOfString:@"^[A-Za-z][A-Za-z0-9+.-]*://" options:NSRegularExpressionSearch].location != NSNotFound;
-    BOOL containsWhitespace = [value rangeOfCharacterFromSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].location != NSNotFound;
-    NSString *lowercaseValue = value.lowercaseString;
-    BOOL looksLikeHost = !containsWhitespace && ([value containsString:@"."] || [lowercaseValue hasPrefix:@"localhost"] || [value hasPrefix:@"["]);
-    NSURL *url = nil;
-    if (hasExplicitWebScheme) {
-        url = [NSURL URLWithString:value];
-    } else if (looksLikeHost) {
-        url = [NSURL URLWithString:[@"https://" stringByAppendingString:value]];
-    } else {
-        url = [self searchURLForQuery:value];
-    }
-    if (!url || !url.host.length || ![@[@"http", @"https"] containsObject:url.scheme.lowercaseString]) {
-        [self showNavigationError:@"Enter a valid HTTP or HTTPS address."];
+    NSURL *url = [BrowserAddressResolver URLForAddress:input searchEngine:self.searchEngine];
+    if (!url) {
+        [self showNavigationError:@"Enter a valid HTTP or HTTPS address, or a search term."];
         return;
     }
+
     url = [self siteCompatibleURL:url];
     self.addressField.text = url.absoluteString;
     [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
