@@ -111,7 +111,7 @@ Use non-sensitive test pages and accounts.
 The current tab implementation intentionally keeps only one live WKWebView. Switching tabs reloads the saved safe URL; it does not preserve in-page JavaScript state, form contents, scroll position, or a tab-specific back/forward stack.
 
 - [ ] Open a second tab and confirm it starts as a blank page without replacing the first tab's saved URL.
-- [ ] Switch back and forth between two normal tabs; confirm each restores its saved URL and title.
+- [ ] Switch back and forth between two normal tabs; confirm each restores its saved URL, title, Back/Forward history, and vertical scroll offset.
 - [ ] Scroll each tab to a different vertical position, switch away and back, and confirm the approximate scroll position is restored.
 - [ ] Relaunch after scrolling a normal tab and confirm the position is restored or safely clamped if the page height changed.
 - [ ] Repeat scroll restoration with a private tab; confirm the position exists only during that private session.
