@@ -8,6 +8,7 @@
 #import "TBWebsitePreferencesStore.h"
 #import "TBBrowserTabStore.h"
 #import "TBCompatibilitySignalAnalyzer.h"
+#import "TBFileDownloadManager.h"
 
 static void Check(BOOL condition, NSString *name) {
     if (!condition) {
@@ -474,7 +475,9 @@ int main(void) {
         Check([[signalAnalyzer potentialLimitationsForReport:nil siteKind:TBSiteKindYouTube] count] == 0,
               @"invalid capability input returns no fabricated compatibility warnings");
 
-        NSLog(@"All address parser, site detector, bookmark, history, website preference, tab/scroll, and compatibility signal smoke tests passed.");
+        Check([TBFileDownloadManager maximumDownloadBytes] == 25ULL * 1024ULL * 1024ULL,
+              @"file download manager enforces a 25 MB size limit");
+        NSLog(@"All address parser, site detector, bookmark, history, website preference, tab/scroll, compatibility signal, and download smoke tests passed.");
     }
     return 0;
 }
