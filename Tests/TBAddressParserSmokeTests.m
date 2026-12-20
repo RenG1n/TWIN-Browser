@@ -47,6 +47,22 @@ int main(void) {
                   [NSString stringWithFormat:@"credential-bearing website navigation is blocked: %@", value]);
         }
 
+        Check([parser isSafeToShareURL:[NSURL URLWithString:@"https://example.com/article?category=browser#section"]],
+              @"ordinary query parameters and page fragments remain shareable");
+        NSArray<NSString *> *unsafeShareURLs = @[
+            @"https://example.com/callback?access_token=secret",
+            @"https://example.com/callback?code=one-time-secret",
+            @"https://example.com/#refresh_token=secret",
+            @"https://example.com/#/callback?state=one-time-secret",
+            @"https://user:password@example.com"
+        ];
+        for (NSString *value in unsafeShareURLs) {
+            Check(![parser isSafeToShareURL:[NSURL URLWithString:value]],
+                  [NSString stringWithFormat:@"sensitive URL is blocked from sharing: %@", value]);
+        }
+        Check(![parser isSafeToShareURL:[NSURL URLWithString:@"ftp://example.com/file"]],
+              @"non-web URLs are not shareable");
+
         NSURL *url = Parse(parser, @"example.com", @"Google", &kind);
         Check(url && [url.scheme isEqualToString:@"https"] && [url.host isEqualToString:@"example.com"] && kind == TBAddressInputKindURL,
               @"bare domain defaults to HTTPS");
