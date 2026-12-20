@@ -17,7 +17,7 @@ targets:
     preBuildScripts:
       - name: Generate TWIN App Icon
         script: |
-          swift "${SRCROOT}/scripts/generate_app_icon.swift" "${SRCROOT}/TWINBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          env -u SDKROOT swift "${SRCROOT}/scripts/generate_app_icon.swift" "${SRCROOT}/TWINBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
         outputFiles:
           - ${SRCROOT}/TWINBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
     settings:
