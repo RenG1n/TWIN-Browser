@@ -57,6 +57,23 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         self.assertIn("isEqualToString:@\"https\"", helper)
 
 
+    def test_private_page_is_shielded_when_app_resigns_active(self):
+        self.assertIn("UIApplicationWillResignActiveNotification", CONTROLLER)
+        method = CONTROLLER.split("- (void)applicationWillResignActive:", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("self.privateBrowsingEnabled", method)
+        self.assertIn("self.view.window", method)
+        self.assertIn("self.privateShieldView", method)
+        self.assertIn("accessibilityViewIsModal = YES", method)
+        self.assertIn("[window addSubview:shield]", method)
+
+        active = CONTROLLER.split("- (void)applicationDidBecomeActive:", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("[self.privateShieldView removeFromSuperview]", active)
+        self.assertIn("self.privateShieldView = nil", active)
+
     def test_private_mode_uses_ephemeral_webkit_storage(self):
         self.assertIn('"Start Private Browsing…"', CONTROLLER)
         self.assertIn('"End Private Browsing…"', CONTROLLER)
