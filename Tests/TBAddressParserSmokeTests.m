@@ -7,6 +7,7 @@
 #import "TBHistoryStore.h"
 #import "TBWebsitePreferencesStore.h"
 #import "TBBrowserTabStore.h"
+#import "TBCompatibilitySignalAnalyzer.h"
 
 static void Check(BOOL condition, NSString *name) {
     if (!condition) {
@@ -438,7 +439,42 @@ int main(void) {
               @"a new private tab store starts empty and cannot restore prior private URLs");
         [tabDefaults removePersistentDomainForName:tabSuite];
 
-        NSLog(@"All address parser, site detector, bookmark, history, website preference, and tab/scroll store smoke tests passed.");
+ 
+        TBCompatibilitySignalAnalyzer *signalAnalyzer = [[TBCompatibilitySignalAnalyzer alloc] init];
+        NSDictionary *healthyStreamingSignals = @{
+            @"fetch": @YES, @"promise": @YES, @"urlSearchParams": @YES,
+            @"videoElement": @YES, @"mediaSource": @YES, @"mseH264": @YES,
+            @"hls": @"", @"mp4": @""
+        };
+        NSArray<NSString *> *healthyYouTubeWarnings =
+            [signalAnalyzer potentialLimitationsForReport:healthyStreamingSignals siteKind:TBSiteKindYouTube];
+        Check(healthyYouTubeWarnings.count == 1 &&
+              [healthyYouTubeWarnings.firstObject containsString:@"No obvious blocker"],
+              @"healthy YouTube capability signals produce a cautious no-obvious-blocker note");
+
+        NSDictionary *missingStreamingSignals = @{
+            @"fetch": @NO, @"promise": @YES, @"urlSearchParams": @YES,
+            @"videoElement": @YES, @"mediaSource": @NO, @"mseH264": @NO,
+            @"hls": @"", @"mp4": @""
+        };
+        NSArray<NSString *> *twitchWarnings =
+            [signalAnalyzer potentialLimitationsForReport:missingStreamingSignals siteKind:TBSiteKindTwitch];
+        Check(twitchWarnings.count == 3 &&
+              [twitchWarnings[0] containsString:@"Fetch API"] &&
+              [twitchWarnings[1] containsString:@"Media Source Extensions"] &&
+              [twitchWarnings[2] containsString:@"No HLS or H.264/MP4"],
+              @"Twitch warnings identify missing core and streaming signals");
+
+        NSArray<NSString *> *googleWarnings =
+            [signalAnalyzer potentialLimitationsForReport:missingStreamingSignals siteKind:TBSiteKindGoogle];
+        Check(googleWarnings.count == 1 &&
+              [googleWarnings.firstObject containsString:@"Fetch API"],
+              @"ordinary sites receive core API warnings without streaming-only warnings");
+
+        Check([[signalAnalyzer potentialLimitationsForReport:nil siteKind:TBSiteKindYouTube] count] == 0,
+              @"invalid capability input returns no fabricated compatibility warnings");
+
+        NSLog(@"All address parser, site detector, bookmark, history, website preference, tab/scroll, and compatibility signal smoke tests passed.");
     }
     return 0;
 }
