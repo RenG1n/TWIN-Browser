@@ -95,6 +95,11 @@ static const NSUInteger TBFileDownloadMaximumRedirects = 5;
     [self.activeTask cancel];
 }
 
+- (void)invalidate {
+    [self.session invalidateAndCancel];
+    self.session = nil;
+}
+
 - (NSURL *)downloadsDirectoryURL {
     NSURL *temporaryDirectory = [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
     return [temporaryDirectory URLByAppendingPathComponent:@"TWINDownloads" isDirectory:YES];
@@ -166,7 +171,7 @@ totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
         return;
     }
 
-    NSDictionary<NSFileAttributeKey, id> *attributes =
+    NSDictionary *attributes =
         [[NSFileManager defaultManager] attributesOfItemAtPath:location.path error:nil];
     unsigned long long fileSize = [attributes[NSFileSize] unsignedLongLongValue];
     if (fileSize > TBFileDownloadMaximumBytes) {
@@ -235,7 +240,7 @@ didCompleteWithError:(NSError *)error {
 }
 
 - (void)dealloc {
-    [self.session invalidateAndCancel];
+    [self invalidate];
 }
 
 @end
