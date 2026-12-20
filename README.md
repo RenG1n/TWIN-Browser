@@ -121,6 +121,10 @@ A public GitHub repository is still publicly readable and can be downloaded. The
 - Objective-C Foundation smoke tests cover OAuth query tokens, callback codes, fragment tokens, and normal shareable page URLs.
 
 
+## Unsupported file responses
+- If iOS 12 WebKit reports that a main-frame response cannot be displayed, TWIN cancels the navigation and explains the limitation instead of leaving a blank or stuck page.
+- Safari handoff is offered only after confirmation, only for safe HTTP/HTTPS URLs, and never during Private Browsing or for URLs containing known sign-in/session secrets. TWIN does not silently copy cookies or attempt an unsupported background download.
+
 ## Private Browsing
 - Starting or ending Private Browsing requires confirmation because it recreates the active WebView and may discard unsaved form state.
 - The private session uses `WKWebsiteDataStore nonPersistentDataStore`; local browsing history is not written and bookmark creation is disabled. Ending the session releases the temporary WebView and opens the current page in the normal persistent WebKit store.
