@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTROLLER = (ROOT / "UI" / "TBBrowserViewController.m").read_text(encoding="utf-8")
+PARSER = (ROOT / "UI" / "TBAddressParser.m").read_text(encoding="utf-8")
 
 
 class PageToolsContractTests(unittest.TestCase):
@@ -29,8 +30,22 @@ class PageToolsContractTests(unittest.TestCase):
             "\n- (void)", 1
         )[0]
         self.assertIn("isSupportedWebNavigationURL:url", method)
+        self.assertIn("isSafeToShareURL:url", method)
+        self.assertIn("sensitive sign-in data", method)
         self.assertIn("UIActivityViewController", method)
         self.assertIn("@[title, url]", method)
+
+    def test_share_safety_rejects_sensitive_query_and_fragment_names(self):
+        helper = PARSER.split("- (BOOL)isSafeToShareURL:", 1)[1].split(
+            "\n- (NSURL *)", 1
+        )[0]
+        self.assertIn("components.queryItems", helper)
+        self.assertIn("components.percentEncodedFragment", helper)
+        self.assertIn("fragmentComponents.queryItems", helper)
+        self.assertIn('@"access_token"', helper)
+        self.assertIn('@"refresh_token"', helper)
+        self.assertIn('@"code"', helper)
+        self.assertIn('@"state"', helper)
 
 
 if __name__ == "__main__":
