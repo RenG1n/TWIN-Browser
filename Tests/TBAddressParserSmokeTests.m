@@ -329,8 +329,17 @@ int main(void) {
         Check([protectedTab[@"url"] length] == 0 &&
               [protectedTab[@"title"] isEqualToString:@"Protected page"],
               @"sensitive URL values are excluded from persistent tab storage");
-        Check(![tabStore recordNavigationURL:[NSURL URLWithString:@"https://example.com/callback?access_token=secret"]],
-              @"credential-bearing URLs are excluded from normal tab navigation history");
+        NSURL *protectedHistoryURL = [NSURL URLWithString:@"https://example.com/callback?access_token=secret"];
+        Check([tabStore recordNavigationURL:protectedHistoryURL],
+              @"protected navigation is represented without persisting its URL");
+        NSString *storedHistoryJSON = [tabStore allTabs].firstObject[@"history"];
+        Check(![storedHistoryJSON containsString:@"access_token"] &&
+              [storedHistoryJSON containsString:@"__TWIN_UNRESTORABLE_ENTRY__"],
+              @"normal tab history stores only a non-sensitive marker for protected URLs");
+        NSURL *backFromProtectedPage = [tabStore goBackURL];
+        Check([backFromProtectedPage.host isEqualToString:@"history-d.example"] &&
+              ![tabStore canGoForward] && [tabStore goForwardURL] == nil,
+              @"Back skips protected pages safely and Forward cannot restore their secret URL");
         NSArray<NSString *> *historyURLs = @[
             @"https://history-a.example/",
             @"https://history-b.example/",
