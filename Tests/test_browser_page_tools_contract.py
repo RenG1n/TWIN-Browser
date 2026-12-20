@@ -9,6 +9,22 @@ PARSER = (ROOT / "UI" / "TBAddressParser.m").read_text(encoding="utf-8")
 
 
 class PageToolsContractTests(unittest.TestCase):
+    def test_open_in_safari_is_user_triggered_and_hidden_in_private_mode(self):
+        menu = CONTROLLER.split("- (void)showPrivacyOptionsTapped", 1)[1].split(
+            "- (void)applyWebsitePreferencesForURL:", 1
+        )[0]
+        self.assertIn('"Open in Safari"', menu)
+        self.assertIn("!self.privateBrowsingEnabled", menu)
+        self.assertIn("isSafeToShareURL:currentURL", menu)
+        self.assertIn("[weakSelf openCurrentPageInSafariTapped]", menu)
+        method = CONTROLLER.split("- (void)openCurrentPageInSafariTapped {", 1)[1].split(
+            "\\n- (void)", 1
+        )[0]
+        self.assertIn("isSupportedWebNavigationURL:url", method)
+        self.assertIn("isSafeToShareURL:url", method)
+        self.assertIn("openURL:url", method)
+        self.assertIn("completionHandler:", method)
+
     def test_find_on_page_is_user_triggered_from_browser_menu(self):
         self.assertIn('"Find on this page…"', CONTROLLER)
         self.assertIn("[weakSelf findOnCurrentPageTapped]", CONTROLLER)
