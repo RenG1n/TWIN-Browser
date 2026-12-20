@@ -53,7 +53,10 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 
 ## D. Page tools
 
-- [ ] Share an HTTPS page through the native iOS share sheet and confirm the title and URL are correct.
+- [ ] Share an ordinary HTTPS page through the native iOS share sheet and confirm the title and URL are correct.
+- [ ] Open a test URL containing a dummy `access_token` or `code` query parameter; confirm sharing is blocked and no share sheet appears.
+- [ ] Open a test URL with a dummy `refresh_token` fragment parameter; confirm sharing is blocked.
+- [ ] Confirm ordinary non-sensitive query parameters and fragments remain shareable.
 - [ ] Find a word near the top and bottom of a long page; confirm the next match scrolls into view.
 - [ ] Search for a missing word and confirm a clear no-match status.
 - [ ] Try a page without `window.find` and confirm the browser reports unsupported without changing page content.
@@ -67,6 +70,12 @@ Use non-sensitive test pages and accounts.
 - [ ] Visit two pages, open history, and open a history entry.
 - [ ] Clear browsing history and confirm bookmarks remain.
 - [ ] Clear website data after reading the confirmation; verify the page can be reloaded and that the Google/Yandex preference remains.
+- [ ] Start Private Browsing; confirm the page reloads into a fresh session and the status line marks it as Private.
+- [ ] Visit pages in Private Browsing; confirm they are not added to local history and saving a new bookmark is blocked.
+- [ ] Sign into a test site in normal browsing, then enter Private Browsing; confirm the normal session's cookies are not available in the private session.
+- [ ] End Private Browsing; confirm the normal browser session still has its original website data and that the private session has been discarded.
+- [ ] Start another private session and confirm data from the previous private session is not present.
+- [ ] Clear website data while Private Browsing is active; confirm the normal persistent browsing store is not affected.
 - [ ] Confirm clearing TWIN website data does not claim to clear Safari data.
 
 ## F. Lifecycle and memory pressure
