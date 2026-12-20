@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 concurrency:
   group: twinbrowser-ios-ci-${{ github.ref }}
   # Preserve an in-progress build/test run so its result remains useful.
@@ -58,3 +60,8 @@ jobs:
           path: TWIN-Browser-1.0.0-unsigned.ipa
           if-no-files-found: error
           retention-days: 90
+      - name: Publish GitHub release with unsigned IPA
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$GITHUB_WORKSPACE/TWIN-Browser-1.0.0-unsigned.ipa" --title "TWIN Browser $GITHUB_REF_NAME" --generate-notes
