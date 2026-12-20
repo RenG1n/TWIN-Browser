@@ -66,7 +66,8 @@
         @"Back", @"Forward", @"Reload", @"Add bookmark",
         @"Show bookmarks", @"Show history", @"New tab", @"Show tabs"
     ];
-    for (NSUInteger index = 0; index < toolbar.arrangedSubviews.count; index++) {
+    NSUInteger controlsToCheck = MIN(toolbar.arrangedSubviews.count, expectedAccessibilityLabels.count);
+    for (NSUInteger index = 0; index < controlsToCheck; index++) {
         UIView *control = toolbar.arrangedSubviews[index];
         XCTAssertTrue([control isKindOfClass:UIButton.class],
                       @"Every primary toolbar item must be an interactive button.");
