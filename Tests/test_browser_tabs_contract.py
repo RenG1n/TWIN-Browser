@@ -94,6 +94,18 @@ class BrowserTabsContractTests(unittest.TestCase):
         )[0]
         self.assertIn("[self saveCurrentTabSnapshot]", handler)
 
+    def test_tab_scroll_position_is_stored_per_tab_and_restored_after_page_reload(self):
+        self.assertIn("- (BOOL)setActiveTabScrollOffsetY:(double)offsetY", TAB_STORE)
+        self.assertIn("- (double)scrollOffsetYForIdentifier:(NSString *)identifier", TAB_STORE)
+        self.assertIn('@"scrollY"', TAB_STORE)
+        self.assertIn("[self.activeTabStore setActiveTabScrollOffsetY:self.webView.scrollView.contentOffset.y]", CONTROLLER)
+        self.assertIn("scrollOffsetYForIdentifier:self.activeTabStore.activeTabIdentifier", CONTROLLER)
+        self.assertIn("setContentOffset:CGPointMake", CONTROLLER)
+
+    def test_restored_scroll_position_is_clamped_to_current_page_height(self):
+        self.assertIn("MIN((CGFloat)savedOffsetY, maximumOffsetY)", CONTROLLER)
+        self.assertIn("self.webView != webView", CONTROLLER)
+
 
 if __name__ == "__main__":
     unittest.main()
