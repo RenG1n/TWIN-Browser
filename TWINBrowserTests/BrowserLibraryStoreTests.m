@@ -21,6 +21,19 @@
     XCTAssertEqualObjects(items.lastObject[@"url"], @"https://example.com/page-25");
 }
 
+- (void)testBookmarksAreCappedAtOneHundredEntries {
+    BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
+    for (NSUInteger index = 0; index < 125; index++) {
+        NSString *URL = [NSString stringWithFormat:@"https://example.com/bookmark-%lu", (unsigned long)index];
+        XCTAssertTrue([store addBookmarkURL:URL title:@"Bookmark"]);
+    }
+
+    NSArray *items = store.bookmarkItems;
+    XCTAssertEqual(items.count, 100);
+    XCTAssertEqualObjects(items.firstObject[@"url"], @"https://example.com/bookmark-124");
+    XCTAssertEqualObjects(items.lastObject[@"url"], @"https://example.com/bookmark-25");
+}
+
 - (void)testBlankBookmarkTitleFallsBackToURL {
     BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
     XCTAssertTrue([store addBookmarkURL:@"https://example.com" title:@"   "]);
