@@ -60,6 +60,12 @@ int main(void) {
               [yandexSearch.queryItems.firstObject.value isEqualToString:@"тест совместимости"] && kind == TBAddressInputKindSearch,
               @"Yandex search supports Unicode text");
 
+        url = Parse(parser, @"site:example.com compatibility", @"Google", &kind);
+        NSURLComponents *operatorSearch = url ? [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO] : nil;
+        Check(url && [url.host isEqualToString:@"www.google.com"] &&
+              [operatorSearch.queryItems.firstObject.value isEqualToString:@"site:example.com compatibility"] &&
+              kind == TBAddressInputKindSearch, @"search operators containing a colon remain searchable");
+
         NSArray<NSString *> *blocked = @[@"javascript:alert(1)", @"javascript:123", @"file:///etc/passwd",
                                          @"ftp://example.com", @"data:text/html,test", @"mailto:test@example.com"];
         for (NSString *input in blocked) {
