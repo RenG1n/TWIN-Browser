@@ -109,7 +109,7 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         finish = CONTROLLER.split(
             "- (void)webView:(WKWebView *)webView didFinishNavigation:", 1
         )[1].split("\n- (", 1)[0]
-        self.assertIn("if (!self.privateBrowsingEnabled && !isPrivateSessionRestoration)", finish)
+        self.assertIn("if (!self.privateBrowsingEnabled && !isTabRestoration)", finish)
         bookmark = CONTROLLER.split("- (void)bookmarkCurrentPage {", 1)[1].split(
             "\n- (", 1
         )[0]
