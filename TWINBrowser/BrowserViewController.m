@@ -261,8 +261,15 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
                 if (![value isKindOfClass:NSString.class] || [value length] == 0) return @"Not reported";
                 return value;
             };
+            BrowserSiteKind siteKind = [BrowserSiteCompatibility siteKindForURL:self.webView.URL];
+            NSString *siteName = @"Other website";
+            if (siteKind == BrowserSiteKindYouTube) siteName = @"YouTube";
+            else if (siteKind == BrowserSiteKindTwitch) siteName = @"Twitch";
+            NSString *host = self.webView.URL.host ?: @"No page loaded";
             NSString *message = [NSString stringWithFormat:
-                @"Media Source Extensions: %@\nManaged Media Source: %@\nNative HLS: %@\nMP4: %@\nInline video: %@\n\niOS: %@",
+                @"Current page: %@ (%@)\n\nMedia Source Extensions: %@\nManaged Media Source: %@\nNative HLS: %@\nMP4: %@\nInline video: %@\n\niOS: %@",
+                siteName,
+                host,
                 [report[@"mediaSource"] boolValue] ? @"Available" : @"Unavailable",
                 [report[@"managedMediaSource"] boolValue] ? @"Available" : @"Unavailable",
                 supportLabel(report[@"nativeHLS"]),
