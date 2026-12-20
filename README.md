@@ -26,6 +26,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - The eight primary bottom-toolbar controls have minimum 36×40-point hit areas for more reliable tapping on compact iPhone screens.
 - Mobile content mode on iOS 13+, plus a conservative viewport fallback when a page omits one.
 - Inline video playback configuration, Picture in Picture, and AirPlay support through WebKit.
+- A document-start compatibility script marks video elements `playsinline` and `webkit-playsinline`, including videos created later by single-page apps and videos inside embedded frames. It does not force autoplay or bypass the browser's user-gesture requirements.
 - Links opened with `target="_blank"` create browser tabs; telephone, SMS, FaceTime, and email links are handed to iOS.
 - On iOS 12, YouTube URLs are routed to `m.youtube.com` as a legacy-WebKit compatibility path.
 - Multiple in-memory tabs with tab switching, creation, and closing.
