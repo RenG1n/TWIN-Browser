@@ -42,6 +42,14 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("UIPasteboard.generalPasteboard.string = url.absoluteString", method)
         self.assertIn("sensitive sign-in data", method)
 
+    def test_external_share_action_is_hidden_in_private_mode(self):
+        menu = CONTROLLER.split("- (void)showPrivacyOptionsTapped", 1)[1].split(
+            "- (void)applyWebsitePreferencesForURL:", 1
+        )[0]
+        share_block = menu.split('actionWithTitle:@"Share page…"', 1)[0]
+        self.assertIn("if (!self.privateBrowsingEnabled)", share_block[-500:])
+        self.assertIn("[weakSelf shareCurrentPageTapped]", menu)
+
     def test_find_on_page_is_user_triggered_from_browser_menu(self):
         self.assertIn('"Find on this page…"', CONTROLLER)
         self.assertIn("[weakSelf findOnCurrentPageTapped]", CONTROLLER)
