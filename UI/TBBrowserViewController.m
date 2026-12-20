@@ -392,6 +392,7 @@
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
     [self.historyStore recordTitle:pageTitle URL:webView.URL];
+    [self applySavedTextScaleToWebView:webView];
     self.statusLabel.text = [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
     self.progressView.hidden = YES;
     [self updateNavigationButtons];
@@ -421,6 +422,14 @@
                                                  style:UIAlertActionStyleDefault
                                                handler:^(UIAlertAction *action) {
             [weakSelf toggleCurrentSiteDisplayModeTapped];
+        }]];
+    }
+    if (currentHost.length > 0) {
+        NSInteger textScale = [self.websitePreferencesStore textScalePercentageForHost:currentHost];
+        [menu addAction:[UIAlertAction actionWithTitle:[NSString stringWithFormat:@"Text size (%ld%%)…", (long)textScale]
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf showTextSizeOptionsTapped];
         }]];
     }
     [menu addAction:[UIAlertAction actionWithTitle:@"Bookmark this page"
@@ -499,6 +508,65 @@
     self.memoryWarningSinceLastNavigation = NO;
     self.recoveryAttemptedURL = nil;
     [self.webView reload];
+}
+
+- (void)showTextSizeOptionsTapped {
+    NSURL *url = self.webView.URL;
+    if (![self.addressParser isSupportedWebNavigationURL:url] || url.host.length == 0) return;
+
+    NSInteger currentScale = [self.websitePreferencesStore textScalePercentageForHost:url.host];
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Page text size"
+                                                                  message:@"The setting is saved separately for this website."
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    NSArray<NSNumber *> *choices = @[@85, @100, @115, @130, @150];
+    for (NSNumber *choice in choices) {
+        NSInteger percentage = choice.integerValue;
+        NSString *title = [NSString stringWithFormat:@"%@%ld%%",
+                           percentage == currentScale ? @"✓ " : @"",
+                           (long)percentage];
+        [menu addAction:[UIAlertAction actionWithTitle:title
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf setCurrentSiteTextScalePercentage:percentage];
+        }]];
+    }
+    [menu addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (menu.popoverPresentationController) {
+        menu.popoverPresentationController.sourceView = self.privacyButton;
+        menu.popoverPresentationController.sourceRect = self.privacyButton.bounds;
+    }
+    [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)setCurrentSiteTextScalePercentage:(NSInteger)percentage {
+    NSURL *url = self.webView.URL;
+    if (![self.addressParser isSupportedWebNavigationURL:url] || url.host.length == 0) return;
+    if (![self.websitePreferencesStore setTextScalePercentage:percentage forHost:url.host]) {
+        self.statusLabel.text = @"Could not save this site's text size.";
+        return;
+    }
+    self.statusLabel.text = [NSString stringWithFormat:@"Text size set to %ld%%.", (long)percentage];
+    self.statusLabel.accessibilityHint = @"This text-size preference is saved for the current hostname only.";
+    self.memoryWarningSinceLastNavigation = NO;
+    self.recoveryAttemptedURL = nil;
+    [self.webView reload];
+}
+
+- (void)applySavedTextScaleToWebView:(WKWebView *)webView {
+    NSString *host = webView.URL.host;
+    if (host.length == 0) return;
+    NSInteger percentage = [self.websitePreferencesStore textScalePercentageForHost:host];
+    if (percentage == 100) return;
+
+    NSString *script = [NSString stringWithFormat:
+        @"(function(){var root=document.documentElement;if(root){root.style.setProperty('-webkit-text-size-adjust','%ld%%');}})();",
+        (long)percentage];
+    [webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+        if (error) {
+            NSLog(@"[TWIN Text Size] Could not apply text-size setting: %@", error.localizedDescription);
+        }
+    }];
 }
 
 - (void)bookmarkCurrentPage {

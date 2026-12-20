@@ -9,6 +9,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithUserDefaults:(NSUserDefaults *)userDefaults;
 - (BOOL)isDesktopSiteEnabledForHost:(NSString *)host;
 - (BOOL)setDesktopSiteEnabled:(BOOL)enabled forHost:(NSString *)host;
+- (NSInteger)textScalePercentageForHost:(NSString *)host;
+- (BOOL)setTextScalePercentage:(NSInteger)percentage forHost:(NSString *)host;
 
 @end
 

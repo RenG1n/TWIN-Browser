@@ -44,6 +44,13 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 - [ ] Non-web schemes are blocked unless the user explicitly taps a supported mail, phone, or SMS link.
 - [ ] A URL containing embedded username/password is rejected.
 
+## C. Display settings
+
+- [ ] Switch one hostname to desktop mode, reload, and confirm the preference does not affect a different hostname.
+- [ ] Return that hostname to mobile mode and confirm the native iOS user agent is restored.
+- [ ] Change text size to 85%, 115%, and 150%; confirm the setting applies only to the current hostname.
+- [ ] Return text size to 100% and confirm the page restores its normal text scaling.
+
 ## C. Browser data and privacy
 
 Use non-sensitive test pages and accounts.

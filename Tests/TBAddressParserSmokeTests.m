@@ -236,7 +236,33 @@ int main(void) {
         Check(allWebsitePreferencesSaved &&
               ![websitePreferencesStore setDesktopSiteEnabled:YES forHost:@"overflow.example"],
               @"desktop preferences enforce a 100-host storage limit");
+        Check([websitePreferencesStore textScalePercentageForHost:@"google.com"] == 100,
+              @"text size defaults to 100 percent");
+        Check([websitePreferencesStore setTextScalePercentage:115 forHost:@"WWW.Google.COM."] &&
+              [websitePreferencesStore textScalePercentageForHost:@"www.google.com"] == 115,
+              @"text size is persisted by normalized hostname");
+        Check([websitePreferencesStore textScalePercentageForHost:@"mail.google.com"] == 100,
+              @"text size preference does not leak to sibling hostnames");
+        Check(![websitePreferencesStore setTextScalePercentage:110 forHost:@"google.com"] &&
+              ![websitePreferencesStore setTextScalePercentage:200 forHost:@"google.com"],
+              @"unsupported text sizes are rejected");
+        Check([websitePreferencesStore setTextScalePercentage:100 forHost:@"www.google.com"] &&
+              [websitePreferencesStore textScalePercentageForHost:@"www.google.com"] == 100,
+              @"setting text size to default removes the saved override");
         [websitePreferencesDefaults removePersistentDomainForName:websitePreferencesSuite];
+
+        NSString *textScaleSuite = [NSString stringWithFormat:@"TWINBrowserTextScaleLimitTests.%@", [NSUUID UUID].UUIDString];
+        NSUserDefaults *textScaleDefaults = [[NSUserDefaults alloc] initWithSuiteName:textScaleSuite];
+        TBWebsitePreferencesStore *textScaleStore = [[TBWebsitePreferencesStore alloc] initWithUserDefaults:textScaleDefaults];
+        BOOL allTextScalesSaved = YES;
+        for (NSUInteger index = 0; index < 100; index++) {
+            NSString *host = [NSString stringWithFormat:@"text-%lu.example", (unsigned long)index];
+            allTextScalesSaved = allTextScalesSaved && [textScaleStore setTextScalePercentage:115 forHost:host];
+        }
+        Check(allTextScalesSaved &&
+              ![textScaleStore setTextScalePercentage:115 forHost:@"text-overflow.example"],
+              @"per-site text size settings enforce a 100-host limit");
+        [textScaleDefaults removePersistentDomainForName:textScaleSuite];
 
         NSLog(@"All address parser, site detector, bookmark, history, and website preference smoke tests passed.");
     }

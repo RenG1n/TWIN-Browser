@@ -27,7 +27,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Browsing history records completed HTTP/HTTPS pages locally, keeps up to 100 unique URLs, and can be cleared separately without changing bookmarks, cookies, website storage, or Safari history. URLs containing common authentication or one-time secret query parameters are excluded from history.
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected. URLs containing embedded usernames or passwords are rejected so credentials are not placed in the address bar or navigation history.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`; colon-based operators such as `site:example.com` are preserved as search text.
-- Users can request a desktop-style or mobile-style site per exact hostname. The default keeps WKWebView's native iOS user agent; a desktop-style UA is only applied after the user explicitly enables it for that host. Preferences are local and capped at 100 hostnames.
+- Users can request a desktop-style or mobile-style site per exact hostname. The default keeps WKWebView's native iOS user agent; a desktop-style UA is only applied after the user explicitly enables it for that host. Preferences are local and capped at 100 hostnames. A separate per-host text-size option offers 85%, 100%, 115%, 130%, and 150%; it uses the standard WebKit text-size-adjust CSS property only after the user selects a non-default size.
 - Versioned site metadata is loaded once from `Compatibility/SiteProfiles.json` and cached for subsequent navigations.
 - Site detection recognizes common regional Google and Yandex domains, YouTube's privacy-enhanced embed domain, and Twitch player subdomains; domain matching rejects lookalike suffixes.
 - Local WKWebView capability checks run only when the user opens the ⓘ diagnostics panel, not after every page load. It reports Fetch, Promise, URLSearchParams, MutationObserver, requestAnimationFrame, CSS.supports, History API, WebGL, local/session storage availability, IndexedDB, Service Worker, Media Source Extensions, and HLS/MP4 playback declarations. Storage and WebGL probes are guarded against WebKit exceptions.
@@ -54,6 +54,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Obtain a clean CI build.
 - [x] Add versioned site profile loading and JSON validation.
 - [x] Add an explicit per-host desktop/mobile display preference with bounded local storage and safe hostname validation.
+- [x] Add per-host text-size controls with bounded percentage options and an opt-in WebKit CSS text-size adjustment.
 - [x] Add current-site website-data clearing via matching `WKWebsiteDataRecord` entries, with a separate confirmation and no global data-store wipe.
 - [x] Add address parsing and Foundation smoke tests.
 - [x] Add a local bookmark and history stores with URL validation, duplicate detection, and bounded storage.
