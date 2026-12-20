@@ -1313,6 +1313,13 @@
     BOOL isExternalAppLink = [@[@"mailto", @"tel", @"sms"] containsObject:scheme];
 
     if (isExternalAppLink) {
+        if (self.privateBrowsingEnabled) {
+            decisionHandler(WKNavigationActionPolicyCancel);
+            self.statusLabel.text = @"External app links are disabled in Private Browsing.";
+            self.statusLabel.accessibilityHint = @"Mail, phone, and SMS links stay inside the private session.";
+            return;
+        }
+
         // Only a direct user click may hand off to another application.
         if (navigationAction.navigationType != WKNavigationTypeLinkActivated) {
             decisionHandler(WKNavigationActionPolicyCancel);
