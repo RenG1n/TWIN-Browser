@@ -5,6 +5,7 @@
 #import "TBBookmarkStore.h"
 #import "TBHistoryStore.h"
 #import "TBWebsitePreferencesStore.h"
+#import "TBBrowserTabStore.h"
 
 static void Check(BOOL condition, NSString *name) {
     if (!condition) {
@@ -297,7 +298,65 @@ int main(void) {
               @"per-site text size settings enforce a 100-host limit");
         [textScaleDefaults removePersistentDomainForName:textScaleSuite];
 
-        NSLog(@"All address parser, site detector, bookmark, history, and website preference smoke tests passed.");
+
+        NSString *tabSuite = [NSString stringWithFormat:@"TWINBrowserTabStoreTests.%@", [NSUUID UUID].UUIDString];
+        NSUserDefaults *tabDefaults = [[NSUserDefaults alloc] initWithSuiteName:tabSuite];
+        TBBrowserTabStore *tabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:tabDefaults allowsSensitiveURLs:NO];
+        NSArray<NSDictionary<NSString *, NSString *> *> *initialTabs = [tabStore allTabs];
+        Check(initialTabs.count == 1 && [initialTabs.firstObject[@"title"] isEqualToString:@"New Tab"],
+              @"tab store starts with one blank tab");
+        NSString *firstTabID = tabStore.activeTabIdentifier;
+        Check([tabStore updateActiveTabWithTitle:@"Example" URL:[NSURL URLWithString:@"https://example.com"]],
+              @"active tab metadata can be updated");
+        Check([tabStore createTab] != nil && [tabStore allTabs].count == 2,
+              @"new tab is created and becomes active");
+        NSString *secondTabID = tabStore.activeTabIdentifier;
+        Check(![secondTabID isEqualToString:firstTabID] &&
+              [tabStore selectTabWithIdentifier:firstTabID] &&
+              [tabStore.activeTabIdentifier isEqualToString:firstTabID],
+              @"tabs can be switched by stable identifier");
+        Check([tabStore updateActiveTabWithTitle:@"Protected" URL:[NSURL URLWithString:@"https://example.com/callback?access_token=not-for-storage"]],
+              @"protected page metadata update completes without persisting its URL");
+        NSDictionary *protectedTab = [tabStore allTabs].firstObject;
+        Check([protectedTab[@"url"] length] == 0 &&
+              [protectedTab[@"title"] isEqualToString:@"Protected page"],
+              @"sensitive URL values are excluded from persistent tab storage");
+        for (NSUInteger index = 0; index < 3; index++) {
+            Check([tabStore createTab] != nil, @"tab can be created before the configured limit");
+        }
+        Check([tabStore allTabs].count == TBBrowserTabStore.maximumTabCount &&
+              [tabStore createTab] == nil,
+              @"tab store enforces a five-tab limit");
+        NSString *persistedActiveID = tabStore.activeTabIdentifier;
+        TBBrowserTabStore *reopenedTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:tabDefaults allowsSensitiveURLs:NO];
+        Check([reopenedTabStore allTabs].count == 5 &&
+              [reopenedTabStore.activeTabIdentifier isEqualToString:persistedActiveID],
+              @"normal tab descriptors and active selection survive store recreation");
+        Check([reopenedTabStore closeTabWithIdentifier:persistedActiveID] &&
+              [reopenedTabStore allTabs].count == 4 &&
+              ![reopenedTabStore.activeTabIdentifier isEqualToString:persistedActiveID],
+              @"closing the active tab selects a remaining tab");
+        NSArray<NSDictionary<NSString *, NSString *> *> *remainingTabs = [reopenedTabStore allTabs];
+        for (NSDictionary<NSString *, NSString *> *tab in remainingTabs) {
+            Check([reopenedTabStore closeTabWithIdentifier:tab[@"id"]],
+                  @"tab can be closed by identifier");
+        }
+        Check([reopenedTabStore allTabs].count == 1 &&
+              [[reopenedTabStore allTabs].firstObject[@"url"] length] == 0,
+              @"closing the final tab creates one clean blank tab");
+
+        TBBrowserTabStore *privateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
+        Check([privateTabStore updateActiveTabWithTitle:@"Private OAuth" URL:
+              [NSURL URLWithString:@"https://example.com/callback#access_token=temporary"]],
+              @"volatile private tab accepts its in-memory page URL");
+        Check([[privateTabStore allTabs].firstObject[@"url"] containsString:@"access_token"],
+              @"volatile private tab can retain a sensitive URL only in memory");
+        TBBrowserTabStore *newPrivateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
+        Check([[newPrivateTabStore allTabs].firstObject[@"url"] length] == 0,
+              @"a new private tab store starts empty and cannot restore prior private URLs");
+        [tabDefaults removePersistentDomainForName:tabSuite];
+
+        NSLog(@"All address parser, site detector, bookmark, history, website preference, and tab store smoke tests passed.");
     }
     return 0;
 }
