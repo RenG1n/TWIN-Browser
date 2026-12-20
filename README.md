@@ -12,15 +12,16 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Minimum deployment target: iOS 12.0; ARM64.
 - WKWebView as the local browsing engine.
 - Minimal, Safari-like interface designed for older devices.
-- Address entry and Google search, with navigation controls and loading progress.
+- Address entry with selectable Google, Bing, DuckDuckGo, Brave Search, Ecosia, and Yandex search.
 - A compatibility layer based on explicit site profiles and diagnostics.
 - Remote Chromium is a future fallback, not part of the initial beta. Remote sessions must be isolated and must not receive passwords, cookies, or other credentials without clear user consent.
 
 ## Current implementation
 
 - Single-window UIKit application entry point.
-- One active WKWebView.
-- Address entry with URL detection and Google search fallback.
+- WKWebView-based browsing with multiple in-memory tabs.
+- Address entry with URL detection and six selectable search engines.
+- A home control embedded in the address bar.
 - Back, forward, reload, loading progress, and basic navigation error alerts.
 - Multiple in-memory tabs with tab switching, creation, and closing.
 - Persistent local bookmarks and a 100-entry browsing history.
@@ -28,15 +29,21 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Unit tests for history ordering, bookmark updates, unsupported schemes, and credential removal.
 - XcodeGen project specification and GitHub Actions simulator build workflow.
 
-## Planned Beta 0.1
+## MVP priorities
 
-1. Stabilize the project and automated build/test workflow.
-2. Complete address/search behavior and navigation state handling.
-3. Add tab session persistence and restoration.
-4. Add WebKit diagnostics and web-content process monitoring.
-5. Add a conservative site detector and profile-loader foundation.
-6. Verify Google and Yandex on a physical iPhone 6 running iOS 12.5.8.
-7. Verify memory use, navigation reliability, and older-device layout behavior.
+The first usable release is intentionally focused. The priority is a reliable, compact browser rather than a large feature set.
+
+1. Make YouTube usable on iPhone: responsive layout, video playback, player controls, and fullscreen behavior.
+2. Make Twitch usable on iPhone: responsive layout, live-stream playback, player controls, and fullscreen behavior.
+3. Finish the selectable search-engine experience and URL/search handling.
+4. Keep the essential controls obvious: home, address/search, back, forward, reload, tabs, bookmarks, and history.
+5. Test the layout and navigation on iOS 12 and current iOS versions, including an iPhone 6 where possible.
+
+Session restoration, downloads, privacy mode, and other secondary features are deferred until these MVP priorities are verified.
+
+## Compatibility work
+
+YouTube and Twitch are served by Apple's WKWebView and system WebKit. TWIN can tune its interface and site-specific behavior, but it cannot replace the WebKit engine or add codecs/browser APIs missing from an older iOS version. A successful simulator build alone does not prove streaming works; real-device playback tests are required.
 
 ## Build
 
