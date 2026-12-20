@@ -6,7 +6,7 @@ A lightweight, compatibility-aware browser for **iPhone 6 / iOS 12.5.8**.
 
 **Early development — not ready for installation or release.** The first Objective-C/UIKit and WKWebView scaffold is under review in [Pull Request #1](https://github.com/RenG1n/TWIN-Browser/pull/1).
 
-No IPA will be published in GitHub Releases until the project meets its agreed quality and device-testing criteria. CI is used only to validate compilation and the app bundle; it does not package or publish IPA artifacts.
+No IPA will be published in GitHub Releases until the project meets its agreed quality and device-testing criteria. CI validates the profile configuration, compiles the app, and verifies the app bundle; it does not package or publish IPA artifacts.
 
 ## Product direction
 
@@ -19,6 +19,15 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Remote Chromium is a future automatic fallback only when local compatibility checks show a site cannot work. It is not the default engine.
 - Remote sessions must be isolated and must not receive passwords, cookies, or other credentials without clear, informed user consent.
 
+## Current implementation
+
+- A dedicated address parser distinguishes HTTP/HTTPS addresses from search text, supports host/port input, and rejects unsupported schemes such as `javascript:`.
+- Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`, so query text is encoded by Foundation.
+- Versioned site metadata is loaded from `Compatibility/SiteProfiles.json`.
+- The local WKWebView runs a small ES5-compatible capability check after navigation. It records feature availability such as Media Source Extensions, HLS/MP4 playback declarations, WebAssembly, and selected Web APIs.
+- The capability report is diagnostic only. A present API does not prove a specific site works, and an absent API does not by itself prove that the page needs remote rendering.
+- Web-content process termination is reported; the user can manually reload the page.
+
 ## Development stages
 
 ### Foundation
@@ -26,30 +35,37 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Add the initial WKWebView browser shell.
 - [x] Add basic address/search handling and navigation controls.
 - [x] Add initial WebKit navigation diagnostics.
-- [ ] Obtain a clean CI build.
+- [x] Obtain a clean CI build.
+- [x] Add versioned site profile loading and JSON validation.
 - [ ] Review lifecycle, layout, and memory behavior.
 
 ### Beta 0.1 goals
-1. Finish the iOS project and build validation.
-2. Implement reliable address parsing and selectable Google/Yandex search.
+1. Keep the iOS project and build validation clean.
+2. Finish robust address parsing and selectable Google/Yandex search.
 3. Refine the interface for the iPhone 6 screen.
-4. Add WebKit diagnostics and web-content process recovery.
-5. Add a conservative site detector and profile-loader foundation.
+4. Improve WebKit diagnostics and web-content process recovery.
+5. Add conservative site detection and profile-loader coverage.
 6. Verify Google, Yandex, and ordinary websites on a physical iPhone 6 running iOS 12.5.8.
 
 ### Later stages
-- Site-specific compatibility profiles and tested adaptations.
+- Site-specific compatibility adaptations backed by reproducible failures and tests.
 - Tab lifecycle and memory management suitable for a 1 GB device.
 - Privacy and permission controls.
 - Isolated remote Chromium fallback service, including explicit privacy controls and a clear indication when remote browsing is active.
 
 ## Compatibility limits
 
-TWIN-Browser cannot upgrade Apple's system WebKit or guarantee that every modern website will work on iOS 12. Site-specific adaptation can help with known compatibility issues, but unsupported browser APIs, codecs, and security requirements may still prevent a site from loading. Remote fallback requires a separately operated service and will not be enabled until its security, privacy, and performance design is reviewed.
+TWIN-Browser cannot upgrade Apple's system WebKit or guarantee that every modern website will work on iOS 12. Site-specific adaptation can help with known compatibility issues, but unsupported browser APIs, codecs, and security requirements may still prevent a site from loading. Capability detection is evidence for diagnostics, not a universal compatibility verdict. Remote fallback requires a separately operated service and will not be enabled until its security, privacy, and performance design is reviewed.
 
 ## Build and testing
 
-The project uses Xcode and GitHub Actions. CI builds the iOS app for a generic iOS device without code signing. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
+The project uses Xcode and GitHub Actions. CI validates the JSON profiles and builds the iOS app for a generic iOS device without code signing. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
+
+Useful manual address-input cases for device testing:
+- `example.com` and `https://example.com` should open as addresses.
+- `localhost:8080` should be interpreted as a host and port.
+- `old safari compatibility` should be submitted as search text.
+- `javascript:alert(1)` should be rejected as an unsupported scheme.
 
 ## Licensing
 
