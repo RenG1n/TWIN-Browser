@@ -1,0 +1,87 @@
+# iPhone 6 / iOS 12.5.8 device validation
+
+This matrix is the release gate for the first local-WebKit build. CI and simulator results do not replace these checks. **Do not mark a row as passed without testing it on a physical iPhone 6 running iOS 12.5.8.**
+
+## Test record
+
+Record one complete run per device and network:
+
+- Device: iPhone 6 (A1549 / A1586 / A1589; record exact model)
+- iOS version: 12.5.8
+- TWIN Browser commit:
+- TWIN Browser build number:
+- Test date:
+- Network: Wi-Fi / mobile hotspot; provider or router model if known
+- Available storage before test:
+- Battery level and Low Power Mode:
+- Tester:
+
+Do not include passwords, cookies, account recovery links, or private browsing URLs in screenshots or logs.
+
+## A. Baseline comparison
+
+Use the same Wi-Fi network and the same public page in both Safari and TWIN Browser. Record whether each page loads, whether interaction works, and any visible error.
+
+| Test | Safari baseline | TWIN Browser | Evidence / notes |
+|---|---|---|---|
+| Google home page | ☐ Pass ☐ Fail | ☐ Pass ☐ Fail | |
+| Google search results | ☐ Pass ☐ Fail | ☐ Pass ☐ Fail | |
+| Yandex home page | ☐ Pass ☐ Fail | ☐ Pass ☐ Fail | |
+| Yandex search results | ☐ Pass ☐ Fail | ☐ Pass ☐ Fail | |
+| Ordinary lightweight HTTPS site | ☐ Pass ☐ Fail | ☐ Pass ☐ Fail | |
+| Site with a modern, script-heavy page | ☐ Pass ☐ Fail | ☐ Pass ☐ Fail | |
+
+If Safari also fails, classify the result as a possible site, network, TLS, or system-WebKit limitation. Do not label it a TWIN regression without further evidence.
+
+## B. Navigation and input
+
+- [ ] Bare domain opens using HTTPS.
+- [ ] Explicit HTTP URL stays HTTP.
+- [ ] Host with a port is parsed correctly.
+- [ ] Search text is sent to the selected Google or Yandex engine.
+- [ ] Back, forward, reload, and stop controls behave correctly.
+- [ ] A link requesting a new window opens in the current WebView.
+- [ ] Non-web schemes are blocked unless the user explicitly taps a supported mail, phone, or SMS link.
+- [ ] A URL containing embedded username/password is rejected.
+
+## C. Browser data and privacy
+
+Use non-sensitive test pages and accounts.
+
+- [ ] Bookmark a page, close and relaunch the app, then open the bookmark.
+- [ ] Remove a bookmark and confirm it is gone.
+- [ ] Visit two pages, open history, and open a history entry.
+- [ ] Clear browsing history and confirm bookmarks remain.
+- [ ] Clear website data after reading the confirmation; verify the page can be reloaded and that the Google/Yandex preference remains.
+- [ ] Confirm clearing TWIN website data does not claim to clear Safari data.
+
+## D. Lifecycle and memory pressure
+
+- [ ] Load a page, background the app, return, and confirm the page remains usable.
+- [ ] With a page loading, background and foreground the app; check for stuck progress UI.
+- [ ] Lock the device and return to the app.
+- [ ] Open and close the keyboard repeatedly; confirm the toolbar does not cover the page or become unreachable.
+- [ ] Use a long page and scroll for several minutes; watch for crashes, blank rendering, or repeated reloads.
+- [ ] If iOS terminates the WebContent process, verify there is at most one automatic recovery attempt for the current URL.
+- [ ] After a memory warning, verify automatic recovery pauses and manual Reload remains available.
+- [ ] Record app and WebContent memory observations separately where Instruments or other trusted tooling makes that possible. Do not infer WebContent memory from the app process alone.
+
+## E. Diagnostics
+
+- [ ] Open a fully loaded page and request the ⓘ report.
+- [ ] Confirm the report names the current host and site profile.
+- [ ] Copy the report and confirm it contains no full URL, page text, cookies, or credentials.
+- [ ] Navigate to another page while diagnostics are running; confirm stale results are not shown for the new page.
+- [ ] Confirm normal navigation does not run the diagnostic probe automatically.
+
+## Result and release gate
+
+A test run is complete only when every applicable row is marked Pass or Fail and evidence is recorded for failures. A release candidate must have:
+
+1. No reproducible crash in the navigation, privacy, and lifecycle checks.
+2. No credentials or sensitive query values in the copied diagnostics report or local history.
+3. Google, Yandex, and at least one ordinary HTTPS site tested in both Safari and TWIN on the same device/network.
+4. Every failure classified as TWIN-specific, Safari baseline, network-dependent, or inconclusive.
+5. No claim of site compatibility based solely on a capability-probe result.
+
+If any test was not performed, mark it **Not tested**. Do not convert an untested item into a pass.

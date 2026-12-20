@@ -83,6 +83,8 @@ TWIN-Browser cannot upgrade Apple's system WebKit or guarantee that every modern
 
 The project uses Xcode and GitHub Actions. CI validates JSON profiles, executes Foundation-based tests for the Objective-C address parser, site detector, and local bookmark store, runs Python contract checks, builds the iOS app for a generic iOS device without code signing, and checks that the profile JSON is bundled. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
 
+Before recording device results, follow the repeatable [iPhone 6 / iOS 12.5.8 validation matrix](docs/IOS12_DEVICE_VALIDATION.md). It separates Safari baseline failures from TWIN-specific failures and records actual device evidence.
+
 Manual device checks should cover:
 - `example.com` and `https://example.com` open as addresses.
 - `localhost:8080` opens as a host and port.
