@@ -31,7 +31,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Multiple in-memory tabs with tab switching, creation, and closing.
 - Persistent local bookmarks and a 100-entry browsing history.
 - History and bookmarks are browsable in 12-item pages; bookmark removal refreshes the visible list immediately.
-- History clearing and URL credential stripping before entries are saved.
+- History clearing requires confirmation, refreshes the history view immediately, and leaves bookmarks untouched; URL credentials are stripped before entries are saved.
 - Unit tests for history ordering, bookmark updates, unsupported schemes, and credential removal.
 - XcodeGen project specification and GitHub Actions simulator build workflow.
 

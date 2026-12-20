@@ -478,7 +478,13 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     }
     if (isHistory) {
         [sheet addAction:[UIAlertAction actionWithTitle:@"Clear History" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
-            [[BrowserLibraryStore sharedStore] clearHistory];
+            UIAlertController *confirmation = [UIAlertController alertControllerWithTitle:@"Clear History?" message:@"This removes saved browsing history from this device. Bookmarks will remain." preferredStyle:UIAlertControllerStyleAlert];
+            [confirmation addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+            [confirmation addAction:[UIAlertAction actionWithTitle:@"Clear History" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *confirmAction) {
+                [[BrowserLibraryStore sharedStore] clearHistory];
+                [self showLibraryItems:[[BrowserLibraryStore sharedStore] historyItems] title:@"History" isHistory:YES];
+            }]];
+            [self presentViewController:confirmation animated:YES completion:nil];
         }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
