@@ -23,6 +23,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Address entry with URL detection and six selectable search engines.
 - A home control embedded in the address bar; the selected search engine supplies the home page.
 - Back, forward, reload/stop, loading progress, and basic navigation error alerts.
+- The eight primary bottom-toolbar controls have minimum 36×40-point hit areas for more reliable tapping on compact iPhone screens.
 - Mobile content mode on iOS 13+, plus a conservative viewport fallback when a page omits one.
 - Inline video playback configuration, Picture in Picture, and AirPlay support through WebKit.
 - Links opened with `target="_blank"` create browser tabs; telephone, SMS, FaceTime, and email links are handed to iOS.
@@ -49,8 +50,6 @@ Session restoration, downloads, privacy mode, and other secondary features are d
 ## Compatibility work
 
 YouTube and Twitch are served by Apple's WKWebView and system WebKit. TWIN can tune its interface and site-specific behavior, but it cannot replace the WebKit engine or add codecs/browser APIs missing from an older iOS version. A successful simulator build alone does not prove streaming works; real-device playback tests are required. Twitch officially supports the latest Safari browser, so legacy iOS/WebKit support is an explicit test risk, not a guarantee.
-
-
 
 The current legacy-WebKit policy is deliberately narrow: on iOS 12, only `youtube.com` and `www.youtube.com` are routed to `m.youtube.com`. Twitch hostnames are recognized by the compatibility layer but are not rewritten to an assumed mobile subdomain, and the browser does not spoof a newer Safari user agent. Twitch documents official browser support for the latest Safari; older iOS/WebKit behavior therefore remains an empirical test item. Rules are covered by unit tests for host matching, legacy routing, and preservation of non-target URLs.
 

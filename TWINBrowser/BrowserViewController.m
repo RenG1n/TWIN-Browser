@@ -96,7 +96,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     toolbar.axis = UILayoutConstraintAxisHorizontal;
     toolbar.distribution = UIStackViewDistributionEqualSpacing;
     toolbar.alignment = UIStackViewAlignmentCenter;
-    toolbar.layoutMargins = UIEdgeInsetsMake(6, 12, 6, 12);
+    toolbar.layoutMargins = UIEdgeInsetsMake(4, 8, 4, 8);
     toolbar.layoutMarginsRelativeArrangement = YES;
     [self.view addSubview:toolbar];
 
@@ -262,6 +262,11 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     [button setTitle:title forState:UIControlStateNormal];
     button.titleLabel.font = [UIFont systemFontOfSize:25 weight:UIFontWeightRegular];
+    button.contentEdgeInsets = UIEdgeInsetsMake(4, 6, 4, 6);
+    [NSLayoutConstraint activateConstraints:@[
+        [button.widthAnchor constraintGreaterThanOrEqualToConstant:36.0],
+        [button.heightAnchor constraintGreaterThanOrEqualToConstant:40.0]
+    ]];
     button.accessibilityLabel = accessibilityLabel;
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
     return button;
