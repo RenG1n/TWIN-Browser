@@ -46,7 +46,9 @@ class BrowserHistoryContractTests(unittest.TestCase):
         self.assertIn('@"code"', STORE)
         self.assertIn("components.queryItems", STORE)
         self.assertIn("[sensitiveQueryNames containsObject:name]", STORE)
-        self.assertIn("components.fragment.length > 0", STORE)
+        self.assertIn("components.percentEncodedFragment", STORE)
+        self.assertIn("fragmentDelimiter", STORE)
+        self.assertIn("fragmentComponents.queryItems", STORE)
         self.assertIn("fragmentComponents.queryItems", STORE)
 
     def test_store_is_bounded_and_deduplicates_urls(self):
