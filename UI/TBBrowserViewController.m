@@ -311,16 +311,16 @@
     BOOL reportMatchesPage = pageURL && self.latestDiagnosticsURL && [pageURL isEqual:self.latestDiagnosticsURL] && self.latestCapabilityReport;
 
     NSMutableString *message = [NSMutableString stringWithFormat:
-        @"Site: %@\\nProfile: %@ (%@)\\niOS: %@\\nEngine: WKWebView / system WebKit",
+        @"Site: %@\nProfile: %@ (%@)\niOS: %@\nEngine: WKWebView / system WebKit",
         profile.siteName, profile.strategy, profile.profileVersion, [UIDevice currentDevice].systemVersion];
-    if (pageURL.host.length) [message appendFormat:@"\\nHost: %@", pageURL.host];
+    if (pageURL.host.length) [message appendFormat:@"\nHost: %@", pageURL.host];
 
     if (!reportMatchesPage) {
-        [message appendString:@"\\n\\nCapability report is not ready. Wait for the page to finish loading, then open this panel again."];
+        [message appendString:@"\n\nCapability report is not ready. Wait for the page to finish loading, then open this panel again."];
     } else {
         NSDictionary *report = self.latestCapabilityReport;
         [message appendFormat:
-            @"\\n\\nJavaScript / APIs\\nFetch: %@\\nPromise: %@\\nURLSearchParams: %@\\nWebAssembly: %@\\nIntersectionObserver: %@\\nResizeObserver: %@\\nService Worker: %@\\nIndexedDB: %@\\n\\nMedia\\nMedia Source Extensions: %@\\nMSE H.264: %@\\nHLS declaration: %@\\nMP4 declaration: %@",
+            @"\n\nJavaScript / APIs\nFetch: %@\nPromise: %@\nURLSearchParams: %@\nWebAssembly: %@\nIntersectionObserver: %@\nResizeObserver: %@\nService Worker: %@\nIndexedDB: %@\n\nMedia\nMedia Source Extensions: %@\nMSE H.264: %@\nHLS declaration: %@\nMP4 declaration: %@",
             [self diagnosticTextForReport:report key:@"fetch"],
             [self diagnosticTextForReport:report key:@"promise"],
             [self diagnosticTextForReport:report key:@"urlSearchParams"],
