@@ -6,6 +6,13 @@
     NSString *host = url.host.lowercaseString;
     if (host.length == 0) return TBSiteKindUnknown;
 
+    // A single terminal dot is valid in an absolute DNS name. Normalize it
+    // before matching, while leaving malformed multi-dot suffixes untouched.
+    if ([host hasSuffix:@"."]) {
+        host = [host substringToIndex:host.length - 1];
+    }
+    if (host.length == 0) return TBSiteKindUnknown;
+
     NSArray<NSString *> *googleDomains = @[
         @"google.com", @"google.ru", @"google.de", @"google.co.uk", @"google.ca",
         @"google.com.au", @"google.co.jp", @"google.fr", @"google.es", @"google.it",
