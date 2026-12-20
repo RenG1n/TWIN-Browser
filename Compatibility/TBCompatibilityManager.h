@@ -15,4 +15,6 @@
 @property (nonatomic, strong, readonly) TBSiteDetector *siteDetector;
 - (TBCompatibilityProfile *)profileForURL:(NSURL *)url;
 - (void)prepareWebView:(WKWebView *)webView forURL:(NSURL *)url;
+- (void)diagnoseWebView:(WKWebView *)webView
+             completion:(void (^)(NSDictionary * _Nullable capabilities))completion;
 @end
