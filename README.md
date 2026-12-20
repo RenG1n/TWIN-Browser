@@ -32,7 +32,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - The tab menu exposes **Check Media Support** so a tester can inspect the current device's WebKit capabilities directly on-device. This helps distinguish a site/player limitation from an unsupported media API.
 - Links opened with `target="_blank"` create browser tabs; pages that call `window.close()` close their corresponding tab. Telephone, SMS, FaceTime, and email links are handed to iOS. Website JavaScript alert, confirm, and prompt dialogs are presented with native iOS alerts.
 - On iOS 12, YouTube URLs are routed to `m.youtube.com` as a legacy-WebKit compatibility path.
-- Multiple in-memory tabs with tab switching, creation, and closing.
+- Multiple in-memory tabs with tab switching, creation, and closing, capped at eight concurrent tabs to reduce memory pressure on older iPhones.
 - Persistent local bookmarks and a 100-entry browsing history.
 - History and bookmarks are browsable in 12-item pages; bookmark removal refreshes the visible list immediately.
 - History clearing requires confirmation, refreshes the history view immediately, and leaves bookmarks untouched; URL credentials are stripped before entries are saved.

@@ -6,6 +6,7 @@
 #import "BrowserNavigationPolicy.h"
 
 static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
+static NSUInteger const TWINMaximumOpenTabs = 8;
 
 @interface BrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
@@ -231,6 +232,10 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
 - (WKWebView *)webView:(WKWebView *)webView createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration forNavigationAction:(WKNavigationAction *)navigationAction windowFeatures:(WKWindowFeatures *)windowFeatures {
     if (navigationAction.targetFrame != nil) return nil;
+    if (self.webViews.count >= TWINMaximumOpenTabs) {
+        [self showNavigationError:@"You have reached the maximum of 8 open tabs. Close a tab before opening another."];
+        return nil;
+    }
 
     WKWebView *newWebView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
     newWebView.allowsBackForwardNavigationGestures = YES;
@@ -273,6 +278,10 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)openNewTab {
+    if (self.webViews.count >= TWINMaximumOpenTabs) {
+        [self showNavigationError:@"You have reached the maximum of 8 open tabs. Close a tab before opening another."];
+        return;
+    }
     WKWebView *webView = [self createWebView];
     [self.webViews addObject:webView];
     [self switchToTabAtIndex:self.webViews.count - 1];
