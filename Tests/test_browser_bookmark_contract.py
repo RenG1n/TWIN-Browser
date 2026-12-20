@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONTROLLER = (ROOT / "UI" / "TBBrowserViewController.m").read_text(encoding="utf-8")
 STORE = (ROOT / "UI" / "TBBookmarkStore.m").read_text(encoding="utf-8")
+PROJECT = (ROOT / "TWINBrowser.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
 
 
 class BrowserBookmarkContractTests(unittest.TestCase):
@@ -30,6 +31,16 @@ class BrowserBookmarkContractTests(unittest.TestCase):
         self.assertIn('isEqualToString:@"https"', STORE)
         self.assertIn("components.user.length > 0", STORE)
         self.assertIn("components.password.length > 0", STORE)
+
+    def test_bookmark_store_is_in_the_application_compile_phase(self):
+        source_phase = PROJECT.split("isa = PBXSourcesBuildPhase", 1)[1].split(
+            "runOnlyForDeploymentPostprocessing", 1
+        )[0]
+        self.assertIn("A00000000000000201", source_phase)
+        self.assertIn(
+            "A00000000000000201 = { isa = PBXBuildFile; fileRef = A00000000000000212; };",
+            PROJECT,
+        )
 
     def test_bookmarks_are_local_user_defaults_data(self):
         self.assertIn('@"TBBookmarks.v1"', STORE)
