@@ -112,6 +112,9 @@ The current tab implementation intentionally keeps only one live WKWebView. Swit
 
 - [ ] Open a second tab and confirm it starts as a blank page without replacing the first tab's saved URL.
 - [ ] Switch back and forth between two normal tabs; confirm each restores its saved URL and title.
+- [ ] Scroll each tab to a different vertical position, switch away and back, and confirm the approximate scroll position is restored.
+- [ ] Relaunch after scrolling a normal tab and confirm the position is restored or safely clamped if the page height changed.
+- [ ] Repeat scroll restoration with a private tab; confirm the position exists only during that private session.
 - [ ] Open five tabs and confirm the New Tab action is unavailable or the browser explains the five-tab limit.
 - [ ] Close the active tab and confirm another remaining tab becomes active.
 - [ ] Close the final tab and confirm one clean blank tab remains.
