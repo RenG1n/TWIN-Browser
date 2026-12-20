@@ -1,0 +1,49 @@
+#import <XCTest/XCTest.h>
+#import "../TWINBrowser/BrowserSiteCompatibility.h"
+
+@interface BrowserSiteCompatibilityTests : XCTestCase
+@end
+
+@implementation BrowserSiteCompatibilityTests
+
+- (void)testYouTubeWWWHostUsesMobileSiteOnLegacyWebKit {
+    NSURL *URL = [NSURL URLWithString:@"https://www.youtube.com/watch?v=abc123"];
+    NSURL *compatibleURL = [BrowserSiteCompatibility compatibleURLForURL:URL systemMajorVersion:12];
+
+    XCTAssertEqualObjects(compatibleURL.absoluteString, @"https://m.youtube.com/watch?v=abc123");
+}
+
+- (void)testYouTubeApexHostUsesMobileSiteOnLegacyWebKit {
+    NSURL *URL = [NSURL URLWithString:@"http://youtube.com/results?search_query=music"];
+    NSURL *compatibleURL = [BrowserSiteCompatibility compatibleURLForURL:URL systemMajorVersion:12];
+
+    XCTAssertEqualObjects(compatibleURL.absoluteString, @"http://m.youtube.com/results?search_query=music");
+}
+
+- (void)testYouTubeHostIsNotRewrittenOnModernWebKit {
+    NSURL *URL = [NSURL URLWithString:@"https://www.youtube.com/watch?v=abc123"];
+    NSURL *compatibleURL = [BrowserSiteCompatibility compatibleURLForURL:URL systemMajorVersion:13];
+
+    XCTAssertEqualObjects(compatibleURL, URL);
+}
+
+- (void)testTwitchIsIdentifiedButNotRewrittenWithoutVerifiedLegacyRoute {
+    NSURL *URL = [NSURL URLWithString:@"https://www.twitch.tv/examplechannel"];
+    XCTAssertEqual([BrowserSiteCompatibility siteKindForURL:URL], BrowserSiteKindTwitch);
+    XCTAssertEqualObjects([BrowserSiteCompatibility compatibleURLForURL:URL systemMajorVersion:12], URL);
+}
+
+- (void)testYouTubeSubdomainsAreIdentifiedWithoutMatchingLookalikeDomains {
+    NSURL *youtubeURL = [NSURL URLWithString:@"https://music.youtube.com/"];
+    NSURL *lookalikeURL = [NSURL URLWithString:@"https://youtube.com.example.org/"];
+
+    XCTAssertEqual([BrowserSiteCompatibility siteKindForURL:youtubeURL], BrowserSiteKindYouTube);
+    XCTAssertEqual([BrowserSiteCompatibility siteKindForURL:lookalikeURL], BrowserSiteKindOther);
+}
+
+- (void)testNonHTTPURLIsNotRewritten {
+    NSURL *URL = [NSURL URLWithString:@"file:///private/example"];
+    XCTAssertEqualObjects([BrowserSiteCompatibility compatibleURLForURL:URL systemMajorVersion:12], URL);
+}
+
+@end

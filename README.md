@@ -13,7 +13,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - WKWebView as the local browsing engine.
 - Minimal, Safari-like interface designed for older devices.
 - Address entry with selectable Google, Bing, DuckDuckGo, Brave Search, Ecosia, and Yandex search.
-- A compatibility layer based on explicit site profiles and diagnostics.
+- Explicit, unit-tested site compatibility rules, isolated from the browser controller.
 - Remote Chromium is a future fallback, not part of the initial beta. Remote sessions must be isolated and must not receive passwords, cookies, or other credentials without clear user consent.
 
 ## Current implementation
@@ -49,6 +49,10 @@ Session restoration, downloads, privacy mode, and other secondary features are d
 ## Compatibility work
 
 YouTube and Twitch are served by Apple's WKWebView and system WebKit. TWIN can tune its interface and site-specific behavior, but it cannot replace the WebKit engine or add codecs/browser APIs missing from an older iOS version. A successful simulator build alone does not prove streaming works; real-device playback tests are required. Twitch officially supports the latest Safari browser, so legacy iOS/WebKit support is an explicit test risk, not a guarantee.
+
+
+
+The current legacy-WebKit policy is deliberately narrow: on iOS 12, only `youtube.com` and `www.youtube.com` are routed to `m.youtube.com`. Twitch hostnames are recognized by the compatibility layer but are not rewritten to an assumed mobile subdomain, and the browser does not spoof a newer Safari user agent. Twitch documents official browser support for the latest Safari; older iOS/WebKit behavior therefore remains an empirical test item. Rules are covered by unit tests for host matching, legacy routing, and preservation of non-target URLs.
 
 ## Build
 

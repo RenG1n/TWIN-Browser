@@ -1,5 +1,6 @@
 #import "BrowserViewController.h"
 #import "BrowserLibraryStore.h"
+#import "BrowserSiteCompatibility.h"
 
 static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
@@ -303,15 +304,8 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (NSURL *)siteCompatibleURL:(NSURL *)URL {
-    if (@available(iOS 13.0, *)) return URL;
-
-    NSString *host = URL.host.lowercaseString;
-    if ([host isEqualToString:@"youtube.com"] || [host isEqualToString:@"www.youtube.com"]) {
-        NSURLComponents *components = [NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO];
-        components.host = @"m.youtube.com";
-        return components.URL ?: URL;
-    }
-    return URL;
+    NSInteger systemMajorVersion = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion;
+    return [BrowserSiteCompatibility compatibleURLForURL:URL systemMajorVersion:systemMajorVersion];
 }
 
 - (NSURL *)searchURLForQuery:(NSString *)query {
