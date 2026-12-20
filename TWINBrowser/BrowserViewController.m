@@ -6,6 +6,9 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 @interface BrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
 @property (nonatomic, strong) WKWebView *webView;
+@property (nonatomic, strong) UIView *webViewContainer;
+@property (nonatomic, strong) NSMutableArray<WKWebView *> *webViews;
+@property (nonatomic, assign) NSUInteger activeTabIndex;
 @property (nonatomic, strong) UIProgressView *progressView;
 @property (nonatomic, strong) UIButton *backButton;
 @property (nonatomic, strong) UIButton *forwardButton;
@@ -13,6 +16,8 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 @property (nonatomic, strong) UIButton *bookmarkButton;
 @property (nonatomic, strong) UIButton *bookmarksButton;
 @property (nonatomic, strong) UIButton *historyButton;
+@property (nonatomic, strong) UIButton *newTabButton;
+@property (nonatomic, strong) UIButton *tabsButton;
 @property (nonatomic, strong) id progressObserver;
 @end
 
@@ -26,9 +31,18 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)dealloc {
-    if (self.progressObserver && self.webView) {
-        [self.webView removeObserver:self forKeyPath:@"estimatedProgress" context:TWINEstimatedProgressContext];
-        self.progressObserver = nil;
+    for (WKWebView *webView in self.webViews) {
+        [self removeProgressObserverFromWebView:webView];
+    }
+}
+
+- (void)removeProgressObserverFromWebView:(WKWebView *)webView {
+    if (webView) {
+        @try {
+            [webView removeObserver:self forKeyPath:@"estimatedProgress" context:TWINEstimatedProgressContext];
+        } @catch (__unused NSException *exception) {
+            // The observer may already have been removed during tab cleanup.
+        }
     }
 }
 
@@ -49,13 +63,14 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.progressView.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.progressView];
 
-    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
-    self.webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
-    self.webView.translatesAutoresizingMaskIntoConstraints = NO;
-    self.webView.navigationDelegate = self;
-    [self.view addSubview:self.webView];
-    [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionNew context:TWINEstimatedProgressContext];
-    self.progressObserver = @YES;
+    self.webViewContainer = [[UIView alloc] initWithFrame:CGRectZero];
+    self.webViewContainer.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.webViewContainer];
+    self.webViews = [NSMutableArray array];
+    self.webView = [self createWebView];
+    [self.webViews addObject:self.webView];
+    self.activeTabIndex = 0;
+    [self attachWebViewToContainer:self.webView];
 
     UIStackView *toolbar = [[UIStackView alloc] initWithFrame:CGRectZero];
     toolbar.translatesAutoresizingMaskIntoConstraints = NO;
@@ -72,12 +87,16 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.bookmarkButton = [self buttonWithTitle:@"☆" accessibilityLabel:@"Add bookmark" action:@selector(addBookmark)];
     self.bookmarksButton = [self buttonWithTitle:@"★" accessibilityLabel:@"Show bookmarks" action:@selector(showBookmarks)];
     self.historyButton = [self buttonWithTitle:@"◷" accessibilityLabel:@"Show history" action:@selector(showHistory)];
+    self.newTabButton = [self buttonWithTitle:@"＋" accessibilityLabel:@"New tab" action:@selector(openNewTab)];
+    self.tabsButton = [self buttonWithTitle:@"1" accessibilityLabel:@"Show tabs" action:@selector(showTabs)];
     [toolbar addArrangedSubview:self.backButton];
     [toolbar addArrangedSubview:self.forwardButton];
     [toolbar addArrangedSubview:self.reloadButton];
     [toolbar addArrangedSubview:self.bookmarkButton];
     [toolbar addArrangedSubview:self.bookmarksButton];
     [toolbar addArrangedSubview:self.historyButton];
+    [toolbar addArrangedSubview:self.newTabButton];
+    [toolbar addArrangedSubview:self.tabsButton];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
@@ -88,16 +107,102 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
         [self.progressView.topAnchor constraintEqualToAnchor:self.addressField.bottomAnchor constant:6],
         [self.progressView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [self.progressView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
-        [self.webView.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor constant:2],
-        [self.webView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
-        [self.webView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
-        [toolbar.topAnchor constraintEqualToAnchor:self.webView.bottomAnchor],
+        [self.webViewContainer.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor constant:2],
+        [self.webViewContainer.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
+        [self.webViewContainer.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
+        [toolbar.topAnchor constraintEqualToAnchor:self.webViewContainer.bottomAnchor],
         [toolbar.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [toolbar.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
         [toolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
         [toolbar.heightAnchor constraintEqualToConstant:48]
     ]];
     [self updateNavigationButtons];
+}
+
+
+- (WKWebView *)createWebView {
+    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+    WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+    webView.translatesAutoresizingMaskIntoConstraints = NO;
+    webView.navigationDelegate = self;
+    [webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionNew context:TWINEstimatedProgressContext];
+    return webView;
+}
+
+- (void)attachWebViewToContainer:(WKWebView *)webView {
+    [self.webViewContainer addSubview:webView];
+    [NSLayoutConstraint activateConstraints:@[
+        [webView.topAnchor constraintEqualToAnchor:self.webViewContainer.topAnchor],
+        [webView.leadingAnchor constraintEqualToAnchor:self.webViewContainer.leadingAnchor],
+        [webView.trailingAnchor constraintEqualToAnchor:self.webViewContainer.trailingAnchor],
+        [webView.bottomAnchor constraintEqualToAnchor:self.webViewContainer.bottomAnchor]
+    ]];
+}
+
+- (void)switchToTabAtIndex:(NSUInteger)index {
+    if (index >= self.webViews.count || index == self.activeTabIndex) return;
+    [self.webView removeFromSuperview];
+    self.activeTabIndex = index;
+    self.webView = self.webViews[index];
+    [self attachWebViewToContainer:self.webView];
+    self.addressField.text = self.webView.URL.absoluteString ?: @"";
+    self.progressView.progress = self.webView.estimatedProgress;
+    self.progressView.hidden = self.webView.estimatedProgress >= 1.0;
+    [self updateNavigationButtons];
+}
+
+- (void)openNewTab {
+    WKWebView *webView = [self createWebView];
+    [self.webViews addObject:webView];
+    [self switchToTabAtIndex:self.webViews.count - 1];
+    [self loadAddress:@"https://www.google.com"];
+}
+
+- (void)closeTabAtIndex:(NSUInteger)index {
+    if (index >= self.webViews.count) return;
+    if (self.webViews.count == 1) {
+        [self.webView loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@"https://www.google.com"]]];
+        return;
+    }
+    WKWebView *closing = self.webViews[index];
+    [closing stopLoading];
+    [closing removeFromSuperview];
+    [self removeProgressObserverFromWebView:closing];
+    [self.webViews removeObjectAtIndex:index];
+    if (index < self.activeTabIndex) {
+        self.activeTabIndex--;
+    } else if (index == self.activeTabIndex) {
+        self.activeTabIndex = NSUIntegerMax;
+        NSUInteger nextIndex = MIN(index, self.webViews.count - 1);
+        [self switchToTabAtIndex:nextIndex];
+    }
+    [self updateNavigationButtons];
+}
+
+- (void)showTabs {
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Tabs (%lu)", (unsigned long)self.webViews.count] message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    for (NSUInteger index = 0; index < self.webViews.count; index++) {
+        WKWebView *webView = self.webViews[index];
+        NSString *title = webView.title.length > 0 ? webView.title : (webView.URL.host ?: @"New Tab");
+        if (title.length > 38) title = [[title substringToIndex:35] stringByAppendingString:@"…"];
+        NSString *prefix = index == self.activeTabIndex ? @"✓ " : @"";
+        [sheet addAction:[UIAlertAction actionWithTitle:[prefix stringByAppendingString:title] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            [self switchToTabAtIndex:index];
+        }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"New Tab" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [self openNewTab];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Close Current Tab" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+        [self closeTabAtIndex:self.activeTabIndex];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+    if (popover) {
+        popover.sourceView = self.tabsButton;
+        popover.sourceRect = self.tabsButton.bounds;
+    }
+    [self presentViewController:sheet animated:YES completion:nil];
 }
 
 - (UIButton *)buttonWithTitle:(NSString *)title accessibilityLabel:(NSString *)accessibilityLabel action:(SEL)action {
@@ -220,10 +325,12 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.backButton.enabled = self.webView.canGoBack;
     self.forwardButton.enabled = self.webView.canGoForward;
     self.bookmarkButton.enabled = self.webView.URL != nil;
+    [self.tabsButton setTitle:[NSString stringWithFormat:@"%lu", (unsigned long)self.webViews.count] forState:UIControlStateNormal];
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey, id> *)change context:(void *)context {
-    if (context == TWINEstimatedProgressContext && object == self.webView && [keyPath isEqualToString:@"estimatedProgress"]) {
+    if (context == TWINEstimatedProgressContext && [object isKindOfClass:WKWebView.class] && [keyPath isEqualToString:@"estimatedProgress"]) {
+        if (object != self.webView) return;
         self.progressView.progress = self.webView.estimatedProgress;
         self.progressView.hidden = self.webView.estimatedProgress >= 1.0;
         return;
