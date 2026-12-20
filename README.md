@@ -126,6 +126,7 @@ A public GitHub repository is still publicly readable and can be downloaded. The
 - Safari handoff is offered only after confirmation for a direct, user-tapped GET link with a safe HTTP/HTTPS response URL. Form submissions and script-initiated responses do not qualify. The handoff is never offered during Private Browsing or for URLs containing known sign-in/session secrets. TWIN does not silently copy cookies or attempt an unsupported background download.
 
 ## Private Browsing
+- When the app resigns active during a private session, an opaque privacy screen covers the browser window to keep page content out of the app switcher snapshot. The cover is removed when TWIN becomes active again.
 - User-clicked `mailto:`, `tel:`, and `sms:` handoffs are blocked while a private session is active, preventing private-page context from being passed to another app.
 - Starting or ending Private Browsing requires confirmation because it recreates the active WebView and may discard unsaved form state.
 - The private session uses `WKWebsiteDataStore nonPersistentDataStore`; local browsing history is not written and bookmark creation is disabled. Ending the session releases the temporary WebView and opens the current page in the normal persistent WebKit store.
