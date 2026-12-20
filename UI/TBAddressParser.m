@@ -64,6 +64,47 @@
         ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]);
 }
 
+- (BOOL)isSafeToShareURL:(NSURL *)url {
+    if (![self isSupportedWebNavigationURL:url]) return NO;
+
+    NSURLComponents *components = [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
+    if (!components) return NO;
+
+    // Do not hand authentication or one-time values to the system share sheet.
+    static NSSet<NSString *> *sensitiveParameterNames;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        sensitiveParameterNames = [NSSet setWithArray:@[
+            @"access_token", @"refresh_token", @"id_token", @"token", @"auth",
+            @"authorization", @"code", @"state", @"session", @"sessionid",
+            @"password", @"passwd", @"secret", @"api_key", @"apikey",
+            @"signature", @"sig", @"ticket", @"jwt", @"sso"
+        ]];
+    });
+
+    for (NSURLQueryItem *item in components.queryItems) {
+        if ([sensitiveParameterNames containsObject:item.name.lowercaseString]) return NO;
+    }
+
+    NSString *fragmentQuery = components.percentEncodedFragment;
+    NSRange questionMark = [fragmentQuery rangeOfString:@"?" options:NSBackwardsSearch];
+    if (questionMark.location != NSNotFound) {
+        fragmentQuery = [fragmentQuery substringFromIndex:questionMark.location + 1];
+    }
+    if ([fragmentQuery hasPrefix:@"?"]) {
+        fragmentQuery = [fragmentQuery substringFromIndex:1];
+    }
+    if (fragmentQuery.length > 0) {
+        NSURLComponents *fragmentComponents = [NSURLComponents componentsWithString:
+            [@"https://fragment.invalid/?" stringByAppendingString:fragmentQuery]];
+        for (NSURLQueryItem *item in fragmentComponents.queryItems) {
+            if ([sensitiveParameterNames containsObject:item.name.lowercaseString]) return NO;
+        }
+    }
+
+    return YES;
+}
+
 - (NSURL *)searchURLForText:(NSString *)text searchEngine:(NSString *)searchEngine {
     BOOL useYandex = [searchEngine isEqualToString:@"Yandex"];
     NSURLComponents *components = [NSURLComponents componentsWithString:
