@@ -25,6 +25,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - The address/search field uses the iOS WebSearch keyboard and accessible labels; the loading control switches between Stop and Reload. The bottom navigation toolbar moves above a docked iOS keyboard with the system keyboard animation; floating keyboards do not move it.
 - A local bookmark menu can save, open, and remove up to 30 HTTP/HTTPS pages. Bookmark URLs containing credentials or non-web schemes are rejected; entries remain on the device in `NSUserDefaults`.
 - Browsing history records completed HTTP/HTTPS pages locally, keeps up to 100 unique URLs, and can be cleared separately without changing bookmarks, cookies, website storage, or Safari history. URLs containing common authentication or one-time secret query parameters are excluded from history.
+- Private Browsing uses a dedicated non-persistent `WKWebsiteDataStore`; pages visited in the session are not added to local history, new bookmarks are disabled, and ending the session recreates the single WebView with normal persistent storage, discarding the temporary website session.
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected. URLs containing embedded usernames or passwords are rejected so credentials are not placed in the address bar or navigation history.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`; colon-based operators such as `site:example.com` are preserved as search text.
 - Users can request a desktop-style or mobile-style site per exact hostname. The default keeps WKWebView's native iOS user agent; a desktop-style UA is only applied after the user explicitly enables it for that host. Preferences are local and capped at 100 hostnames. A separate per-host text-size option offers 85%, 100%, 115%, 130%, and 150%; it uses the standard WebKit text-size-adjust CSS property only after the user selects a non-default size.
@@ -59,6 +60,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Add address parsing and Foundation smoke tests.
 - [x] Add a local bookmark and history stores with URL validation, duplicate detection, and bounded storage.
 - [x] Add local browsing history with URL validation, a 100-entry limit, and separate clearing.
+- [x] Add a single-WebView Private Browsing mode backed by non-persistent WebKit storage, with no history recording and no new bookmark persistence.
 - [x] Add Python contract tests ensuring history is recorded only after successful navigation and cleared independently from website data and bookmarks.
 - [x] Add navigation contract tests for user-initiated external app handoffs, blocked custom schemes, and single-WebView handling of new-window requests.
 - [x] Expand opt-in, read-only WebKit diagnostics with guarded storage and WebGL checks plus modern API availability reporting.
@@ -117,3 +119,9 @@ A public GitHub repository is still publicly readable and can be downloaded. The
 ## Safe sharing
 - The browser validates share targets separately from ordinary navigation. HTTP/HTTPS URLs with known authentication, session, or one-time parameters in their query or fragment are not sent to the iOS share sheet. Ordinary page queries and fragments remain shareable.
 - Objective-C Foundation smoke tests cover OAuth query tokens, callback codes, fragment tokens, and normal shareable page URLs.
+
+
+## Private Browsing
+- Starting or ending Private Browsing requires confirmation because it recreates the active WebView and may discard unsaved form state.
+- The private session uses `WKWebsiteDataStore nonPersistentDataStore`; local browsing history is not written and bookmark creation is disabled. Ending the session releases the temporary WebView and opens the current page in the normal persistent WebKit store.
+- Website-data clearing targets the active WebView's data store, so the clear actions operate on the temporary store while Private Browsing is active instead of accidentally clearing the normal browser store.
