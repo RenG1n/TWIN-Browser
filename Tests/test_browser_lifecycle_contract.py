@@ -71,7 +71,7 @@ class BrowserLifecycleContractTests(unittest.TestCase):
 
     def test_manual_navigation_clears_pending_recovery(self):
         self.assertIn("self.pendingWebContentRecovery = NO;\n    self.recoveryAttemptedURL = nil;", CONTROLLER)
-        self.assertIn("self.pendingWebContentRecovery = NO;\n    [self.compatibilityManager prepareWebView", CONTROLLER)
+        self.assertIn("self.pendingWebContentRecovery = NO;\n    self.memoryWarningSinceLastNavigation = NO;\n    [self.compatibilityManager prepareWebView", CONTROLLER)
 
 
 if __name__ == "__main__":
