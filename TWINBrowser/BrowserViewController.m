@@ -241,6 +241,41 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [self updateNavigationButtons];
 }
 
+- (void)showMediaCompatibilityReport {
+    NSString *script = [BrowserMediaCompatibility capabilityReportScript];
+    [self.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (error || ![result isKindOfClass:NSString.class]) {
+                [self showNavigationError:@"This WebKit version could not report its media capabilities."];
+                return;
+            }
+
+            NSData *data = [(NSString *)result dataUsingEncoding:NSUTF8StringEncoding];
+            NSDictionary *report = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+            if (![report isKindOfClass:NSDictionary.class]) {
+                [self showNavigationError:@"The media capability report was invalid."];
+                return;
+            }
+
+            NSString *(^supportLabel)(id) = ^NSString *(id value) {
+                if (![value isKindOfClass:NSString.class] || [value length] == 0) return @"Not reported";
+                return value;
+            };
+            NSString *message = [NSString stringWithFormat:
+                @"Media Source Extensions: %@\nManaged Media Source: %@\nNative HLS: %@\nMP4: %@\nInline video: %@\n\niOS: %@",
+                [report[@"mediaSource"] boolValue] ? @"Available" : @"Unavailable",
+                [report[@"managedMediaSource"] boolValue] ? @"Available" : @"Unavailable",
+                supportLabel(report[@"nativeHLS"]),
+                supportLabel(report[@"mp4"]),
+                [report[@"playsInline"] boolValue] ? @"Supported" : @"Not reported",
+                UIDevice.currentDevice.systemVersion];
+            UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"WebKit Media Support" message:message preferredStyle:UIAlertControllerStyleAlert];
+            [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+            [self presentViewController:alert animated:YES completion:nil];
+        });
+    }];
+}
+
 - (void)showTabs {
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Tabs (%lu)", (unsigned long)self.webViews.count] message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     for (NSUInteger index = 0; index < self.webViews.count; index++) {
@@ -257,6 +292,9 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     }]];
     [sheet addAction:[UIAlertAction actionWithTitle:@"Close Current Tab" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
         [self closeTabAtIndex:self.activeTabIndex];
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Check Media Support" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [self showMediaCompatibilityReport];
     }]];
     [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     UIPopoverPresentationController *popover = sheet.popoverPresentationController;
