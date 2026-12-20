@@ -57,6 +57,9 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 - [ ] Open a test URL containing a dummy `access_token` or `code` query parameter; confirm sharing is blocked and no share sheet appears.
 - [ ] Open a test URL with a dummy `refresh_token` fragment parameter; confirm sharing is blocked.
 - [ ] Confirm ordinary non-sensitive query parameters and fragments remain shareable.
+- [ ] In normal mode, open a safe HTTPS page in Safari using the browser menu.
+- [ ] Confirm the Safari handoff action is hidden in Private Browsing.
+- [ ] Confirm URLs containing dummy authentication parameters are not offered to Safari.
 - [ ] Find a word near the top and bottom of a long page; confirm the next match scrolls into view.
 - [ ] Search for a missing word and confirm a clear no-match status.
 - [ ] Try a page without `window.find` and confirm the browser reports unsupported without changing page content.
