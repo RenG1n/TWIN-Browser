@@ -29,7 +29,7 @@ def main() -> None:
     except json.JSONDecodeError as error:
         fail(f"invalid JSON at line {error.lineno}, column {error.colno}: {error.msg}")
 
-    if not isinstance(payload, dict) or payload.get("schemaVersion") != 1:
+    if not isinstance(payload, dict) or type(payload.get("schemaVersion")) is not int or payload["schemaVersion"] != 1:
         fail("schemaVersion must be the integer 1")
 
     profiles = payload.get("profiles")
