@@ -3,6 +3,25 @@
 
 @interface BrowserLibraryStoreTests : XCTestCase
 @property (nonatomic, strong) NSUserDefaults *defaults;
+- (void)testHistoryIsCappedAtOneHundredEntries {
+    BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
+    for (NSUInteger index = 0; index < 125; index++) {
+        NSString *URL = [NSString stringWithFormat:@"https://example.com/page-%lu", (unsigned long)index];
+        [store recordVisitToURL:URL title:@"Page"];
+    }
+
+    NSArray *items = store.historyItems;
+    XCTAssertEqual(items.count, 100);
+    XCTAssertEqualObjects(items.firstObject[@"url"], @"https://example.com/page-124");
+    XCTAssertEqualObjects(items.lastObject[@"url"], @"https://example.com/page-25");
+}
+
+- (void)testBlankBookmarkTitleFallsBackToURL {
+    BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
+    XCTAssertTrue([store addBookmarkURL:@"https://example.com" title:@"   "]);
+    XCTAssertEqualObjects(store.bookmarkItems.firstObject[@"title"], @"https://example.com");
+}
+
 @end
 
 @implementation BrowserLibraryStoreTests
