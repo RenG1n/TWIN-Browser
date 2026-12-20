@@ -53,6 +53,9 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 
 ## D. Page tools
 
+- [ ] Copy an ordinary HTTPS page address from the browser menu; confirm the exact URL is copied.
+- [ ] Confirm Copy page address is hidden in Private Browsing and cannot be invoked to copy a private URL.
+- [ ] Open a URL containing a dummy authentication/session parameter; confirm copying is unavailable or blocked and no sensitive value reaches the clipboard.
 - [ ] Share an ordinary HTTPS page through the native iOS share sheet and confirm the title and URL are correct.
 - [ ] Open a test URL containing a dummy `access_token` or `code` query parameter; confirm sharing is blocked and no share sheet appears.
 - [ ] Open a test URL with a dummy `refresh_token` fragment parameter; confirm sharing is blocked.
