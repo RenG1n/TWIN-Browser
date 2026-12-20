@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -16,5 +16,14 @@ jobs:
         run: xcodegen generate
       - name: Build for simulator
         run: xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Select an available iPhone simulator
+        id: simulator
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; data=json.load(sys.stdin); devices=[device for group in data.get("devices", {}).values() for device in group if device.get("isAvailable") and "iPhone" in device.get("name", "")]; print(devices[0]["udid"] if devices else "")')"
+          if [ -z "$DEVICE_ID" ]; then
+            echo "No available iPhone simulator was found."
+            exit 1
+          fi
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
       - name: Run unit tests
-        run: xcodebuild test -project TWINBrowser.xcodeproj -scheme TWINBrowser -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild test -project TWINBrowser.xcodeproj -scheme TWINBrowser -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" CODE_SIGNING_ALLOWED=NO
