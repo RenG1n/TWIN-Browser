@@ -409,10 +409,14 @@ int main(void) {
               @"single-page app URL routes are added to tab history");
         Check([spaStore replaceCurrentNavigationURL:[NSURL URLWithString:@"https://spa.example/watch/second"]],
               @"replaceState updates the current URL-history entry");
-        NSString *spaHistory = [spaStore allTabs].firstObject[@"history"];
-        NSLog(@"[TWIN SPA TEST] history after replaceState: %@", spaHistory);
-        Check([spaHistory containsString:@"/watch/second"] &&
-              ![spaHistory containsString:@"/watch/first"],
+        NSString *spaHistoryJSON = [spaStore allTabs].firstObject[@"history"];
+        NSData *spaHistoryData = [spaHistoryJSON dataUsingEncoding:NSUTF8StringEncoding];
+        NSArray *spaHistory = spaHistoryData
+            ? [NSJSONSerialization JSONObjectWithData:spaHistoryData options:0 error:nil]
+            : nil;
+        Check([spaHistory isKindOfClass:[NSArray class]] &&
+              [spaHistory containsObject:@"https://spa.example/watch/second"] &&
+              ![spaHistory containsObject:@"https://spa.example/watch/first"],
               @"replaced SPA route is saved without retaining the superseded URL");
         Check([[spaStore goBackURL].absoluteString isEqualToString:@"https://spa.example/feed"] &&
               [spaStore moveHistoryIndexToURL:[NSURL URLWithString:@"https://spa.example/home"]] &&
