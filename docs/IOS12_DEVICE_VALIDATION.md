@@ -128,6 +128,8 @@ The current tab implementation intentionally keeps only one live WKWebView. Swit
 ## G. Diagnostics
 
 - [ ] Open a fully loaded page and request the ⓘ report.
+- [ ] Review the video/streaming section: HLS MIME variants, MP4 H.264 baseline/high, AAC, WebM VP8/VP9, MSE codecs, inline playback, WebRTC, and PiP.
+- [ ] Compare the capability declarations with actual playback of known-good HLS and MP4 test streams; do not mark a codec as working based on `canPlayType` or `MediaSource.isTypeSupported` alone.
 - [ ] Confirm the report names the current host and site profile.
 - [ ] Copy the report and confirm it contains no full URL, page text, cookies, or credentials.
 - [ ] Navigate to another page while diagnostics are running; confirm stale results are not shown for the new page.
