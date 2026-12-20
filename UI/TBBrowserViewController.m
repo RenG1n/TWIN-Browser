@@ -17,6 +17,9 @@
 @property (nonatomic, strong) TBAddressParser *addressParser;
 @property (nonatomic, assign) BOOL observingProgress;
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
+@property (nonatomic, strong) UIButton *diagnosticsButton;
+@property (nonatomic, copy) NSDictionary *latestCapabilityReport;
+@property (nonatomic, strong) NSURL *latestDiagnosticsURL;
 @end
 
 @implementation TBBrowserViewController
@@ -91,8 +94,12 @@
     self.backButton = [self toolbarButton:@"‹" action:@selector(backTapped)];
     self.forwardButton = [self toolbarButton:@"›" action:@selector(forwardTapped)];
     self.reloadButton = [self toolbarButton:@"↻" action:@selector(reloadTapped)];
+    self.diagnosticsButton = [self toolbarButton:@"ⓘ" action:@selector(showDiagnosticsTapped)];
+    self.diagnosticsButton.accessibilityLabel = @"Page compatibility report";
+    self.diagnosticsButton.accessibilityHint = @"Shows local WebKit capabilities for the current page.";
     [toolbar addSubview:self.backButton];
     [toolbar addSubview:self.forwardButton];
+    [toolbar addSubview:self.diagnosticsButton];
     [toolbar addSubview:self.reloadButton];
 
     self.statusLabel = [[UILabel alloc] init];
@@ -127,8 +134,10 @@
         [toolbar.heightAnchor constraintEqualToConstant:48],
         [self.backButton.leadingAnchor constraintEqualToAnchor:toolbar.leadingAnchor constant:20],
         [self.backButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
-        [self.forwardButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor],
+        [self.forwardButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:-45],
         [self.forwardButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
+        [self.diagnosticsButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:45],
+        [self.diagnosticsButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
         [self.reloadButton.trailingAnchor constraintEqualToAnchor:toolbar.trailingAnchor constant:-20],
         [self.reloadButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
         [self.statusLabel.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12],
@@ -250,6 +259,8 @@
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+    self.latestCapabilityReport = nil;
+    self.latestDiagnosticsURL = nil;
     BOOL isRecoveryReload = self.recoveryAttemptedURL && [self.recoveryAttemptedURL isEqual:webView.URL];
     self.statusLabel.text = isRecoveryReload ? @"Recovering page…" : @"Loading…";
     self.statusLabel.accessibilityHint = nil;
@@ -271,8 +282,12 @@
 
     __weak typeof(self) weakSelf = self;
     NSURL *diagnosedURL = webView.URL;
+    self.latestCapabilityReport = nil;
+    self.latestDiagnosticsURL = diagnosedURL;
     [self.compatibilityManager diagnoseWebView:webView completion:^(NSDictionary *capabilities) {
         if (!capabilities || !weakSelf || ![weakSelf.webView.URL isEqual:diagnosedURL]) return;
+        weakSelf.latestCapabilityReport = capabilities;
+        weakSelf.latestDiagnosticsURL = diagnosedURL;
         NSString *hls = [capabilities[@"hls"] isKindOfClass:[NSString class]] ? capabilities[@"hls"] : @"no";
         NSString *hint = [NSString stringWithFormat:@"Local WebKit report: MediaSource %@, HLS %@, WebAssembly %@, ResizeObserver %@.",
                           [capabilities[@"mediaSource"] boolValue] ? @"available" : @"unavailable",
@@ -281,6 +296,55 @@
                           [capabilities[@"resizeObserver"] boolValue] ? @"available" : @"unavailable"];
         weakSelf.statusLabel.accessibilityHint = hint;
     }];
+}
+
+- (NSString *)diagnosticTextForReport:(NSDictionary *)report key:(NSString *)key {
+    id value = report[key];
+    if ([value isKindOfClass:[NSNumber class]]) return [value boolValue] ? @"Available" : @"Unavailable";
+    if ([value isKindOfClass:[NSString class]] && [(NSString *)value length] > 0) return value;
+    return @"Not reported";
+}
+
+- (void)showDiagnosticsTapped {
+    NSURL *pageURL = self.webView.URL;
+    TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:pageURL];
+    BOOL reportMatchesPage = pageURL && self.latestDiagnosticsURL && [pageURL isEqual:self.latestDiagnosticsURL] && self.latestCapabilityReport;
+
+    NSMutableString *message = [NSMutableString stringWithFormat:
+        @"Site: %@\\nProfile: %@ (%@)\\niOS: %@\\nEngine: WKWebView / system WebKit",
+        profile.siteName, profile.strategy, profile.profileVersion, [UIDevice currentDevice].systemVersion];
+    if (pageURL.host.length) [message appendFormat:@"\\nHost: %@", pageURL.host];
+
+    if (!reportMatchesPage) {
+        [message appendString:@"\\n\\nCapability report is not ready. Wait for the page to finish loading, then open this panel again."];
+    } else {
+        NSDictionary *report = self.latestCapabilityReport;
+        [message appendFormat:
+            @"\\n\\nJavaScript / APIs\\nFetch: %@\\nPromise: %@\\nURLSearchParams: %@\\nWebAssembly: %@\\nIntersectionObserver: %@\\nResizeObserver: %@\\nService Worker: %@\\nIndexedDB: %@\\n\\nMedia\\nMedia Source Extensions: %@\\nMSE H.264: %@\\nHLS declaration: %@\\nMP4 declaration: %@",
+            [self diagnosticTextForReport:report key:@"fetch"],
+            [self diagnosticTextForReport:report key:@"promise"],
+            [self diagnosticTextForReport:report key:@"urlSearchParams"],
+            [self diagnosticTextForReport:report key:@"webAssembly"],
+            [self diagnosticTextForReport:report key:@"intersectionObserver"],
+            [self diagnosticTextForReport:report key:@"resizeObserver"],
+            [self diagnosticTextForReport:report key:@"serviceWorker"],
+            [self diagnosticTextForReport:report key:@"indexedDB"],
+            [self diagnosticTextForReport:report key:@"mediaSource"],
+            [self diagnosticTextForReport:report key:@"mseH264"],
+            [self diagnosticTextForReport:report key:@"hls"],
+            [self diagnosticTextForReport:report key:@"mp4"]];
+    }
+
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Page compatibility" message:message preferredStyle:UIAlertControllerStyleAlert];
+    if (reportMatchesPage) {
+        __weak typeof(self) weakSelf = self;
+        [alert addAction:[UIAlertAction actionWithTitle:@"Copy report" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            UIPasteboard.generalPasteboard.string = message;
+            weakSelf.statusLabel.text = @"Compatibility report copied.";
+        }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:@"Done" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
