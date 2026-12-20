@@ -6,7 +6,7 @@ A lightweight, compatibility-aware browser for **iPhone 6 / iOS 12.5.8**.
 
 **Early development — not ready for installation or release.** The first Objective-C/UIKit and WKWebView scaffold is under review in [Pull Request #1](https://github.com/RenG1n/TWIN-Browser/pull/1).
 
-No IPA will be published in GitHub Releases until the project meets its agreed quality and device-testing criteria. CI validates configuration, runs address parser smoke tests, compiles the app, and verifies the app bundle; it does not package or publish IPA artifacts.
+No IPA will be published in GitHub Releases until the project meets its agreed quality and device-testing criteria. CI validates configuration, runs address parser and bookmark-store smoke tests, compiles the app, and verifies the app bundle; it does not package or publish IPA artifacts.
 
 ## Product direction
 
@@ -14,7 +14,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Minimum deployment target: iOS 12.0; ARM64.
 - WKWebView as the default local browsing engine.
 - Minimal, Safari-like interface designed for older devices.
-- Google and Yandex search, URL detection, navigation controls, and loading state.
+- Google and Yandex search, URL detection, navigation controls, loading state, and locally stored bookmarks.
 - A compatibility layer based on explicit site profiles, conservative adaptations, and diagnostics.
 - Remote Chromium is a future automatic fallback only when local compatibility checks show a site cannot work. It is not the default engine.
 - Remote sessions must be isolated and must not receive passwords, cookies, or other credentials without clear, informed user consent.
@@ -23,6 +23,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 
 - A dedicated address parser distinguishes HTTP/HTTPS addresses from search text, supports host/port input, and rejects non-web URI schemes.
 - The address/search field uses the iOS WebSearch keyboard and accessible labels; the loading control switches between Stop and Reload.
+- A local bookmark menu can save, open, and remove up to 30 HTTP/HTTPS pages. Bookmark URLs containing credentials or non-web schemes are rejected; entries remain on the device in `NSUserDefaults`.
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected. URLs containing embedded usernames or passwords are rejected so credentials are not placed in the address bar or navigation history.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`; colon-based operators such as `site:example.com` are preserved as search text.
 - Versioned site metadata is loaded once from `Compatibility/SiteProfiles.json` and cached for subsequent navigations.
@@ -50,6 +51,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Obtain a clean CI build.
 - [x] Add versioned site profile loading and JSON validation.
 - [x] Add address parsing and Foundation smoke tests.
+- [x] Add a local bookmark store with URL validation, duplicate detection, and bounded storage.
 - [ ] Review lifecycle, layout, and memory behavior.
 
 ### Beta 0.1 goals
@@ -72,7 +74,7 @@ TWIN-Browser cannot upgrade Apple's system WebKit or guarantee that every modern
 
 ## Build and testing
 
-The project uses Xcode and GitHub Actions. CI validates JSON profiles, executes Foundation-based tests for the actual Objective-C address parser, builds the iOS app for a generic iOS device without code signing, and checks that the profile JSON is bundled. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
+The project uses Xcode and GitHub Actions. CI validates JSON profiles, executes Foundation-based tests for the Objective-C address parser, site detector, and local bookmark store, runs Python contract checks, builds the iOS app for a generic iOS device without code signing, and checks that the profile JSON is bundled. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
 
 Manual device checks should cover:
 - `example.com` and `https://example.com` open as addresses.

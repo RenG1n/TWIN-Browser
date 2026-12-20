@@ -11,6 +11,7 @@ xcrun --sdk macosx clang \
   -I Compatibility \
   -framework Foundation \
   UI/TBAddressParser.m \
+  UI/TBBookmarkStore.m \
   Compatibility/TBSiteDetector.m \
   Tests/TBAddressParserSmokeTests.m \
   -o build/tests/TBAddressParserSmokeTests

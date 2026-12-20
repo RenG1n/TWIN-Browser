@@ -1,6 +1,7 @@
 #import "TBBrowserViewController.h"
 #import "TBCompatibilityManager.h"
 #import "TBAddressParser.h"
+#import "TBBookmarkStore.h"
 
 @interface TBBrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
@@ -15,6 +16,7 @@
 @property (nonatomic, copy) NSString *searchEngine;
 @property (nonatomic, strong) TBCompatibilityManager *compatibilityManager;
 @property (nonatomic, strong) TBAddressParser *addressParser;
+@property (nonatomic, strong) TBBookmarkStore *bookmarkStore;
 @property (nonatomic, assign) BOOL observingProgress;
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
@@ -34,6 +36,7 @@
     self.searchEngine = ([savedEngine isEqualToString:@"Yandex"] || [savedEngine isEqualToString:@"Google"]) ? savedEngine : @"Google";
     self.compatibilityManager = [[TBCompatibilityManager alloc] init];
     self.addressParser = [[TBAddressParser alloc] init];
+    self.bookmarkStore = [[TBBookmarkStore alloc] init];
     self.applicationInBackground = UIApplication.sharedApplication.applicationState == UIApplicationStateBackground;
     NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
     [notificationCenter addObserver:self selector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
@@ -106,8 +109,8 @@
     self.diagnosticsButton.accessibilityLabel = @"Page compatibility report";
     self.diagnosticsButton.accessibilityHint = @"Shows local WebKit capabilities for the current page.";
     self.privacyButton = [self toolbarButton:@"⋯" action:@selector(showPrivacyOptionsTapped)];
-    self.privacyButton.accessibilityLabel = @"Privacy and website data";
-    self.privacyButton.accessibilityHint = @"Opens options for clearing website data.";
+    self.privacyButton.accessibilityLabel = @"Browser menu";
+    self.privacyButton.accessibilityHint = @"Opens bookmarks and privacy options.";
     [toolbar addSubview:self.backButton];
     [toolbar addSubview:self.forwardButton];
     [toolbar addSubview:self.privacyButton];
@@ -335,15 +338,107 @@
 }
 
 - (void)showPrivacyOptionsTapped {
-    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Privacy and website data"
-                                                                  message:@"Manage data stored by websites in TWIN Browser."
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Browser menu"
+                                                                  message:@"Bookmarks and privacy"
                                                            preferredStyle:UIAlertControllerStyleActionSheet];
     __weak typeof(self) weakSelf = self;
+    [menu addAction:[UIAlertAction actionWithTitle:@"Bookmark this page"
+                                             style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *action) {
+        [weakSelf bookmarkCurrentPage];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Show bookmarks"
+                                             style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *action) {
+        [weakSelf showBookmarksTapped];
+    }]];
     [menu addAction:[UIAlertAction actionWithTitle:@"Clear website data…"
                                              style:UIAlertActionStyleDestructive
                                            handler:^(UIAlertAction *action) {
         [weakSelf confirmClearWebsiteDataTapped];
     }]];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (menu.popoverPresentationController) {
+        menu.popoverPresentationController.sourceView = self.privacyButton;
+        menu.popoverPresentationController.sourceRect = self.privacyButton.bounds;
+    }
+    [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)bookmarkCurrentPage {
+    NSURL *url = self.webView.URL;
+    if (![self.addressParser isSupportedWebNavigationURL:url]) {
+        self.statusLabel.text = @"Open a website before bookmarking.";
+        self.statusLabel.accessibilityHint = @"Only HTTP and HTTPS pages can be saved.";
+        return;
+    }
+
+    NSString *title = self.webView.title.length ? self.webView.title : url.host;
+    if ([self.bookmarkStore addBookmarkWithTitle:title URL:url]) {
+        self.statusLabel.text = @"Bookmark saved.";
+        self.statusLabel.accessibilityHint = [NSString stringWithFormat:@"Saved %@ to bookmarks.", title];
+    } else {
+        self.statusLabel.text = @"Bookmark not added.";
+        self.statusLabel.accessibilityHint = @"This page may already be bookmarked, or the 30-bookmark limit was reached.";
+    }
+}
+
+- (void)showBookmarksTapped {
+    NSArray<NSDictionary<NSString *, NSString *> *> *bookmarks = [self.bookmarkStore allBookmarks];
+    if (bookmarks.count == 0) {
+        UIAlertController *empty = [UIAlertController alertControllerWithTitle:@"Bookmarks"
+                                                                         message:@"No bookmarks yet. Open a page and choose “Bookmark this page” from the browser menu."
+                                                                  preferredStyle:UIAlertControllerStyleAlert];
+        [empty addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:empty animated:YES completion:nil];
+        return;
+    }
+
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Bookmarks"
+                                                                  message:@"Choose a page to open."
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    [bookmarks enumerateObjectsUsingBlock:^(NSDictionary<NSString *,NSString *> *bookmark, NSUInteger index, BOOL *stop) {
+        NSString *title = bookmark[@"title"] ?: bookmark[@"url"];
+        NSString *url = bookmark[@"url"];
+        [menu addAction:[UIAlertAction actionWithTitle:title
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf loadAddressOrSearch:url];
+        }]];
+    }];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Remove a bookmark…"
+                                             style:UIAlertActionStyleDestructive
+                                           handler:^(UIAlertAction *action) {
+        [weakSelf showRemoveBookmarkMenuTapped];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (menu.popoverPresentationController) {
+        menu.popoverPresentationController.sourceView = self.privacyButton;
+        menu.popoverPresentationController.sourceRect = self.privacyButton.bounds;
+    }
+    [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)showRemoveBookmarkMenuTapped {
+    NSArray<NSDictionary<NSString *, NSString *> *> *bookmarks = [self.bookmarkStore allBookmarks];
+    if (bookmarks.count == 0) return;
+
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Remove bookmark"
+                                                                  message:@"Select the saved page to remove."
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    [bookmarks enumerateObjectsUsingBlock:^(NSDictionary<NSString *,NSString *> *bookmark, NSUInteger index, BOOL *stop) {
+        NSString *title = bookmark[@"title"] ?: bookmark[@"url"];
+        [menu addAction:[UIAlertAction actionWithTitle:title
+                                                 style:UIAlertActionStyleDestructive
+                                               handler:^(UIAlertAction *action) {
+            if ([weakSelf.bookmarkStore removeBookmarkAtIndex:index]) {
+                weakSelf.statusLabel.text = @"Bookmark removed.";
+                weakSelf.statusLabel.accessibilityHint = [NSString stringWithFormat:@"%@ was removed from bookmarks.", title];
+            }
+        }]];
+    }];
     [menu addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     if (menu.popoverPresentationController) {
         menu.popoverPresentationController.sourceView = self.privacyButton;

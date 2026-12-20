@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #import "TBAddressParser.h"
 #import "TBSiteDetector.h"
+#import "TBBookmarkStore.h"
 
 static void Check(BOOL condition, NSString *name) {
     if (!condition) {
@@ -136,7 +137,40 @@ int main(void) {
         Check([detector siteKindForURL:[NSURL URLWithString:@"https://notgoogle.com"]] == TBSiteKindUnknown,
               @"unrelated lookalike domain is not misclassified");
 
-        NSLog(@"All address parser and site detector smoke tests passed.");
+
+        NSString *suiteName = [NSString stringWithFormat:@"TWINBrowserBookmarkTests.%@", [NSUUID UUID].UUIDString];
+        NSUserDefaults *bookmarkDefaults = [[NSUserDefaults alloc] initWithSuiteName:suiteName];
+        TBBookmarkStore *bookmarkStore = [[TBBookmarkStore alloc] initWithUserDefaults:bookmarkDefaults];
+        NSURL *firstBookmarkURL = [NSURL URLWithString:@"https://example.com/first"];
+        NSURL *secondBookmarkURL = [NSURL URLWithString:@"https://example.org/second"];
+        Check([bookmarkStore addBookmarkWithTitle:@"  Example home  " URL:firstBookmarkURL],
+              @"valid HTTP/HTTPS bookmark is saved");
+        Check(![bookmarkStore addBookmarkWithTitle:@"Duplicate" URL:firstBookmarkURL],
+              @"duplicate bookmark URL is rejected");
+        Check([bookmarkStore allBookmarks].count == 1 &&
+              [bookmarkStore allBookmarks].firstObject[@"title"] &&
+              [[bookmarkStore allBookmarks].firstObject[@"title"] isEqualToString:@"Example home"],
+              @"bookmark title is trimmed and persisted");
+        Check(![bookmarkStore addBookmarkWithTitle:@"Unsafe" URL:[NSURL URLWithString:@"javascript:alert(1)"]] &&
+              ![bookmarkStore addBookmarkWithTitle:@"Credential URL" URL:[NSURL URLWithString:@"https://user:pass@example.com"]],
+              @"unsafe schemes and credential-bearing bookmark URLs are rejected");
+        Check([bookmarkStore addBookmarkWithTitle:@"" URL:secondBookmarkURL] &&
+              [[bookmarkStore allBookmarks].firstObject[@"title"] isEqualToString:@"example.org"],
+              @"empty bookmark title falls back to the host");
+        Check(![bookmarkStore removeBookmarkAtIndex:99] && [bookmarkStore removeBookmarkAtIndex:0] &&
+              [bookmarkStore allBookmarks].count == 1,
+              @"bookmark removal validates the index and updates storage");
+        for (NSUInteger index = 0; index < 29; index++) {
+            NSURL *limitedURL = [NSURL URLWithString:[NSString stringWithFormat:@"https://bookmark-%lu.example", (unsigned long)index]];
+            Check([bookmarkStore addBookmarkWithTitle:@"Bookmark" URL:limitedURL],
+                  [NSString stringWithFormat:@"bookmark count accepts item %lu", (unsigned long)index + 2]);
+        }
+        Check([bookmarkStore allBookmarks].count == 30 &&
+              ![bookmarkStore addBookmarkWithTitle:@"Too many" URL:[NSURL URLWithString:@"https://extra.example"]],
+              @"bookmark storage enforces its 30-item limit");
+        [bookmarkDefaults removePersistentDomainForName:suiteName];
+
+        NSLog(@"All address parser, site detector, and bookmark store smoke tests passed.");
     }
     return 0;
 }
