@@ -20,3 +20,24 @@ targets:
         PRODUCT_NAME: TWINBrowser
         IPHONEOS_DEPLOYMENT_TARGET: "12.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+  TWINBrowserTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - TWINBrowserTests
+    dependencies:
+      - target: TWINBrowser
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ren.g1n.twinbrowser.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  TWINBrowser:
+    build:
+      targets:
+        TWINBrowser: all
+        TWINBrowserTests: [test]
+    test:
+      config: Debug
+      targets:
+        - TWINBrowserTests
