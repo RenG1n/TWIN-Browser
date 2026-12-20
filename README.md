@@ -21,8 +21,12 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Single-window UIKit application entry point.
 - WKWebView-based browsing with multiple in-memory tabs.
 - Address entry with URL detection and six selectable search engines.
-- A home control embedded in the address bar.
-- Back, forward, reload, loading progress, and basic navigation error alerts.
+- A home control embedded in the address bar; the selected search engine supplies the home page.
+- Back, forward, reload/stop, loading progress, and basic navigation error alerts.
+- Mobile content mode on iOS 13+, plus a conservative viewport fallback when a page omits one.
+- Inline video playback configuration, Picture in Picture, and AirPlay support through WebKit.
+- Links opened with `target="_blank"` create browser tabs; telephone, SMS, FaceTime, and email links are handed to iOS.
+- On iOS 12, YouTube URLs are routed to `m.youtube.com` as a legacy-WebKit compatibility path.
 - Multiple in-memory tabs with tab switching, creation, and closing.
 - Persistent local bookmarks and a 100-entry browsing history.
 - History clearing and URL credential stripping before entries are saved.
@@ -35,15 +39,15 @@ The first usable release is intentionally focused. The priority is a reliable, c
 
 1. Make YouTube usable on iPhone: responsive layout, video playback, player controls, and fullscreen behavior.
 2. Make Twitch usable on iPhone: responsive layout, live-stream playback, player controls, and fullscreen behavior.
-3. Finish the selectable search-engine experience and URL/search handling.
-4. Keep the essential controls obvious: home, address/search, back, forward, reload, tabs, bookmarks, and history.
-5. Test the layout and navigation on iOS 12 and current iOS versions, including an iPhone 6 where possible.
+3. Verify the selectable search engines, home-page selection, and URL/search handling.
+4. Keep the essential controls obvious: home, address/search, back, forward, reload/stop, tabs, bookmarks, and history.
+5. Test YouTube and Twitch playback, fullscreen, and navigation on iOS 12 and current iOS versions, including an iPhone 6 where possible.
 
 Session restoration, downloads, privacy mode, and other secondary features are deferred until these MVP priorities are verified.
 
 ## Compatibility work
 
-YouTube and Twitch are served by Apple's WKWebView and system WebKit. TWIN can tune its interface and site-specific behavior, but it cannot replace the WebKit engine or add codecs/browser APIs missing from an older iOS version. A successful simulator build alone does not prove streaming works; real-device playback tests are required.
+YouTube and Twitch are served by Apple's WKWebView and system WebKit. TWIN can tune its interface and site-specific behavior, but it cannot replace the WebKit engine or add codecs/browser APIs missing from an older iOS version. A successful simulator build alone does not prove streaming works; real-device playback tests are required. Twitch officially supports the latest Safari browser, so legacy iOS/WebKit support is an explicit test risk, not a guarantee.
 
 ## Build
 
