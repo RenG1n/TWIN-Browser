@@ -80,11 +80,15 @@
 }
 
 - (BrowserViewController *)newLaidOutBrowserController {
+    return [self newLaidOutBrowserControllerWithSize:CGSizeMake(390, 844)];
+}
+
+- (BrowserViewController *)newLaidOutBrowserControllerWithSize:(CGSize)size {
     BrowserViewController *controller = [[TWINBrowserViewControllerSmokeTestController alloc] init];
     [controller loadViewIfNeeded];
 
     // Layout guide sizes are only final once the controller is attached to a window.
-    self.testWindow = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 390, 844)];
+    self.testWindow = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, size.width, size.height)];
     self.testWindow.rootViewController = controller;
     controller.view.frame = self.testWindow.bounds;
     [self.testWindow addSubview:controller.view];
@@ -228,6 +232,24 @@
     XCTAssertEqual(backgroundTab.reloadCount, 1u,
                    @"A deferred page must reload when the user returns to its tab.");
     XCTAssertEqual([[controller valueForKey:@"activeTabIndex"] unsignedIntegerValue], 1u);
+}
+
+- (void)testToolbarFitsTheCompactIPhone6PortraitViewport {
+    BrowserViewController *controller = [self newLaidOutBrowserControllerWithSize:CGSizeMake(375, 667)];
+    UIStackView *toolbar = (UIStackView *)[self viewOfClass:UIStackView.class inView:controller.view];
+
+    XCTAssertNotNil(toolbar);
+    XCTAssertEqual(toolbar.arrangedSubviews.count, 8);
+
+    for (UIView *control in toolbar.arrangedSubviews) {
+        CGRect frameInController = [toolbar convertRect:control.frame toView:controller.view];
+        XCTAssertGreaterThanOrEqual(CGRectGetWidth(control.bounds), 36.0);
+        XCTAssertGreaterThanOrEqual(CGRectGetHeight(control.bounds), 40.0);
+        XCTAssertGreaterThanOrEqual(CGRectGetMinX(frameInController), -0.5);
+        XCTAssertLessThanOrEqual(CGRectGetMaxX(frameInController), CGRectGetWidth(controller.view.bounds) + 0.5);
+        XCTAssertTrue(CGRectIntersectsRect(frameInController, controller.view.bounds),
+                      @"Every toolbar control must remain visible on a compact iPhone 6 screen.");
+    }
 }
 
 - (void)testTabLifecycleKeepsActiveIndexValidAndEnforcesEightTabLimit {
