@@ -110,6 +110,34 @@ class BrowserTabsContractTests(unittest.TestCase):
         self.assertIn('localeWithLocaleIdentifier:@"en_US_POSIX"', TAB_STORE)
         self.assertIn('[[NSNumber numberWithDouble:boundedOffset] stringValue]', TAB_STORE)
 
+    def test_per_tab_back_forward_history_is_bounded_and_persisted(self):
+        self.assertIn("TBBrowserMaximumHistoryEntries = 50", TAB_STORE)
+        self.assertIn("- (BOOL)recordNavigationURL:(NSURL *)url", TAB_STORE)
+        self.assertIn("- (nullable NSURL *)goBackURL", TAB_STORE)
+        self.assertIn("- (nullable NSURL *)goForwardURL", TAB_STORE)
+        self.assertIn("[self.activeTabStore recordNavigationURL:webView.URL]", CONTROLLER)
+        self.assertIn("[self.activeTabStore goBackURL]", CONTROLLER)
+        self.assertIn("[self.activeTabStore goForwardURL]", CONTROLLER)
+
+    def test_navigation_buttons_follow_the_active_tab_history_not_the_discarded_webview(self):
+        method = CONTROLLER.split("- (void)updateNavigationButtons {", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("[self.activeTabStore canGoBack]", method)
+        self.assertIn("[self.activeTabStore canGoForward]", method)
+        self.assertNotIn("self.webView.canGoBack", method)
+        self.assertNotIn("self.webView.canGoForward", method)
+
+    def test_interrupted_back_or_forward_navigation_rolls_back_the_history_index(self):
+        helper = CONTROLLER.split("- (void)rollbackPendingTabHistoryTraversal {", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn('isEqualToString:@"back"', helper)
+        self.assertIn('[self.activeTabStore goForwardURL]', helper)
+        self.assertIn('isEqualToString:@"forward"', helper)
+        self.assertIn('[self.activeTabStore goBackURL]', helper)
+        self.assertIn("[self rollbackPendingTabHistoryTraversal]", CONTROLLER)
+
 
 if __name__ == "__main__":
     unittest.main()
