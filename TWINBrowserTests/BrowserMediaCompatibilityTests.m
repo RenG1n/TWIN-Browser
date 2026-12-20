@@ -1,0 +1,53 @@
+#import <XCTest/XCTest.h>
+#import <WebKit/WebKit.h>
+#import "../TWINBrowser/BrowserMediaCompatibility.h"
+
+@interface BrowserMediaCompatibilityTests : XCTestCase <WKNavigationDelegate>
+@property (nonatomic, strong) WKWebView *webView;
+@property (nonatomic, strong) XCTestExpectation *navigationExpectation;
+@end
+
+@implementation BrowserMediaCompatibilityTests
+
+- (void)testInlinePlaybackAttributesAreAppliedToExistingAndDynamicVideos {
+    self.navigationExpectation = [self expectationWithDescription:@"HTML page finishes loading"];
+    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+    WKUserScript *script = [[WKUserScript alloc] initWithSource:[BrowserMediaCompatibility inlinePlaybackUserScript]
+                                                  injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+                                               forMainFrameOnly:NO];
+    [configuration.userContentController addUserScript:script];
+
+    self.webView = [[WKWebView alloc] initWithFrame:CGRectMake(0, 0, 320, 480) configuration:configuration];
+    self.webView.navigationDelegate = self;
+    [self.webView loadHTMLString:@"<!doctype html><html><body><video id='initial'></video></body></html>" baseURL:nil];
+
+    [self waitForExpectationsWithTimeout:10.0 handler:nil];
+}
+
+- (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    NSString *initialCheck = @"(function(){var v=document.getElementById('initial');return !!v&&v.hasAttribute('playsinline')&&v.hasAttribute('webkit-playsinline')&&v.playsInline===true;})()";
+    [webView evaluateJavaScript:initialCheck completionHandler:^(id initialResult, NSError *initialError) {
+        XCTAssertNil(initialError);
+        XCTAssertEqualObjects(initialResult, @YES);
+
+        NSString *insertVideo = @"var v=document.createElement('video');v.id='dynamic';document.body.appendChild(v);'inserted';";
+        [webView evaluateJavaScript:insertVideo completionHandler:^(id insertResult, NSError *insertError) {
+            XCTAssertNil(insertError);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                NSString *dynamicCheck = @"(function(){var v=document.getElementById('dynamic');return !!v&&v.hasAttribute('playsinline')&&v.hasAttribute('webkit-playsinline')&&v.playsInline===true;})()";
+                [webView evaluateJavaScript:dynamicCheck completionHandler:^(id dynamicResult, NSError *dynamicError) {
+                    XCTAssertNil(dynamicError);
+                    XCTAssertEqualObjects(dynamicResult, @YES);
+                    [self.navigationExpectation fulfill];
+                }];
+            });
+        }];
+    }];
+}
+
+- (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    XCTFail(@"The local video compatibility test page failed to load: %@", error);
+    [self.navigationExpectation fulfill];
+}
+
+@end
