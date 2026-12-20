@@ -410,6 +410,7 @@ int main(void) {
         Check([spaStore replaceCurrentNavigationURL:[NSURL URLWithString:@"https://spa.example/watch/second"]],
               @"replaceState updates the current URL-history entry");
         NSString *spaHistory = [spaStore allTabs].firstObject[@"history"];
+        NSLog(@"[TWIN SPA TEST] history after replaceState: %@", spaHistory);
         Check([spaHistory containsString:@"/watch/second"] &&
               ![spaHistory containsString:@"/watch/first"],
               @"replaced SPA route is saved without retaining the superseded URL");
