@@ -3,12 +3,14 @@
 @interface TBBrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
 @property (nonatomic, strong) UIButton *goButton;
+@property (nonatomic, strong) UIButton *searchEngineButton;
 @property (nonatomic, strong) UIProgressView *progressView;
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) UIButton *backButton;
 @property (nonatomic, strong) UIButton *forwardButton;
 @property (nonatomic, strong) UIButton *reloadButton;
 @property (nonatomic, strong) UILabel *statusLabel;
+@property (nonatomic, copy) NSString *searchEngine;
 @property (nonatomic, assign) BOOL observingProgress;
 @end
 
@@ -17,6 +19,8 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor whiteColor];
+    NSString *savedEngine = [[NSUserDefaults standardUserDefaults] stringForKey:@"TBSearchEngine"];
+    self.searchEngine = ([savedEngine isEqualToString:@"Yandex"] || [savedEngine isEqualToString:@"Google"]) ? savedEngine : @"Google";
     [self buildInterface];
     [self loadAddressOrSearch:@"https://www.google.com"];
 }
@@ -40,6 +44,13 @@
     self.addressField.placeholder = @"Search or enter website";
     self.addressField.delegate = self;
     [self.view addSubview:self.addressField];
+
+    self.searchEngineButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.searchEngineButton.translatesAutoresizingMaskIntoConstraints = NO;
+    self.searchEngineButton.titleLabel.font = [UIFont systemFontOfSize:12.0 weight:UIFontWeightSemibold];
+    [self.searchEngineButton addTarget:self action:@selector(searchEngineTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:self.searchEngineButton];
+    [self updateSearchEngineButton];
 
     self.goButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.goButton.translatesAutoresizingMaskIntoConstraints = NO;
@@ -86,10 +97,13 @@
         [self.addressField.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12],
         [self.addressField.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
         [self.addressField.heightAnchor constraintEqualToConstant:40],
-        [self.goButton.leadingAnchor constraintEqualToAnchor:self.addressField.trailingAnchor constant:8],
+        [self.searchEngineButton.leadingAnchor constraintEqualToAnchor:self.addressField.trailingAnchor constant:5],
+        [self.searchEngineButton.centerYAnchor constraintEqualToAnchor:self.addressField.centerYAnchor],
+        [self.searchEngineButton.widthAnchor constraintEqualToConstant:58],
+        [self.goButton.leadingAnchor constraintEqualToAnchor:self.searchEngineButton.trailingAnchor constant:3],
         [self.goButton.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-12],
         [self.goButton.centerYAnchor constraintEqualToAnchor:self.addressField.centerYAnchor],
-        [self.goButton.widthAnchor constraintEqualToConstant:38],
+        [self.goButton.widthAnchor constraintEqualToConstant:34],
         [self.progressView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [self.progressView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
         [self.progressView.topAnchor constraintEqualToAnchor:self.addressField.bottomAnchor constant:5],
@@ -113,6 +127,34 @@
         [self.statusLabel.heightAnchor constraintEqualToConstant:14]
     ]];
     [self updateNavigationButtons];
+}
+
+- (void)updateSearchEngineButton {
+    [self.searchEngineButton setTitle:self.searchEngine forState:UIControlStateNormal];
+    self.searchEngineButton.accessibilityLabel = [NSString stringWithFormat:@"Search engine: %@. Double tap to change.", self.searchEngine];
+}
+
+- (void)searchEngineTapped {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Search engine" message:@"Choose the search engine used for text searches." preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Google" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [weakSelf setSearchEngine:@"Google"];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Yandex" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [weakSelf setSearchEngine:@"Yandex"];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (alert.popoverPresentationController) {
+        alert.popoverPresentationController.sourceView = self.searchEngineButton;
+        alert.popoverPresentationController.sourceRect = self.searchEngineButton.bounds;
+    }
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)setSearchEngine:(NSString *)searchEngine {
+    _searchEngine = [searchEngine copy];
+    [[NSUserDefaults standardUserDefaults] setObject:_searchEngine forKey:@"TBSearchEngine"];
+    [self updateSearchEngineButton];
 }
 
 - (UIButton *)toolbarButton:(NSString *)title action:(SEL)action {
@@ -145,10 +187,14 @@
         NSMutableCharacterSet *allowed = [[NSCharacterSet alphanumericCharacterSet] mutableCopy];
         [allowed addCharactersInString:@"-._~"];
         NSString *query = [value stringByAddingPercentEncodingWithAllowedCharacters:allowed];
-        url = [NSURL URLWithString:[NSString stringWithFormat:@"https://www.google.com/search?q=%@", query]];
+        NSString *searchURL = [self.searchEngine isEqualToString:@"Yandex"]
+            ? [NSString stringWithFormat:@"https://yandex.com/search/?text=%@", query]
+            : [NSString stringWithFormat:@"https://www.google.com/search?q=%@", query];
+        url = [NSURL URLWithString:searchURL];
     } else {
         NSString *candidate = value;
-        if (![candidate hasPrefix:@"http://"] && ![candidate hasPrefix:@"https://"]) {
+        NSString *lowercaseCandidate = candidate.lowercaseString;
+        if (![lowercaseCandidate hasPrefix:@"http://"] && ![lowercaseCandidate hasPrefix:@"https://"]) {
             candidate = [@"https://" stringByAppendingString:candidate];
         }
         url = [NSURL URLWithString:candidate];
