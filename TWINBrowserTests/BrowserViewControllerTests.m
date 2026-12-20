@@ -1,0 +1,105 @@
+#import <XCTest/XCTest.h>
+#import <UIKit/UIKit.h>
+#import <WebKit/WebKit.h>
+#import "../TWINBrowser/BrowserViewController.h"
+
+@interface BrowserViewController (SmokeTestSupport)
+- (void)loadInitialPage;
+@end
+
+@interface TWINBrowserViewControllerSmokeTestController : BrowserViewController
+@end
+
+@implementation TWINBrowserViewControllerSmokeTestController
+
+// Keep UI smoke tests deterministic: do not contact a live search engine.
+- (void)loadInitialPage {
+}
+
+@end
+
+@interface BrowserViewControllerTests : XCTestCase
+@property (nonatomic, strong) UIWindow *testWindow;
+@end
+
+@implementation BrowserViewControllerTests
+
+- (UIView *)viewOfClass:(Class)viewClass inView:(UIView *)rootView {
+    if ([rootView isKindOfClass:viewClass]) return rootView;
+    for (UIView *subview in rootView.subviews) {
+        UIView *match = [self viewOfClass:viewClass inView:subview];
+        if (match) return match;
+    }
+    return nil;
+}
+
+- (BrowserViewController *)newLaidOutBrowserController {
+    BrowserViewController *controller = [[TWINBrowserViewControllerSmokeTestController alloc] init];
+    [controller loadViewIfNeeded];
+
+    // Layout guide sizes are only final once the controller is attached to a window.
+    self.testWindow = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 390, 844)];
+    self.testWindow.rootViewController = controller;
+    controller.view.frame = self.testWindow.bounds;
+    [self.testWindow addSubview:controller.view];
+    self.testWindow.hidden = NO;
+    [self.testWindow setNeedsLayout];
+    [self.testWindow layoutIfNeeded];
+    [controller.view setNeedsLayout];
+    [controller.view layoutIfNeeded];
+    return controller;
+}
+
+- (void)tearDown {
+    self.testWindow.hidden = YES;
+    self.testWindow.rootViewController = nil;
+    self.testWindow = nil;
+    [super tearDown];
+}
+
+- (void)testBrowserBuildsCoreInterfaceAndEightPrimaryControls {
+    BrowserViewController *controller = [self newLaidOutBrowserController];
+
+    UITextField *addressField = (UITextField *)[self viewOfClass:UITextField.class inView:controller.view];
+    XCTAssertNotNil(addressField, @"The browser must expose an address and search field.");
+    XCTAssertEqualObjects(addressField.leftView.accessibilityLabel, @"Home");
+    XCTAssertEqualObjects(addressField.rightView.accessibilityLabel, @"Search engine");
+    XCTAssertNotNil([self viewOfClass:UIProgressView.class inView:controller.view],
+                    @"The browser must expose navigation progress.");
+
+    WKWebView *webView = (WKWebView *)[self viewOfClass:WKWebView.class inView:controller.view];
+    XCTAssertNotNil(webView, @"The browser must create a WebKit page.");
+    XCTAssertNil(webView.URL, @"The smoke-test controller must not start a live network request.");
+
+    UIStackView *toolbar = (UIStackView *)[self viewOfClass:UIStackView.class inView:controller.view];
+    XCTAssertNotNil(toolbar, @"The primary navigation toolbar must exist.");
+    XCTAssertEqual(toolbar.arrangedSubviews.count, 8,
+                   @"The toolbar must contain back, forward, reload, bookmark, bookmarks, history, new tab, and tabs controls.");
+
+    NSArray<NSString *> *expectedAccessibilityLabels = @[
+        @"Back", @"Forward", @"Reload", @"Add bookmark",
+        @"Show bookmarks", @"Show history", @"New tab", @"Show tabs"
+    ];
+    NSUInteger controlsToCheck = MIN(toolbar.arrangedSubviews.count, expectedAccessibilityLabels.count);
+    for (NSUInteger index = 0; index < controlsToCheck; index++) {
+        UIView *control = toolbar.arrangedSubviews[index];
+        XCTAssertTrue([control isKindOfClass:UIButton.class],
+                      @"Every primary toolbar item must be an interactive button.");
+        XCTAssertGreaterThanOrEqual(CGRectGetWidth(control.bounds), 36.0);
+        XCTAssertGreaterThanOrEqual(CGRectGetHeight(control.bounds), 40.0);
+        XCTAssertEqualObjects(((UIButton *)control).accessibilityLabel, expectedAccessibilityLabels[index]);
+    }
+}
+
+- (void)testBrowserWebViewEnablesInlineMediaAirPlayAndPictureInPicture {
+    BrowserViewController *controller = [self newLaidOutBrowserController];
+    WKWebView *webView = (WKWebView *)[self viewOfClass:WKWebView.class inView:controller.view];
+
+    XCTAssertNotNil(webView);
+    XCTAssertTrue(webView.configuration.allowsInlineMediaPlayback);
+    XCTAssertTrue(webView.configuration.allowsAirPlayForMediaPlayback);
+    XCTAssertTrue(webView.configuration.allowsPictureInPictureMediaPlayback);
+    XCTAssertTrue(webView.allowsBackForwardNavigationGestures);
+}
+
+@end

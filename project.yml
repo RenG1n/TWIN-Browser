@@ -1,0 +1,43 @@
+name: TWINBrowser
+options:
+  deploymentTarget:
+    iOS: "12.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: com.ren.g1n.twinbrowser
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  TWINBrowser:
+    type: application
+    platform: iOS
+    sources:
+      - TWINBrowser
+    settings:
+      base:
+        INFOPLIST_FILE: TWINBrowser/Info.plist
+        PRODUCT_NAME: TWINBrowser
+        IPHONEOS_DEPLOYMENT_TARGET: "12.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+  TWINBrowserTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - TWINBrowserTests
+    dependencies:
+      - target: TWINBrowser
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ren.g1n.twinbrowser.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  TWINBrowser:
+    build:
+      targets:
+        TWINBrowser: all
+        TWINBrowserTests: [test]
+    test:
+      config: Debug
+      targets:
+        - TWINBrowserTests
