@@ -23,7 +23,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Address entry with URL detection and six selectable search engines.
 - A home control embedded in the address bar; the selected search engine supplies the home page.
 - Back, forward, reload/stop, loading progress, and basic navigation error alerts.
-- Centralized navigation-scheme policy: HTTP/HTTPS remain in the browser, phone/message/email/FaceTime links are handed to iOS, and local or executable schemes are blocked. The policy has focused regression tests.
+- Centralized navigation policy: valid HTTP/HTTPS links remain in the browser, phone/message/email/FaceTime links are handed to iOS, and local, executable, credential-bearing, or invalid-port URLs are blocked. The policy has focused regression tests.
 - The eight primary bottom-toolbar controls have minimum 36×40-point hit areas for more reliable tapping on compact iPhone screens.
 - Mobile content mode on iOS 13+, plus a conservative viewport fallback when a page omits one.
 - Inline video playback configuration, Picture in Picture, and AirPlay support through WebKit.

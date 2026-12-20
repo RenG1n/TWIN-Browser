@@ -54,6 +54,23 @@
                    BrowserNavigationPolicyDispositionCancel);
 }
 
+
+- (void)testEmbeddedCredentialsAndInvalidPortsAreBlockedForWebsiteLinks {
+    NSArray<NSString *> *URLs = @[
+        @"https://user:password@example.com/",
+        @"http://example.com:0/",
+        @"https://example.com:65536/",
+        @"https:relative-hostless"
+    ];
+
+    for (NSString *URLString in URLs) {
+        NSURL *URL = [NSURL URLWithString:URLString];
+        XCTAssertEqual([BrowserNavigationPolicy dispositionForURL:URL],
+                       BrowserNavigationPolicyDispositionCancel,
+                       @"Expected unsafe URL %@ to be blocked", URLString);
+    }
+}
+
 - (void)testSchemeMatchingIsCaseInsensitive {
     NSURL *URL = [NSURL URLWithString:@"HTTPS://example.com"];
     XCTAssertEqual([BrowserNavigationPolicy dispositionForURL:URL], BrowserNavigationPolicyDispositionAllowInWebView);
