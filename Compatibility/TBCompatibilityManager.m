@@ -11,42 +11,64 @@
     return self;
 }
 
+- (NSDictionary *)profileDefinitions {
+    NSURL *profileURL = [[NSBundle mainBundle] URLForResource:@"SiteProfiles" withExtension:@"json"];
+    if (!profileURL) {
+        NSLog(@"[TWIN Compatibility] SiteProfiles.json is missing; using safe defaults.");
+        return @{};
+    }
+
+    NSData *data = [NSData dataWithContentsOfURL:profileURL];
+    if (!data) return @{};
+
+    NSError *error = nil;
+    id root = [NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
+    if (error || ![root isKindOfClass:[NSDictionary class]]) {
+        NSLog(@"[TWIN Compatibility] Could not parse SiteProfiles.json: %@", error);
+        return @{};
+    }
+
+    NSDictionary *profiles = root[@"profiles"];
+    return [profiles isKindOfClass:[NSDictionary class]] ? profiles : @{};
+}
+
+- (NSString *)profileKeyForSiteKind:(TBSiteKind)kind {
+    switch (kind) {
+        case TBSiteKindGoogle: return @"google";
+        case TBSiteKindYandex: return @"yandex";
+        case TBSiteKindYouTube: return @"youtube";
+        case TBSiteKindTwitch: return @"twitch";
+        case TBSiteKindUnknown:
+        default: return @"unknown";
+    }
+}
+
 - (TBCompatibilityProfile *)profileForURL:(NSURL *)url {
     TBSiteKind kind = [self.siteDetector siteKindForURL:url];
+    NSDictionary *definitions = [self profileDefinitions];
+    NSDictionary *definition = definitions[[self profileKeyForSiteKind:kind]];
+    if (![definition isKindOfClass:[NSDictionary class]]) definition = @{};
+
     TBCompatibilityProfile *profile = [[TBCompatibilityProfile alloc] init];
     profile.siteKind = kind;
-    profile.siteName = [self.siteDetector displayNameForSiteKind:kind];
-    profile.profileVersion = @"0.1.0";
-    profile.strategy = @"system-webkit";
-    profile.hasTestedAdaptation = NO;
-
-    switch (kind) {
-        case TBSiteKindGoogle:
-            profile.knownLimitations = @"Uses the mobile-compatible site where available. No JavaScript compatibility patches are enabled.";
-            break;
-        case TBSiteKindYandex:
-            profile.knownLimitations = @"Uses the site's own responsive layout. No JavaScript compatibility patches are enabled.";
-            break;
-        case TBSiteKindYouTube:
-            profile.knownLimitations = @"Modern player features and codecs may be unavailable in iOS 12 WebKit.";
-            break;
-        case TBSiteKindTwitch:
-            profile.knownLimitations = @"Modern Twitch web playback may be unsupported by iOS 12 WebKit.";
-            break;
-        case TBSiteKindUnknown:
-        default:
-            profile.knownLimitations = @"No site-specific profile is available; using unmodified system WebKit.";
-            break;
-    }
+    profile.siteName = [definition[@"name"] isKindOfClass:[NSString class]]
+        ? definition[@"name"] : [self.siteDetector displayNameForSiteKind:kind];
+    profile.profileVersion = [definition[@"version"] isKindOfClass:[NSString class]]
+        ? definition[@"version"] : @"0.1.0";
+    profile.strategy = [definition[@"strategy"] isKindOfClass:[NSString class]]
+        ? definition[@"strategy"] : @"system-webkit";
+    profile.knownLimitations = [definition[@"limitations"] isKindOfClass:[NSString class]]
+        ? definition[@"limitations"] : @"No tested site-specific adaptation is available.";
+    profile.hasTestedAdaptation = [definition[@"testedAdaptation"] respondsToSelector:@selector(boolValue)]
+        ? [definition[@"testedAdaptation"] boolValue] : NO;
     return profile;
 }
 
 - (void)prepareWebView:(WKWebView *)webView forURL:(NSURL *)url {
     if (!webView || !url) return;
     TBCompatibilityProfile *profile = [self profileForURL:url];
-    // Deliberately do not rewrite page JavaScript or user-agent globally.
-    // Site adaptations will be added only after a reproducible compatibility
-    // failure has been documented for a specific profile.
+    // Do not rewrite page JavaScript or the user agent globally.
+    // Add a site patch only after a reproducible failure and a targeted test.
     NSLog(@"[TWIN Compatibility] %@ | profile %@ | strategy %@ | tested adaptation: %@ | %@",
           profile.siteName,
           profile.profileVersion,
