@@ -19,6 +19,7 @@
 @end
 
 @interface BrowserViewControllerTests : XCTestCase
+@property (nonatomic, strong) UIWindow *testWindow;
 @end
 
 @implementation BrowserViewControllerTests
@@ -36,11 +37,24 @@
     BrowserViewController *controller = [[TWINBrowserViewControllerSmokeTestController alloc] init];
     [controller loadViewIfNeeded];
 
-    // Give Auto Layout a deterministic phone-sized canvas before inspecting hit targets.
-    controller.view.frame = CGRectMake(0, 0, 390, 844);
+    // Layout guide sizes are only final once the controller is attached to a window.
+    self.testWindow = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 390, 844)];
+    self.testWindow.rootViewController = controller;
+    controller.view.frame = self.testWindow.bounds;
+    [self.testWindow addSubview:controller.view];
+    self.testWindow.hidden = NO;
+    [self.testWindow setNeedsLayout];
+    [self.testWindow layoutIfNeeded];
     [controller.view setNeedsLayout];
     [controller.view layoutIfNeeded];
     return controller;
+}
+
+- (void)tearDown {
+    self.testWindow.hidden = YES;
+    self.testWindow.rootViewController = nil;
+    self.testWindow = nil;
+    [super tearDown];
 }
 
 - (void)testBrowserBuildsCoreInterfaceAndEightPrimaryControls {
