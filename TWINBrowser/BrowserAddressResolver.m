@@ -15,7 +15,7 @@ static BOOL TWINIsValidWebURL(NSURL *URL) {
 @implementation BrowserAddressResolver
 
 + (NSArray<NSString *> *)supportedSearchEngines {
-    return @[@"Google", @"Bing", @"DuckDuckGo", @"Brave", @"Ecosia", @"Yandex"];
+    return @[@"Google", @"Bing", @"DuckDuckGo", @"Brave", @"Ecosia", @"Yandex", @"Startpage", @"Qwant", @"Yahoo"];
 }
 
 + (NSDictionary<NSString *, NSString *> *)homePages {
@@ -25,7 +25,10 @@ static BOOL TWINIsValidWebURL(NSURL *URL) {
         @"DuckDuckGo": @"https://duckduckgo.com",
         @"Brave": @"https://search.brave.com",
         @"Ecosia": @"https://www.ecosia.org",
-        @"Yandex": @"https://yandex.com"
+        @"Yandex": @"https://yandex.com",
+        @"Startpage": @"https://www.startpage.com",
+        @"Qwant": @"https://www.qwant.com",
+        @"Yahoo": @"https://search.yahoo.com"
     };
 }
 
@@ -36,7 +39,19 @@ static BOOL TWINIsValidWebURL(NSURL *URL) {
         @"DuckDuckGo": @"https://duckduckgo.com/",
         @"Brave": @"https://search.brave.com/search",
         @"Ecosia": @"https://www.ecosia.org/search",
-        @"Yandex": @"https://yandex.com/search/"
+        @"Yandex": @"https://yandex.com/search/",
+        // Startpage documents this GET search string for browser address bars.
+        @"Startpage": @"https://www.startpage.com/sp/search",
+        @"Qwant": @"https://www.qwant.com/",
+        @"Yahoo": @"https://search.yahoo.com/search"
+    };
+}
+
++ (NSDictionary<NSString *, NSString *> *)queryParameters {
+    return @{
+        @"Yandex": @"text",
+        @"Startpage": @"query",
+        @"Yahoo": @"p"
     };
 }
 
@@ -48,7 +63,7 @@ static BOOL TWINIsValidWebURL(NSURL *URL) {
 + (NSURL *)searchURLForQuery:(NSString *)query searchEngine:(NSString *)searchEngine {
     NSString *URLString = [self searchPages][searchEngine] ?: [self searchPages][@"Google"];
     NSURLComponents *components = [NSURLComponents componentsWithString:URLString];
-    NSString *parameter = [searchEngine isEqualToString:@"Yandex"] ? @"text" : @"q";
+    NSString *parameter = [self queryParameters][searchEngine] ?: @"q";
     components.queryItems = @[[NSURLQueryItem queryItemWithName:parameter value:query]];
     return components.URL;
 }

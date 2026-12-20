@@ -12,7 +12,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Minimum deployment target: iOS 12.0; ARM64.
 - WKWebView as the local browsing engine.
 - Minimal, Safari-like interface designed for older devices.
-- Address entry with selectable Google, Bing, DuckDuckGo, Brave Search, Ecosia, and Yandex search.
+- Address entry with selectable Google, Bing, DuckDuckGo, Brave Search, Ecosia, Yandex, Startpage, Qwant, and Yahoo search.
 - Explicit, unit-tested site compatibility rules, isolated from the browser controller.
 - Remote Chromium is a future fallback, not part of the initial beta. Remote sessions must be isolated and must not receive passwords, cookies, or other credentials without clear user consent.
 
@@ -20,7 +20,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 
 - Single-window UIKit application entry point.
 - WKWebView-based browsing with multiple in-memory tabs.
-- Address entry with URL detection and six selectable search engines.
+- Address entry with URL detection and nine selectable search engines, including Startpage, Qwant, and Yahoo.
 - A home control embedded in the address bar; the selected search engine supplies the home page.
 - Back, forward, reload/stop, loading progress, basic navigation error alerts, and automatic reload of the active page after WebKit process termination, with background tabs deferred until selected to avoid simultaneous reloads on memory-constrained devices.
 - Centralized navigation policy: valid HTTP/HTTPS links remain in the browser, phone/message/email/FaceTime links are handed to iOS, and local, executable, credential-bearing, or invalid-port URLs are blocked. The policy has focused regression tests.
@@ -36,20 +36,20 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Persistent local bookmarks and a 100-entry browsing history.
 - History and bookmarks are browsable in 12-item pages; bookmark removal refreshes the visible list immediately.
 - History clearing requires confirmation, refreshes the history view immediately, and leaves bookmarks untouched; URL credentials are stripped before entries are saved.
-- Unit tests for address-bar URL/search resolution across all six search engines, query encoding, scheme/credential/port rejection, history ordering, bookmark updates, unsupported schemes, and credential removal. Site compatibility, WebKit media behavior, and responsive-viewport fallback/preservation also have focused regression tests. UIKit smoke tests check the address-bar accessories, all eight toolbar controls and their tap-target sizes, accessibility labels, and inline-video/AirPlay/Picture in Picture configuration without requiring a live network connection.
+- Unit tests for address-bar URL/search resolution across all nine search engines, provider-specific query parameters, HTTPS home pages, query encoding, local and IPv6 addresses, scheme/credential/port rejection, history ordering, bookmark updates, unsupported schemes, and credential removal. Site compatibility, WebKit media behavior, and responsive-viewport fallback/preservation also have focused regression tests. UIKit smoke tests check the address-bar accessories, all eight toolbar controls and their tap-target sizes, accessibility labels, and inline-video/AirPlay/Picture in Picture configuration without requiring a live network connection.
 - XcodeGen project specification and GitHub Actions simulator build workflow.
 
 ## MVP priorities
 
-The first usable release is intentionally focused. The priority is a reliable, compact browser rather than a large feature set.
+The first usable release is focused on a reliable, compact general-purpose browser. Streaming-site adaptation is explicitly deferred while the core browser is completed.
 
-1. Make YouTube usable on iPhone: responsive layout, video playback, player controls, and fullscreen behavior.
-2. Make Twitch usable on iPhone: responsive layout, live-stream playback, player controls, and fullscreen behavior.
-3. Verify the selectable search engines, home-page selection, and URL/search handling.
-4. Keep the essential controls obvious: home, address/search, back, forward, reload/stop, tabs, bookmarks, and history.
-5. Test YouTube and Twitch playback, fullscreen, and navigation on iOS 12 and current iOS versions, including an iPhone 6 where possible.
+1. Verify URL entry, HTTPS defaults for bare domains, search-term detection, and safe handling of unsupported schemes.
+2. Verify all nine selectable search engines, their current web home pages, and provider-specific search URLs.
+3. Keep the essential controls reliable: home, address/search, back, forward, reload/stop, tabs, bookmarks, and history.
+4. Verify new-window links, JavaScript dialogs, persistent browsing data, and recovery after WebKit content-process termination.
+5. Test the browser on iOS 12 and a current iOS release, including a physical iPhone 6 where available.
 
-Session restoration, downloads, privacy mode, and other secondary features are deferred until these MVP priorities are verified.
+YouTube and Twitch playback, fullscreen adaptation, session restoration, downloads, privacy mode, and other secondary features are deferred until the general-purpose browser passes its own acceptance checks.
 
 ## Compatibility work
 

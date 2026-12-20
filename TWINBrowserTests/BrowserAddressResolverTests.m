@@ -16,41 +16,39 @@
     XCTAssertNil([BrowserAddressResolver URLForAddress:@"user:password@example.com" searchEngine:@"Google"]);
 }
 
-- (void)testAllSixSearchEnginesAreAvailable {
+- (void)testAllNineSearchEnginesAreAvailable {
     XCTAssertEqualObjects([BrowserAddressResolver supportedSearchEngines],
-                          (@[@"Google", @"Bing", @"DuckDuckGo", @"Brave", @"Ecosia", @"Yandex"]));
+                          (@[@"Google", @"Bing", @"DuckDuckGo", @"Brave", @"Ecosia", @"Yandex", @"Startpage", @"Qwant", @"Yahoo"]));
 }
 
 - (void)testHomeURLExistsForEverySupportedSearchEngine {
     NSDictionary<NSString *, NSString *> *expectedHosts = @{
-        @"Google": @"www.google.com",
-        @"Bing": @"www.bing.com",
-        @"DuckDuckGo": @"duckduckgo.com",
-        @"Brave": @"search.brave.com",
-        @"Ecosia": @"www.ecosia.org",
-        @"Yandex": @"yandex.com"
+        @"Google": @"www.google.com", @"Bing": @"www.bing.com", @"DuckDuckGo": @"duckduckgo.com",
+        @"Brave": @"search.brave.com", @"Ecosia": @"www.ecosia.org", @"Yandex": @"yandex.com",
+        @"Startpage": @"www.startpage.com", @"Qwant": @"www.qwant.com", @"Yahoo": @"search.yahoo.com"
     };
 
     for (NSString *engine in [BrowserAddressResolver supportedSearchEngines]) {
         XCTAssertEqualObjects([BrowserAddressResolver homeURLForSearchEngine:engine].host, expectedHosts[engine]);
+        XCTAssertEqualObjects([BrowserAddressResolver homeURLForSearchEngine:engine].scheme, @"https");
     }
 }
 
-- (void)testPlainTextUsesSelectedSearchEngine {
+- (void)testPlainTextUsesSelectedSearchEngineAndCorrectParameter {
     NSDictionary<NSString *, NSString *> *expectedHosts = @{
-        @"Google": @"www.google.com",
-        @"Bing": @"www.bing.com",
-        @"DuckDuckGo": @"duckduckgo.com",
-        @"Brave": @"search.brave.com",
-        @"Ecosia": @"www.ecosia.org",
-        @"Yandex": @"yandex.com"
+        @"Google": @"www.google.com", @"Bing": @"www.bing.com", @"DuckDuckGo": @"duckduckgo.com",
+        @"Brave": @"search.brave.com", @"Ecosia": @"www.ecosia.org", @"Yandex": @"yandex.com",
+        @"Startpage": @"www.startpage.com", @"Qwant": @"www.qwant.com", @"Yahoo": @"search.yahoo.com"
+    };
+    NSDictionary<NSString *, NSString *> *expectedParameters = @{
+        @"Yandex": @"text", @"Startpage": @"query", @"Yahoo": @"p"
     };
 
     for (NSString *engine in [BrowserAddressResolver supportedSearchEngines]) {
         NSURL *URL = [BrowserAddressResolver URLForAddress:@"twin browser" searchEngine:engine];
         XCTAssertEqualObjects(URL.host, expectedHosts[engine]);
         NSURLComponents *components = [NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO];
-        NSString *parameter = [engine isEqualToString:@"Yandex"] ? @"text" : @"q";
+        NSString *parameter = expectedParameters[engine] ?: @"q";
         NSPredicate *predicate = [NSPredicate predicateWithFormat:@"name == %@", parameter];
         NSURLQueryItem *queryItem = [components.queryItems filteredArrayUsingPredicate:predicate].firstObject;
         XCTAssertEqualObjects(queryItem.value, @"twin browser");
@@ -60,25 +58,30 @@
 - (void)testSearchQueryPreservesReservedCharacters {
     NSURL *URL = [BrowserAddressResolver URLForAddress:@"cats & dogs" searchEngine:@"Google"];
     NSURLComponents *components = [NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO];
-
     XCTAssertEqualObjects(components.queryItems.firstObject.value, @"cats & dogs");
 }
 
 - (void)testDomainWithoutSchemeUsesHTTPS {
     NSURL *URL = [BrowserAddressResolver URLForAddress:@"example.com/path" searchEngine:@"Google"];
-
     XCTAssertEqualObjects(URL.absoluteString, @"https://example.com/path");
+}
+
+- (void)testLocalhostAndIPv6AddressesUseHTTPS {
+    NSURL *localhostURL = [BrowserAddressResolver URLForAddress:@"localhost:8080/status" searchEngine:@"Google"];
+    NSURL *IPv6URL = [BrowserAddressResolver URLForAddress:@"[::1]:8080/status" searchEngine:@"Google"];
+    XCTAssertEqualObjects(localhostURL.scheme, @"https");
+    XCTAssertEqualObjects(localhostURL.host, @"localhost");
+    XCTAssertEqualObjects(IPv6URL.scheme, @"https");
+    XCTAssertEqualObjects(IPv6URL.host, @"::1");
 }
 
 - (void)testExplicitHTTPURLIsPreserved {
     NSURL *URL = [BrowserAddressResolver URLForAddress:@"http://example.com/page" searchEngine:@"Google"];
-
     XCTAssertEqualObjects(URL.absoluteString, @"http://example.com/page");
 }
 
 - (void)testAddressWhitespaceIsTrimmed {
     NSURL *URL = [BrowserAddressResolver URLForAddress:@"  https://example.com  " searchEngine:@"Google"];
-
     XCTAssertEqualObjects(URL.absoluteString, @"https://example.com");
 }
 
