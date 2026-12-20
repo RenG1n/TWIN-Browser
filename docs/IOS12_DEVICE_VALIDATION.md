@@ -60,7 +60,15 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 - [ ] Open a test URL containing a dummy `access_token` or `code` query parameter; confirm sharing is blocked and no share sheet appears.
 - [ ] Open a test URL with a dummy `refresh_token` fragment parameter; confirm sharing is blocked.
 - [ ] Confirm ordinary non-sensitive query parameters and fragments remain shareable.
-- [ ] Follow a test link to a response type that WKWebView cannot display; confirm TWIN explains the limitation and offers Safari only after explicit confirmation.
+- [ ] Follow a direct user-tapped GET link to a response type that WKWebView cannot display; confirm TWIN offers Download in TWIN and Open in Safari after explicit choice.
+- [ ] Download a public file below 25 MB; confirm the share sheet opens with the correct filename and that Save to Files can consume the file.
+- [ ] Try a file over 25 MB and confirm the download is canceled with a clear message.
+- [ ] Test a redirect chain with five safe redirects and then one with more than five redirects; confirm the latter is blocked.
+- [ ] Try a redirect containing an authentication or session token; confirm it is blocked.
+- [ ] Confirm the download does not reuse WKWebView cookies or saved credentials; an authenticated file link may need to be opened in Safari instead.
+- [ ] Cancel the share sheet and confirm TWIN removes the temporary download file.
+- [ ] Start a download and enable Private Browsing; confirm the download is canceled and the file is not shared.
+- [ ] Confirm form submissions, POST requests and script-initiated downloads do not show the in-app download action.
 - [ ] Confirm Safari fallback is offered only for a direct, user-tapped GET link; form submissions and script-initiated downloads must not be handed off automatically.
 - [ ] Repeat with a sensitive authentication/query URL and in Private Browsing; confirm Safari handoff is unavailable in both cases.
 - [ ] In normal mode, open a safe HTTPS page in Safari using the browser menu.
