@@ -141,7 +141,9 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 - (void)configureWebViewConfiguration:(WKWebViewConfiguration *)configuration {
     configuration.websiteDataStore = [WKWebsiteDataStore defaultDataStore];
     configuration.allowsInlineMediaPlayback = YES;
-    configuration.mediaPlaybackRequiresUserAction = YES;
+    configuration.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeAll;
+    configuration.allowsAirPlayForMediaPlayback = YES;
+    configuration.allowsPictureInPictureMediaPlayback = YES;
     if (@available(iOS 13.0, *)) {
         configuration.defaultWebpagePreferences.preferredContentMode = WKContentModeMobile;
     }
@@ -156,8 +158,6 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [self configureWebViewConfiguration:configuration];
     WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
     webView.allowsBackForwardNavigationGestures = YES;
-    webView.allowsAirPlayForMediaPlayback = YES;
-    webView.allowsPictureInPictureMediaPlayback = YES;
     webView.translatesAutoresizingMaskIntoConstraints = NO;
     webView.navigationDelegate = self;
     webView.UIDelegate = self;
@@ -170,8 +170,6 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
     WKWebView *newWebView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
     newWebView.allowsBackForwardNavigationGestures = YES;
-    newWebView.allowsAirPlayForMediaPlayback = YES;
-    newWebView.allowsPictureInPictureMediaPlayback = YES;
     newWebView.translatesAutoresizingMaskIntoConstraints = NO;
     newWebView.navigationDelegate = self;
     newWebView.UIDelegate = self;
@@ -465,11 +463,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     NSSet<NSString *> *externalSchemes = [NSSet setWithArray:@[@"tel", @"mailto", @"sms", @"facetime"]];
     if ([externalSchemes containsObject:scheme]) {
         decisionHandler(WKNavigationActionPolicyCancel);
-        if (@available(iOS 10.0, *)) {
-            [UIApplication.sharedApplication openURL:URL options:@{} completionHandler:nil];
-        } else {
-            [UIApplication.sharedApplication openURL:URL];
-        }
+        [UIApplication.sharedApplication openURL:URL options:@{} completionHandler:nil];
         return;
     }
 
