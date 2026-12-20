@@ -22,7 +22,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - WKWebView-based browsing with multiple in-memory tabs.
 - Address entry with URL detection and six selectable search engines.
 - A home control embedded in the address bar; the selected search engine supplies the home page.
-- Back, forward, reload/stop, loading progress, and basic navigation error alerts.
+- Back, forward, reload/stop, loading progress, basic navigation error alerts, and automatic reload when WebKit terminates a page process under memory pressure.
 - Centralized navigation policy: valid HTTP/HTTPS links remain in the browser, phone/message/email/FaceTime links are handed to iOS, and local, executable, credential-bearing, or invalid-port URLs are blocked. The policy has focused regression tests.
 - The eight primary bottom-toolbar controls use equal-width layout and minimum 36×40-point hit areas for predictable access on compact iPhone screens. Address-bar Home and search-engine accessory buttons have explicit touch frames and accessibility labels.
 - Mobile content mode on iOS 13+, plus a conservative viewport fallback when a page omits one.

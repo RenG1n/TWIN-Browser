@@ -669,9 +669,21 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
-    if (webView != self.webView) return;
-    [self showNavigationError:@"The page process stopped unexpectedly. Reload the page to continue."];
-    [self updateNavigationButtons];
+    // WebKit can reclaim a background tab's content process under memory pressure.
+    // Reload every affected tab so it does not remain blank when the user returns.
+    if (!webView.URL) {
+        if (webView == self.webView) {
+            [self showNavigationError:@"The page process stopped unexpectedly. Reopen this page to continue."];
+        }
+        return;
+    }
+
+    [webView reload];
+    if (webView == self.webView) {
+        self.progressView.hidden = NO;
+        self.progressView.progress = 0;
+        [self updateNavigationButtons];
+    }
 }
 
 - (void)showNavigationError:(NSString *)message {
