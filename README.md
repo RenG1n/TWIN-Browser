@@ -4,7 +4,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 
 ## Project status
 
-**Beta 0.1 foundation in progress.** The first Objective-C UIKit browser shell, XcodeGen project specification, and simulator CI workflow are now present on the `feature/ios-browser-foundation` branch. This is not yet a release build and has not been verified on physical hardware.
+**Beta 0.1 foundation in progress.** The Objective-C UIKit browser shell, nine search providers, tab management, bookmarks/history, and Debug/Release CI builds are implemented on the `feature/ios-browser-foundation` branch. The custom AppIcon asset and physical-device acceptance are still outstanding; this is not yet a release build.
 
 ## Product direction
 
