@@ -15,6 +15,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate site compatibility profiles
         run: python3 scripts/validate_site_profiles.py
+      - name: Test site profile validator
+        run: python3 -m unittest discover -s Tests -p 'test_*.py'
       - name: Run address parser smoke tests
         run: bash scripts/test_address_parser.sh
       - name: Show Xcode version
