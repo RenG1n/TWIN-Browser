@@ -49,6 +49,7 @@
     self.addressField.returnKeyType = UIReturnKeyGo;
     self.addressField.clearButtonMode = UITextFieldViewModeWhileEditing;
     self.addressField.placeholder = @"Search or enter website";
+    self.addressField.accessibilityLabel = @"Website address or search";
     self.addressField.delegate = self;
     [self.view addSubview:self.addressField];
 
@@ -62,6 +63,7 @@
     self.goButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.goButton.translatesAutoresizingMaskIntoConstraints = NO;
     [self.goButton setTitle:@"Go" forState:UIControlStateNormal];
+    self.goButton.accessibilityLabel = @"Go to address or search";
     [self.goButton addTarget:self action:@selector(goTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:self.goButton];
 
@@ -216,6 +218,7 @@
 - (void)reloadTapped {
     if (self.webView.loading) {
         [self.webView stopLoading];
+        [self updateNavigationButtons];
     } else {
         self.recoveryAttemptedURL = nil;
         [self.webView reload];
@@ -227,6 +230,11 @@
     self.forwardButton.enabled = self.webView.canGoForward;
     self.backButton.alpha = self.backButton.enabled ? 1.0 : 0.35;
     self.forwardButton.alpha = self.forwardButton.enabled ? 1.0 : 0.35;
+    self.backButton.accessibilityLabel = @"Back";
+    self.forwardButton.accessibilityLabel = @"Forward";
+    BOOL isLoading = self.webView.loading;
+    [self.reloadButton setTitle:isLoading ? @"×" : @"↻" forState:UIControlStateNormal];
+    self.reloadButton.accessibilityLabel = isLoading ? @"Stop loading" : @"Reload page";
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context {
