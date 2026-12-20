@@ -44,6 +44,12 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         self.assertIn("MSE VP9 in WebM", report)
         self.assertIn("These are browser capability declarations only", report)
 
+    def test_empty_codec_declaration_is_not_reported_as_missing_result(self):
+        helper = CONTROLLER.split("- (NSString *)diagnosticTextForReport:", 1)[1].split(
+            "\n- (void)showPrivacyOptionsTapped", 1
+        )[0]
+        self.assertIn('return text.length > 0 ? text : @"Not declared";', helper)
+
 
 if __name__ == "__main__":
     unittest.main()
