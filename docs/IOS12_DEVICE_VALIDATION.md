@@ -62,6 +62,7 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 - [ ] Confirm ordinary non-sensitive query parameters and fragments remain shareable.
 - [ ] In normal mode, open a safe HTTPS page in Safari using the browser menu.
 - [ ] Confirm the Safari handoff action is hidden in Private Browsing.
+- [ ] Confirm the native Share page action is hidden in Private Browsing so the current URL is not offered to external apps.
 - [ ] Confirm URLs containing dummy authentication parameters are not offered to Safari.
 - [ ] Find a word near the top and bottom of a long page; confirm the next match scrolls into view.
 - [ ] Search for a missing word and confirm a clear no-match status.
