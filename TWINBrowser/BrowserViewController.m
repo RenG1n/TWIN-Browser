@@ -15,6 +15,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) UIView *webViewContainer;
 @property (nonatomic, strong) NSMutableArray<WKWebView *> *webViews;
+@property (nonatomic, strong) NSMutableSet<WKWebView *> *webViewsNeedingReload;
 @property (nonatomic, assign) NSUInteger activeTabIndex;
 @property (nonatomic, strong) UIProgressView *progressView;
 @property (nonatomic, strong) UIButton *backButton;
@@ -96,6 +97,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.webViewContainer.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.webViewContainer];
     self.webViews = [NSMutableArray array];
+    self.webViewsNeedingReload = [NSMutableSet set];
     self.webView = [self createWebView];
     [self.webViews addObject:self.webView];
     self.activeTabIndex = 0;
@@ -259,10 +261,15 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.activeTabIndex = index;
     self.webView = self.webViews[index];
     [self attachWebViewToContainer:self.webView];
+    BOOL needsReload = [self.webViewsNeedingReload containsObject:self.webView];
+    if (needsReload) [self.webViewsNeedingReload removeObject:self.webView];
     self.addressField.text = self.webView.URL.absoluteString ?: @"";
     self.progressView.progress = self.webView.estimatedProgress;
     self.progressView.hidden = self.webView.estimatedProgress >= 1.0;
     [self updateNavigationButtons];
+    if (needsReload && self.webView.URL) {
+        [self.webView reload];
+    }
 }
 
 - (void)openNewTab {
@@ -282,6 +289,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [closing stopLoading];
     [closing removeFromSuperview];
     [self removeProgressObserverFromWebView:closing];
+    [self.webViewsNeedingReload removeObject:closing];
     [self.webViews removeObjectAtIndex:index];
     if (index < self.activeTabIndex) {
         self.activeTabIndex--;
@@ -672,8 +680,6 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
     if ([self.webViews indexOfObjectIdenticalTo:webView] == NSNotFound) return;
-    // WebKit can reclaim a background tab's content process under memory pressure.
-    // Reload every affected tab so it does not remain blank when the user returns.
     if (!webView.URL) {
         if (webView == self.webView) {
             [self showNavigationError:@"The page process stopped unexpectedly. Reopen this page to continue."];
@@ -681,12 +687,17 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
         return;
     }
 
-    [webView reload];
-    if (webView == self.webView) {
-        self.progressView.hidden = NO;
-        self.progressView.progress = 0;
-        [self updateNavigationButtons];
+    // Do not reload hidden tabs simultaneously: that can increase memory pressure
+    // on older phones. Mark them stale and reload only when the user returns.
+    if (webView != self.webView) {
+        [self.webViewsNeedingReload addObject:webView];
+        return;
     }
+
+    [webView reload];
+    self.progressView.hidden = NO;
+    self.progressView.progress = 0;
+    [self updateNavigationButtons];
 }
 
 - (void)showNavigationError:(NSString *)message {

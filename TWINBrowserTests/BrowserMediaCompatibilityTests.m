@@ -75,6 +75,8 @@
                             XCTAssertTrue([firstPlayer[@"paused"] isKindOfClass:NSNumber.class]);
                             XCTAssertTrue([firstPlayer[@"hasCurrentSource"] isKindOfClass:NSNumber.class]);
                             XCTAssertTrue([firstPlayer[@"errorCode"] isKindOfClass:NSNumber.class]);
+                            XCTAssertTrue([firstPlayer[@"ended"] isKindOfClass:NSNumber.class]);
+                            XCTAssertTrue([firstPlayer[@"muted"] isKindOfClass:NSNumber.class]);
                             [self.navigationExpectation fulfill];
                         }];
                     }];

@@ -22,13 +22,13 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - WKWebView-based browsing with multiple in-memory tabs.
 - Address entry with URL detection and six selectable search engines.
 - A home control embedded in the address bar; the selected search engine supplies the home page.
-- Back, forward, reload/stop, loading progress, basic navigation error alerts, and automatic reload when WebKit terminates a page process under memory pressure.
+- Back, forward, reload/stop, loading progress, basic navigation error alerts, and automatic reload of the active page after WebKit process termination, with background tabs deferred until selected to avoid simultaneous reloads on memory-constrained devices.
 - Centralized navigation policy: valid HTTP/HTTPS links remain in the browser, phone/message/email/FaceTime links are handed to iOS, and local, executable, credential-bearing, or invalid-port URLs are blocked. The policy has focused regression tests.
 - The eight primary bottom-toolbar controls use equal-width layout and minimum 36×40-point hit areas for predictable access on compact iPhone screens. Address-bar Home and search-engine accessory buttons have explicit touch frames and accessibility labels.
 - Mobile content mode on iOS 13+, plus a conservative viewport fallback when a page omits one.
 - Inline video playback configuration, Picture in Picture, and AirPlay support through WebKit.
 - A document-start compatibility script marks video elements `playsinline` and `webkit-playsinline`, including videos created later by single-page apps and videos inside embedded frames. It does not force autoplay or bypass the browser's user-gesture requirements.
-- A reusable WebKit media-capability probe reports Media Source Extensions, Managed Media Source, native HLS, and MP4 support. It also inspects HTML video-element state (ready/network state, paused/playing, source presence, and media error code) without exposing the stream URL. This is diagnostic information only; it does not rewrite streaming URLs or claim that a site is compatible.
+- A reusable WebKit media-capability probe reports Media Source Extensions, Managed Media Source, native HLS, and MP4 support. It also inspects HTML video-element state (ready/network state, paused/playing, ended/muted state, source presence, and media error code) without exposing the stream URL. This is diagnostic information only; it does not rewrite streaming URLs or claim that a site is compatible.
 - The tab menu exposes **Check Media Support** so a tester can inspect the current device's WebKit capabilities directly on-device. This helps distinguish a site/player limitation from an unsupported media API.
 - Links opened with `target="_blank"` create browser tabs; pages that call `window.close()` close their corresponding tab. Telephone, SMS, FaceTime, and email links are handed to iOS. Website JavaScript alert, confirm, and prompt dialogs are presented with native iOS alerts.
 - On iOS 12, YouTube URLs are routed to `m.youtube.com` as a legacy-WebKit compatibility path.
