@@ -41,7 +41,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Common network and TLS navigation failures receive readable status messages, with detailed error data retained in the diagnostic log. Manually stopping a load also clears the progress indicator immediately.
 - Web-content process termination triggers one guarded automatic reload per page URL while the app is active. After an iOS memory warning, automatic recovery is paused until the user navigates or taps Reload. If WebKit stops while the app is backgrounded or inactive, recovery is deferred until the app becomes active; repeated failure leaves a manual Reload action.
 - App lifecycle notifications are observed only for recovery coordination; leaving the app does not clear cookies, site data, or browsing state.
-- A dedicated privacy menu lets the user explicitly clear all website data through `WKWebsiteDataStore`; it warns that site sign-ins may be lost, keeps the selected search engine, and does not touch Safari data.
+- A dedicated privacy menu lets the user explicitly clear all website data through `WKWebsiteDataStore`; it warns that site sign-ins may be lost, keeps the selected search engine, and does not touch Safari data. A separate confirmation-gated action clears matching website data records for the current host only, leaving other sites and local browser preferences intact.
 - CI tests the profile validator and the background-aware WebKit recovery and privacy-menu contracts, runs macOS Foundation smoke tests against the actual Objective-C address parser and site detector (including blocked URI schemes and embedded URL credentials in typed addresses and website navigations), compiles the unsigned iOS app, and verifies that `SiteProfiles.json` is copied into the app bundle.
 
 ## Development stages
@@ -54,6 +54,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Obtain a clean CI build.
 - [x] Add versioned site profile loading and JSON validation.
 - [x] Add an explicit per-host desktop/mobile display preference with bounded local storage and safe hostname validation.
+- [x] Add current-site website-data clearing via matching `WKWebsiteDataRecord` entries, with a separate confirmation and no global data-store wipe.
 - [x] Add address parsing and Foundation smoke tests.
 - [x] Add a local bookmark and history stores with URL validation, duplicate detection, and bounded storage.
 - [x] Add local browsing history with URL validation, a 100-entry limit, and separate clearing.

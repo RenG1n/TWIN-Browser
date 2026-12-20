@@ -443,6 +443,13 @@
                                            handler:^(UIAlertAction *action) {
         [weakSelf confirmClearHistoryTapped];
     }]];
+    if (currentHost.length > 0) {
+        [menu addAction:[UIAlertAction actionWithTitle:@"Clear data for this website…"
+                                                 style:UIAlertActionStyleDestructive
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf confirmClearCurrentWebsiteDataTapped];
+        }]];
+    }
     [menu addAction:[UIAlertAction actionWithTitle:@"Clear website data…"
                                              style:UIAlertActionStyleDestructive
                                            handler:^(UIAlertAction *action) {
@@ -625,6 +632,72 @@
         weakSelf.statusLabel.accessibilityHint = @"Website data and saved bookmarks were not changed.";
     }]];
     [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)confirmClearCurrentWebsiteDataTapped {
+    NSURL *url = self.webView.URL;
+    NSString *host = url.host;
+    if (![self.addressParser isSupportedWebNavigationURL:url] || host.length == 0) {
+        self.statusLabel.text = @"Open a website before clearing its data.";
+        return;
+    }
+
+    NSString *message = [NSString stringWithFormat:
+        @"This removes stored website data for the matching %@ website record in TWIN Browser. You may be signed out. Other site records, bookmarks, browsing history, search preference, and Safari data are not changed. Reload this page after clearing.",
+        host];
+    UIAlertController *confirmation = [UIAlertController alertControllerWithTitle:@"Clear data for this website?"
+                                                                           message:message
+                                                                    preferredStyle:UIAlertControllerStyleAlert];
+    [confirmation addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    __weak typeof(self) weakSelf = self;
+    [confirmation addAction:[UIAlertAction actionWithTitle:@"Clear site data"
+                                                      style:UIAlertActionStyleDestructive
+                                                    handler:^(UIAlertAction *action) {
+        [weakSelf clearWebsiteDataForHost:host];
+    }]];
+    [self presentViewController:confirmation animated:YES completion:nil];
+}
+
+- (void)clearWebsiteDataForHost:(NSString *)host {
+    NSString *normalizedHost = host.lowercaseString;
+    if ([normalizedHost hasSuffix:@"."]) {
+        normalizedHost = [normalizedHost substringToIndex:normalizedHost.length - 1];
+    }
+    if (normalizedHost.length == 0) return;
+
+    self.statusLabel.text = @"Finding stored data for this website…";
+    WKWebsiteDataStore *dataStore = [WKWebsiteDataStore defaultDataStore];
+    NSSet<NSString *> *dataTypes = [WKWebsiteDataStore allWebsiteDataTypes];
+    __weak typeof(self) weakSelf = self;
+    [dataStore fetchDataRecordsOfTypes:dataTypes completionHandler:^(NSArray<WKWebsiteDataRecord *> *records) {
+        NSMutableArray<WKWebsiteDataRecord *> *matchingRecords = [NSMutableArray array];
+        for (WKWebsiteDataRecord *record in records) {
+            NSString *recordName = record.displayName.lowercaseString;
+            BOOL exactMatch = [normalizedHost isEqualToString:recordName];
+            NSString *domainSuffix = [@"." stringByAppendingString:recordName];
+            BOOL subdomainMatch = recordName.length > 0 && [normalizedHost hasSuffix:domainSuffix];
+            if (exactMatch || subdomainMatch) [matchingRecords addObject:record];
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!weakSelf) return;
+            if (matchingRecords.count == 0) {
+                weakSelf.statusLabel.text = @"No stored data was found for this website.";
+                weakSelf.statusLabel.accessibilityHint = @"Other websites and browser preferences were not changed.";
+                return;
+            }
+
+            [dataStore removeDataOfTypes:dataTypes forDataRecords:matchingRecords completionHandler:^{
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (!weakSelf) return;
+                    weakSelf.latestCapabilityReport = nil;
+                    weakSelf.latestDiagnosticsURL = nil;
+                    weakSelf.statusLabel.text = @"Website data cleared.";
+                    weakSelf.statusLabel.accessibilityHint = @"Only matching website data records were removed. Reload the current page to refresh its session.";
+                });
+            }];
+        });
+    }];
 }
 
 - (void)confirmClearWebsiteDataTapped {
