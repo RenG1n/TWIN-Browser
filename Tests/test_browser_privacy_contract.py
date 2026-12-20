@@ -1,0 +1,61 @@
+"""Contract checks for explicit website-data clearing and navigation privacy."""
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTROLLER = (ROOT / "UI" / "TBBrowserViewController.m").read_text(encoding="utf-8")
+ADDRESS_PARSER = (ROOT / "UI" / "TBAddressParser.m").read_text(encoding="utf-8")
+
+
+class BrowserPrivacyContractTests(unittest.TestCase):
+    def test_privacy_menu_requires_explicit_confirmation(self):
+        menu = CONTROLLER.split("- (void)showPrivacyOptionsTapped", 1)[1].split(
+            "- (void)confirmClearWebsiteDataTapped", 1
+        )[0]
+        confirmation = CONTROLLER.split("- (void)confirmClearWebsiteDataTapped", 1)[1].split(
+            "- (void)clearAllWebsiteData", 1
+        )[0]
+        self.assertIn("Clear website data", menu)
+        self.assertIn("UIAlertActionStyleDestructive", menu)
+        self.assertIn("Clear all website data?", confirmation)
+        self.assertIn("You may be signed out", confirmation)
+        self.assertIn("Your Google/Yandex search preference is kept", confirmation)
+        self.assertIn("Safari data is not affected", confirmation)
+
+    def test_clear_uses_all_webkit_data_types_and_a_full_date_range(self):
+        clear_method = CONTROLLER.split("- (void)clearAllWebsiteData", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("[WKWebsiteDataStore defaultDataStore]", clear_method)
+        self.assertIn("[WKWebsiteDataStore allWebsiteDataTypes]", clear_method)
+        self.assertIn("removeDataOfTypes:dataTypes", clear_method)
+        self.assertIn("[NSDate distantPast]", clear_method)
+
+    def test_clear_invalidates_stale_compatibility_report(self):
+        clear_method = CONTROLLER.split("- (void)clearAllWebsiteData", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("latestCapabilityReport = nil", clear_method)
+        self.assertIn("latestDiagnosticsURL = nil", clear_method)
+        self.assertIn("dispatch_get_main_queue()", clear_method)
+
+    def test_clear_does_not_reset_search_engine_preference(self):
+        clear_method = CONTROLLER.split("- (void)clearAllWebsiteData", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertNotIn("NSUserDefaults", clear_method)
+        self.assertNotIn("TBSearchEngine", clear_method)
+
+    def test_website_navigation_rejects_embedded_credentials(self):
+        helper = ADDRESS_PARSER.split("- (BOOL)isSupportedWebNavigationURL:", 1)[1].split(
+            "\n- (NSURL *)", 1
+        )[0]
+        self.assertIn("url.user.length == 0", helper)
+        self.assertIn("url.password.length == 0", helper)
+        self.assertIn("isEqualToString:@\"http\"", helper)
+        self.assertIn("isEqualToString:@\"https\"", helper)
+
+
+if __name__ == "__main__":
+    unittest.main()
