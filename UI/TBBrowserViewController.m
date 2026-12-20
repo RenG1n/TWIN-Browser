@@ -1316,7 +1316,7 @@
         if (self.privateBrowsingEnabled) {
             decisionHandler(WKNavigationActionPolicyCancel);
             self.statusLabel.text = @"External app links are disabled in Private Browsing.";
-            self.statusLabel.accessibilityHint = @"Mail, phone, and SMS links stay inside the private session.";
+            self.statusLabel.accessibilityHint = @"Mail, phone, and SMS links are blocked during a private session.";
             return;
         }
 
