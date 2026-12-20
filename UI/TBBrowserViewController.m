@@ -43,10 +43,12 @@
 @property (nonatomic, assign) BOOL pendingSafeUnsupportedResponseHandoff;
 @property (nonatomic, strong) UIView *privateShieldView;
 @property (nonatomic, strong) WKNavigation *historySuppressedNavigation;
+@property (nonatomic, copy, nullable) NSString *pendingTabHistoryDirection;
 - (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode;
 - (void)installWebView:(WKWebView *)webView;
 - (void)confirmPrivateBrowsingToggleTapped;
 - (void)applyPrivateBrowsingMode:(BOOL)enabled;
+- (void)loadURLFromCurrentTabHistory:(NSURL *)url direction:(NSString *)direction;
 - (TBBrowserTabStore *)activeTabStore;
 - (void)replaceActiveWebView;
 - (void)updateTabsButton;
@@ -656,6 +658,7 @@
 
 - (void)loadAddressOrSearch:(NSString *)input {
     self.historySuppressedNavigation = nil;
+    self.pendingTabHistoryDirection = nil;
     TBAddressInputKind inputKind = TBAddressInputKindInvalid;
     NSURL *url = [self.addressParser URLForInput:input searchEngine:self.searchEngine kind:&inputKind];
 
@@ -674,21 +677,34 @@
 }
 
 - (void)backTapped {
-    if (self.webView.canGoBack) {
-        self.historySuppressedNavigation = nil;
-        self.recoveryAttemptedURL = nil;
-        self.memoryWarningSinceLastNavigation = NO;
-        [self.webView goBack];
+    [self saveCurrentTabSnapshot];
+    NSURL *targetURL = [self.activeTabStore goBackURL];
+    if (!targetURL) {
+        [self updateNavigationButtons];
+        return;
     }
+    [self loadURLFromCurrentTabHistory:targetURL direction:@"back"];
 }
 
 - (void)forwardTapped {
-    if (self.webView.canGoForward) {
-        self.historySuppressedNavigation = nil;
-        self.recoveryAttemptedURL = nil;
-        self.memoryWarningSinceLastNavigation = NO;
-        [self.webView goForward];
+    [self saveCurrentTabSnapshot];
+    NSURL *targetURL = [self.activeTabStore goForwardURL];
+    if (!targetURL) {
+        [self updateNavigationButtons];
+        return;
     }
+    [self loadURLFromCurrentTabHistory:targetURL direction:@"forward"];
+}
+
+- (void)loadURLFromCurrentTabHistory:(NSURL *)url direction:(NSString *)direction {
+    if (![self.addressParser isSupportedWebNavigationURL:url]) return;
+    self.pendingTabHistoryDirection = [direction copy];
+    self.recoveryAttemptedURL = nil;
+    self.pendingWebContentRecovery = NO;
+    self.memoryWarningSinceLastNavigation = NO;
+    [self applyWebsitePreferencesForURL:url];
+    [self.compatibilityManager prepareWebView:self.webView forURL:url];
+    self.historySuppressedNavigation = [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 }
 
 - (void)reloadTapped {
@@ -709,8 +725,8 @@
 }
 
 - (void)updateNavigationButtons {
-    self.backButton.enabled = self.webView.canGoBack;
-    self.forwardButton.enabled = self.webView.canGoForward;
+    self.backButton.enabled = [self.activeTabStore canGoBack];
+    self.forwardButton.enabled = [self.activeTabStore canGoForward];
     self.backButton.alpha = self.backButton.enabled ? 1.0 : 0.35;
     self.forwardButton.alpha = self.forwardButton.enabled ? 1.0 : 0.35;
     self.backButton.accessibilityLabel = @"Back";
@@ -766,13 +782,16 @@
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
     BOOL isTabRestoration = navigation == self.historySuppressedNavigation;
+    BOOL isTabHistoryTraversal = isTabRestoration && self.pendingTabHistoryDirection.length > 0;
     if (isTabRestoration) self.historySuppressedNavigation = nil;
+    self.pendingTabHistoryDirection = nil;
     if (!self.privateBrowsingEnabled && !isTabRestoration) {
         [self.historyStore recordTitle:pageTitle URL:webView.URL];
     }
     [self applySavedTextScaleToWebView:webView];
     [self.activeTabStore updateActiveTabWithTitle:pageTitle URL:webView.URL];
-    if (isTabRestoration) {
+    [self.activeTabStore recordNavigationURL:webView.URL];
+    if (isTabRestoration && !isTabHistoryTraversal) {
         double savedOffsetY = [self.activeTabStore scrollOffsetYForIdentifier:self.activeTabStore.activeTabIdentifier];
         if (savedOffsetY > 0.0) {
             __weak typeof(self) weakSelf = self;
@@ -1517,14 +1536,24 @@
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     if (webView != self.webView) return;
     self.pendingSafeUnsupportedResponseHandoff = NO;
-    if (navigation == self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
+    if (navigation == self.historySuppressedNavigation) {
+        self.historySuppressedNavigation = nil;
+        if ([self.pendingTabHistoryDirection isEqualToString:@"back"]) [self.activeTabStore goForwardURL];
+        else if ([self.pendingTabHistoryDirection isEqualToString:@"forward"]) [self.activeTabStore goBackURL];
+        self.pendingTabHistoryDirection = nil;
+    }
     [self showNavigationError:error];
 }
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     if (webView != self.webView) return;
     self.pendingSafeUnsupportedResponseHandoff = NO;
-    if (navigation == self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
+    if (navigation == self.historySuppressedNavigation) {
+        self.historySuppressedNavigation = nil;
+        if ([self.pendingTabHistoryDirection isEqualToString:@"back"]) [self.activeTabStore goForwardURL];
+        else if ([self.pendingTabHistoryDirection isEqualToString:@"forward"]) [self.activeTabStore goBackURL];
+        self.pendingTabHistoryDirection = nil;
+    }
     [self showNavigationError:error];
 }
 
