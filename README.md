@@ -22,6 +22,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 ## Current implementation
 
 - A dedicated address parser distinguishes HTTP/HTTPS addresses from search text, supports host/port input, and rejects non-web URI schemes.
+- The address/search field uses the iOS WebSearch keyboard and accessible labels; the loading control switches between Stop and Reload.
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`.
 - Versioned site metadata is loaded once from `Compatibility/SiteProfiles.json` and cached for subsequent navigations.
