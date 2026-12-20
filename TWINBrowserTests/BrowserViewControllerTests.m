@@ -2,16 +2,19 @@
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
 #import "../TWINBrowser/BrowserViewController.h"
+#import "../TWINBrowser/BrowserAddressResolver.h"
 
 @interface BrowserViewController (SmokeTestSupport)
 - (void)loadInitialPage;
 - (void)loadAddress:(NSString *)input;
+- (void)goHome;
 - (void)openNewTab;
 - (void)closeTabAtIndex:(NSUInteger)index;
 - (void)switchToTabAtIndex:(NSUInteger)index;
 @end
 
 @interface TWINBrowserViewControllerSmokeTestController : BrowserViewController
+@property (nonatomic, strong) NSURL *lastResolvedURL;
 @end
 
 @implementation TWINBrowserViewControllerSmokeTestController
@@ -20,13 +23,34 @@
 - (void)loadInitialPage {
 }
 
+// Keep UI smoke tests and tab lifecycle tests offline and deterministic.
+- (void)loadAddress:(NSString *)input {
+    NSString *engine = [self valueForKey:@"searchEngine"] ?: @"Google";
+    self.lastResolvedURL = [BrowserAddressResolver URLForAddress:input searchEngine:engine];
+}
+
 @end
 
 @interface BrowserViewControllerTests : XCTestCase
 @property (nonatomic, strong) UIWindow *testWindow;
+@property (nonatomic, strong) NSUserDefaults *defaults;
 @end
 
 @implementation BrowserViewControllerTests
+
+- (void)setUp {
+    [super setUp];
+    self.defaults = [NSUserDefaults standardUserDefaults];
+    [self.defaults removeObjectForKey:@"TWINBrowser.SearchEngine"];
+}
+
+- (void)tearDown {
+    [self.defaults removeObjectForKey:@"TWINBrowser.SearchEngine"];
+    self.testWindow.hidden = YES;
+    self.testWindow.rootViewController = nil;
+    self.testWindow = nil;
+    [super tearDown];
+}
 
 - (UIView *)viewOfClass:(Class)viewClass inView:(UIView *)rootView {
     if ([rootView isKindOfClass:viewClass]) return rootView;
@@ -54,11 +78,29 @@
     return controller;
 }
 
-- (void)tearDown {
-    self.testWindow.hidden = YES;
-    self.testWindow.rootViewController = nil;
-    self.testWindow = nil;
-    [super tearDown];
+- (void)testAddressBarSubmissionAndHomeUseTheSavedSearchEngine {
+    [self.defaults setObject:@"Startpage" forKey:@"TWINBrowser.SearchEngine"];
+    TWINBrowserViewControllerSmokeTestController *controller =
+        (TWINBrowserViewControllerSmokeTestController *)[self newLaidOutBrowserController];
+
+    UITextField *addressField = (UITextField *)[self viewOfClass:UITextField.class inView:controller.view];
+    addressField.text = @"private search test";
+    XCTAssertTrue([controller textFieldShouldReturn:addressField]);
+
+    XCTAssertEqualObjects(controller.lastResolvedURL.host, @"www.startpage.com");
+    XCTAssertEqualObjects(controller.lastResolvedURL.path, @"/sp/search");
+    NSURLComponents *searchComponents = [NSURLComponents componentsWithURL:controller.lastResolvedURL resolvingAgainstBaseURL:NO];
+    XCTAssertEqualObjects(searchComponents.queryItems.firstObject.name, @"query");
+    XCTAssertEqualObjects(searchComponents.queryItems.firstObject.value, @"private search test");
+
+    [controller goHome];
+    XCTAssertEqualObjects(controller.lastResolvedURL.host, @"www.startpage.com");
+    XCTAssertEqualObjects(controller.lastResolvedURL.path, @"");
+
+    [controller openNewTab];
+    XCTAssertEqualObjects(controller.lastResolvedURL.host, @"www.startpage.com");
+    XCTAssertEqual([[controller valueForKey:@"webViews"] count], 2u,
+                   @"A new tab must use the currently selected search engine without starting a network request.");
 }
 
 - (void)testBrowserBuildsCoreInterfaceAndEightPrimaryControls {
