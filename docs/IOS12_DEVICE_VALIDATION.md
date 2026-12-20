@@ -72,6 +72,7 @@ Use non-sensitive test pages and accounts.
 - [ ] Clear website data after reading the confirmation; verify the page can be reloaded and that the Google/Yandex preference remains.
 - [ ] Start Private Browsing; confirm the page reloads into a fresh session and the status line marks it as Private.
 - [ ] Visit pages in Private Browsing; confirm they are not added to local history and saving a new bookmark is blocked.
+- [ ] While private mode is active, confirm bookmark/history view, remove, and clear actions are absent from the browser menu.
 - [ ] Sign into a test site in normal browsing, then enter Private Browsing; confirm the normal session's cookies are not available in the private session.
 - [ ] End Private Browsing; confirm the normal browser session still has its original website data and that the private session has been discarded.
 - [ ] Start another private session and confirm data from the previous private session is not present.
