@@ -3,6 +3,21 @@
 #import <WebKit/WebKit.h>
 #import "../TWINBrowser/BrowserViewController.h"
 
+@interface BrowserViewController (SmokeTestSupport)
+- (void)loadInitialPage;
+@end
+
+@interface TWINBrowserViewControllerSmokeTestController : BrowserViewController
+@end
+
+@implementation TWINBrowserViewControllerSmokeTestController
+
+// Keep UI smoke tests deterministic: do not contact a live search engine.
+- (void)loadInitialPage {
+}
+
+@end
+
 @interface BrowserViewControllerTests : XCTestCase
 @end
 
@@ -17,39 +32,57 @@
     return nil;
 }
 
-- (void)testBrowserBuildsCoreInterfaceAndEightPrimaryControls {
-    BrowserViewController *controller = [[BrowserViewController alloc] init];
+- (BrowserViewController *)newLaidOutBrowserController {
+    BrowserViewController *controller = [[TWINBrowserViewControllerSmokeTestController alloc] init];
     [controller loadViewIfNeeded];
 
-    XCTAssertNotNil([self viewOfClass:UITextField.class inView:controller.view],
-                    @"The browser must expose an address and search field.");
+    // Give Auto Layout a deterministic phone-sized canvas before inspecting hit targets.
+    controller.view.frame = CGRectMake(0, 0, 390, 844);
+    [controller.view setNeedsLayout];
+    [controller.view layoutIfNeeded];
+    return controller;
+}
+
+- (void)testBrowserBuildsCoreInterfaceAndEightPrimaryControls {
+    BrowserViewController *controller = [self newLaidOutBrowserController];
+
+    UITextField *addressField = (UITextField *)[self viewOfClass:UITextField.class inView:controller.view];
+    XCTAssertNotNil(addressField, @"The browser must expose an address and search field.");
+    XCTAssertEqualObjects(addressField.leftView.accessibilityLabel, @"Home");
+    XCTAssertEqualObjects(addressField.rightView.accessibilityLabel, @"Search engine");
     XCTAssertNotNil([self viewOfClass:UIProgressView.class inView:controller.view],
                     @"The browser must expose navigation progress.");
-    XCTAssertNotNil([self viewOfClass:WKWebView.class inView:controller.view],
-                    @"The browser must create a WebKit page.");
+
+    WKWebView *webView = (WKWebView *)[self viewOfClass:WKWebView.class inView:controller.view];
+    XCTAssertNotNil(webView, @"The browser must create a WebKit page.");
+    XCTAssertNil(webView.URL, @"The smoke-test controller must not start a live network request.");
 
     UIStackView *toolbar = (UIStackView *)[self viewOfClass:UIStackView.class inView:controller.view];
     XCTAssertNotNil(toolbar, @"The primary navigation toolbar must exist.");
     XCTAssertEqual(toolbar.arrangedSubviews.count, 8,
                    @"The toolbar must contain back, forward, reload, bookmark, bookmarks, history, new tab, and tabs controls.");
 
-    for (UIView *control in toolbar.arrangedSubviews) {
+    NSArray<NSString *> *expectedAccessibilityLabels = @[
+        @"Back", @"Forward", @"Reload", @"Add bookmark",
+        @"Show bookmarks", @"Show history", @"New tab", @"Show tabs"
+    ];
+    for (NSUInteger index = 0; index < toolbar.arrangedSubviews.count; index++) {
+        UIView *control = toolbar.arrangedSubviews[index];
         XCTAssertTrue([control isKindOfClass:UIButton.class],
                       @"Every primary toolbar item must be an interactive button.");
         XCTAssertGreaterThanOrEqual(CGRectGetWidth(control.bounds), 36.0);
         XCTAssertGreaterThanOrEqual(CGRectGetHeight(control.bounds), 40.0);
-        XCTAssertTrue(((UIButton *)control).accessibilityLabel.length > 0,
-                      @"Every primary control must have an accessibility label.");
+        XCTAssertEqualObjects(((UIButton *)control).accessibilityLabel, expectedAccessibilityLabels[index]);
     }
 }
 
-- (void)testBrowserWebViewEnablesInlineMediaAndPictureInPicture {
-    BrowserViewController *controller = [[BrowserViewController alloc] init];
-    [controller loadViewIfNeeded];
-
+- (void)testBrowserWebViewEnablesInlineMediaAirPlayAndPictureInPicture {
+    BrowserViewController *controller = [self newLaidOutBrowserController];
     WKWebView *webView = (WKWebView *)[self viewOfClass:WKWebView.class inView:controller.view];
+
     XCTAssertNotNil(webView);
     XCTAssertTrue(webView.configuration.allowsInlineMediaPlayback);
+    XCTAssertTrue(webView.configuration.allowsAirPlayForMediaPlayback);
     XCTAssertTrue(webView.configuration.allowsPictureInPictureMediaPlayback);
     XCTAssertTrue(webView.allowsBackForwardNavigationGestures);
 }

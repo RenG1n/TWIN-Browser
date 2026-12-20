@@ -35,6 +35,10 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
     [super viewDidLoad];
     self.view.backgroundColor = UIColor.whiteColor;
     [self buildInterface];
+    [self loadInitialPage];
+}
+
+- (void)loadInitialPage {
     [self loadAddress:[self homeURLForSearchEngine]];
 }
 
