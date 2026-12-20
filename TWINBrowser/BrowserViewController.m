@@ -29,7 +29,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [super viewDidLoad];
     self.view.backgroundColor = UIColor.whiteColor;
     [self buildInterface];
-    [self loadAddress:@"https://www.google.com"];
+    [self loadAddress:[self homeURLForSearchEngine]];
 }
 
 - (void)dealloc {
@@ -66,7 +66,9 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [self.homeButton addTarget:self action:@selector(goHome) forControlEvents:UIControlEventTouchUpInside];
     self.addressField.leftView = self.homeButton;
     self.addressField.leftViewMode = UITextFieldViewModeAlways;
-    self.searchEngine = [[NSUserDefaults standardUserDefaults] stringForKey:@"TWINBrowser.SearchEngine"] ?: @"Google";
+    NSString *savedSearchEngine = [[NSUserDefaults standardUserDefaults] stringForKey:@"TWINBrowser.SearchEngine"];
+    NSArray<NSString *> *supportedSearchEngines = @[@"Google", @"Bing", @"DuckDuckGo", @"Brave", @"Ecosia", @"Yandex"];
+    self.searchEngine = [supportedSearchEngines containsObject:savedSearchEngine] ? savedSearchEngine : @"Google";
     self.searchEngineButton = [UIButton buttonWithType:UIButtonTypeSystem];
     [self.searchEngineButton setTitle:[NSString stringWithFormat:@"%@ ▾", self.searchEngine] forState:UIControlStateNormal];
     self.searchEngineButton.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
@@ -99,7 +101,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
     self.backButton = [self buttonWithTitle:@"‹" accessibilityLabel:@"Back" action:@selector(goBack)];
     self.forwardButton = [self buttonWithTitle:@"›" accessibilityLabel:@"Forward" action:@selector(goForward)];
-    self.reloadButton = [self buttonWithTitle:@"↻" accessibilityLabel:@"Reload" action:@selector(reloadPage)];
+    self.reloadButton = [self buttonWithTitle:@"↻" accessibilityLabel:@"Reload" action:@selector(reloadOrStopLoading)];
     self.bookmarkButton = [self buttonWithTitle:@"☆" accessibilityLabel:@"Add bookmark" action:@selector(addBookmark)];
     self.bookmarksButton = [self buttonWithTitle:@"★" accessibilityLabel:@"Show bookmarks" action:@selector(showBookmarks)];
     self.historyButton = [self buttonWithTitle:@"◷" accessibilityLabel:@"Show history" action:@selector(showHistory)];
@@ -207,13 +209,13 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     WKWebView *webView = [self createWebView];
     [self.webViews addObject:webView];
     [self switchToTabAtIndex:self.webViews.count - 1];
-    [self loadAddress:@"https://www.google.com"];
+    [self loadAddress:[self homeURLForSearchEngine]];
 }
 
 - (void)closeTabAtIndex:(NSUInteger)index {
     if (index >= self.webViews.count) return;
     if (self.webViews.count == 1) {
-        [self.webView loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@"https://www.google.com"]]];
+        [self.webView loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:[self homeURLForSearchEngine]]]];
         return;
     }
     WKWebView *closing = self.webViews[index];
@@ -266,8 +268,20 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     return button;
 }
 
+- (NSString *)homeURLForSearchEngine {
+    NSDictionary<NSString *, NSString *> *homePages = @{
+        @"Google": @"https://www.google.com",
+        @"Bing": @"https://www.bing.com",
+        @"DuckDuckGo": @"https://duckduckgo.com",
+        @"Brave": @"https://search.brave.com",
+        @"Ecosia": @"https://www.ecosia.org",
+        @"Yandex": @"https://yandex.com"
+    };
+    return homePages[self.searchEngine] ?: homePages[@"Google"];
+}
+
 - (void)goHome {
-    [self loadAddress:@"https://www.google.com"];
+    [self loadAddress:[self homeURLForSearchEngine]];
 }
 
 - (void)showSearchEnginePicker {
@@ -347,6 +361,16 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     if (self.webView.URL) [self.webView reload];
 }
 
+- (void)reloadOrStopLoading {
+    if (self.webView.isLoading) {
+        [self.webView stopLoading];
+        self.progressView.hidden = YES;
+    } else {
+        [self reloadPage];
+    }
+    [self updateNavigationButtons];
+}
+
 - (void)addBookmark {
     NSString *URL = self.webView.URL.absoluteString;
     if (URL.length == 0) return;
@@ -416,6 +440,8 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.forwardButton.enabled = self.webView.canGoForward;
     self.bookmarkButton.enabled = self.webView.URL != nil;
     [self.tabsButton setTitle:[NSString stringWithFormat:@"%lu", (unsigned long)self.webViews.count] forState:UIControlStateNormal];
+    [self.reloadButton setTitle:self.webView.isLoading ? @"×" : @"↻" forState:UIControlStateNormal];
+    self.reloadButton.accessibilityLabel = self.webView.isLoading ? @"Stop loading" : @"Reload";
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey, id> *)change context:(void *)context {
