@@ -22,6 +22,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - One active WKWebView.
 - Address entry with URL detection and Google search fallback.
 - Back, forward, reload, loading progress, and basic navigation error alerts.
+- Multiple in-memory tabs with tab switching, creation, and closing.
 - Persistent local bookmarks and a 100-entry browsing history.
 - History clearing and URL credential stripping before entries are saved.
 - Unit tests for history ordering, bookmark updates, unsupported schemes, and credential removal.
@@ -31,7 +32,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 
 1. Stabilize the project and automated build/test workflow.
 2. Complete address/search behavior and navigation state handling.
-3. Add multiple tabs and session restoration.
+3. Add tab session persistence and restoration.
 4. Add WebKit diagnostics and web-content process monitoring.
 5. Add a conservative site detector and profile-loader foundation.
 6. Verify Google and Yandex on a physical iPhone 6 running iOS 12.5.8.
