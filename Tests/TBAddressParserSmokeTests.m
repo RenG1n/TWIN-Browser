@@ -66,7 +66,8 @@ int main(void) {
             @"https://example.com/callback?%61ccess_token=secret",
             @"https://example.com/callback?ACCESS_TOKEN=secret",
             @"https://example.com/#/callback?%72efresh_token=secret",
-            @"https://example.com/#access_token=secret"
+            @"https://example.com/#access_token=secret",
+            @"https://example.com/#/callback?access_token=secret?display=compact"
         ];
         for (NSString *value in encodedSecretURLs) {
             Check(![parser isSafeToShareURL:[NSURL URLWithString:value]],
