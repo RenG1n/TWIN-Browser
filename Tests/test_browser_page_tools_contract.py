@@ -25,6 +25,23 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("openURL:url", method)
         self.assertIn("completionHandler:", method)
 
+    def test_copy_page_address_is_safe_and_disabled_in_private_mode(self):
+        menu = CONTROLLER.split("- (void)showPrivacyOptionsTapped", 1)[1].split(
+            "- (void)applyWebsitePreferencesForURL:", 1
+        )[0]
+        self.assertIn('"Copy page address"', menu)
+        self.assertIn("!self.privateBrowsingEnabled", menu)
+        self.assertIn("isSafeToShareURL:currentURL", menu)
+        self.assertIn("[weakSelf copyCurrentPageAddressTapped]", menu)
+        method = CONTROLLER.split("- (void)copyCurrentPageAddressTapped {", 1)[1].split(
+            "\\n- (void)", 1
+        )[0]
+        self.assertIn("self.privateBrowsingEnabled", method)
+        self.assertIn("isSupportedWebNavigationURL:url", method)
+        self.assertIn("isSafeToShareURL:url", method)
+        self.assertIn("UIPasteboard.generalPasteboard.string = url.absoluteString", method)
+        self.assertIn("sensitive sign-in data", method)
+
     def test_find_on_page_is_user_triggered_from_browser_menu(self):
         self.assertIn('"Find on this page…"', CONTROLLER)
         self.assertIn("[weakSelf findOnCurrentPageTapped]", CONTROLLER)
