@@ -18,6 +18,7 @@
 @property (nonatomic, assign) BOOL observingProgress;
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
+@property (nonatomic, strong) UIButton *privacyButton;
 @property (nonatomic, copy) NSDictionary *latestCapabilityReport;
 @property (nonatomic, strong) NSURL *latestDiagnosticsURL;
 @property (nonatomic, assign) BOOL applicationInBackground;
@@ -104,8 +105,12 @@
     self.diagnosticsButton = [self toolbarButton:@"ⓘ" action:@selector(showDiagnosticsTapped)];
     self.diagnosticsButton.accessibilityLabel = @"Page compatibility report";
     self.diagnosticsButton.accessibilityHint = @"Shows local WebKit capabilities for the current page.";
+    self.privacyButton = [self toolbarButton:@"⋯" action:@selector(showPrivacyOptionsTapped)];
+    self.privacyButton.accessibilityLabel = @"Privacy and website data";
+    self.privacyButton.accessibilityHint = @"Opens options for clearing website data.";
     [toolbar addSubview:self.backButton];
     [toolbar addSubview:self.forwardButton];
+    [toolbar addSubview:self.privacyButton];
     [toolbar addSubview:self.diagnosticsButton];
     [toolbar addSubview:self.reloadButton];
 
@@ -141,9 +146,11 @@
         [toolbar.heightAnchor constraintEqualToConstant:48],
         [self.backButton.leadingAnchor constraintEqualToAnchor:toolbar.leadingAnchor constant:20],
         [self.backButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
-        [self.forwardButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:-45],
+        [self.forwardButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:-75],
         [self.forwardButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
-        [self.diagnosticsButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:45],
+        [self.privacyButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor],
+        [self.privacyButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
+        [self.diagnosticsButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:75],
         [self.diagnosticsButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
         [self.reloadButton.trailingAnchor constraintEqualToAnchor:toolbar.trailingAnchor constant:-20],
         [self.reloadButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
@@ -325,6 +332,56 @@
     if ([value isKindOfClass:[NSNumber class]]) return [value boolValue] ? @"Available" : @"Unavailable";
     if ([value isKindOfClass:[NSString class]] && [(NSString *)value length] > 0) return value;
     return @"Not reported";
+}
+
+- (void)showPrivacyOptionsTapped {
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Privacy and website data"
+                                                                  message:@"Manage data stored by websites in TWIN Browser."
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    [menu addAction:[UIAlertAction actionWithTitle:@"Clear website data…"
+                                             style:UIAlertActionStyleDestructive
+                                           handler:^(UIAlertAction *action) {
+        [weakSelf confirmClearWebsiteDataTapped];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (menu.popoverPresentationController) {
+        menu.popoverPresentationController.sourceView = self.privacyButton;
+        menu.popoverPresentationController.sourceRect = self.privacyButton.bounds;
+    }
+    [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)confirmClearWebsiteDataTapped {
+    NSString *message = @"This removes cookies, cached files, local storage, and website databases for every site in TWIN Browser. You may be signed out. The current page stays open; reload it to refresh its session. Your Google/Yandex search preference is kept. Safari data is not affected.";
+    UIAlertController *confirmation = [UIAlertController alertControllerWithTitle:@"Clear all website data?"
+                                                                           message:message
+                                                                    preferredStyle:UIAlertControllerStyleAlert];
+    __weak typeof(self) weakSelf = self;
+    [confirmation addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [confirmation addAction:[UIAlertAction actionWithTitle:@"Clear data"
+                                                      style:UIAlertActionStyleDestructive
+                                                    handler:^(UIAlertAction *action) {
+        [weakSelf clearAllWebsiteData];
+    }]];
+    [self presentViewController:confirmation animated:YES completion:nil];
+}
+
+- (void)clearAllWebsiteData {
+    WKWebsiteDataStore *dataStore = [WKWebsiteDataStore defaultDataStore];
+    NSSet<NSString *> *dataTypes = [WKWebsiteDataStore allWebsiteDataTypes];
+    __weak typeof(self) weakSelf = self;
+    [dataStore removeDataOfTypes:dataTypes
+                     modifiedSince:[NSDate distantPast]
+                 completionHandler:^{
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!weakSelf) return;
+            weakSelf.latestCapabilityReport = nil;
+            weakSelf.latestDiagnosticsURL = nil;
+            weakSelf.statusLabel.text = @"Website data cleared.";
+            weakSelf.statusLabel.accessibilityHint = @"Cookies, caches, local storage, and website databases were removed. Reload the current page to refresh its session.";
+        });
+    }];
 }
 
 - (void)showDiagnosticsTapped {
