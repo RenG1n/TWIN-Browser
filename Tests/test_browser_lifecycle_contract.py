@@ -8,6 +8,37 @@ CONTROLLER = (ROOT / "UI" / "TBBrowserViewController.m").read_text(encoding="utf
 
 
 class BrowserLifecycleContractTests(unittest.TestCase):
+    def test_memory_warning_invalidates_diagnostics_and_pauses_auto_recovery(self):
+        memory_handler = CONTROLLER.split("- (void)didReceiveMemoryWarning", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("self.memoryWarningSinceLastNavigation = YES", memory_handler)
+        self.assertIn("self.pendingWebContentRecovery = NO", memory_handler)
+        self.assertIn("self.latestCapabilityReport = nil", memory_handler)
+
+        process_handler = CONTROLLER.split(
+            "- (void)webViewWebContentProcessDidTerminate:", 1
+        )[1].split("\n- (void)webView:", 1)[0]
+        self.assertIn("if (self.memoryWarningSinceLastNavigation)", process_handler)
+        self.assertIn("Automatic recovery is paused", process_handler)
+
+    def test_manual_reload_clears_the_memory_warning_recovery_guard(self):
+        reload_handler = CONTROLLER.split("- (void)reloadTapped", 1)[1].split(
+            "\n- (void)updateNavigationButtons", 1
+        )[0]
+        self.assertIn("self.memoryWarningSinceLastNavigation = NO", reload_handler)
+        self.assertLess(
+            reload_handler.index("self.memoryWarningSinceLastNavigation = NO"),
+            reload_handler.index("[self.webView reload]"),
+        )
+
+    def test_memory_warning_guard_also_protects_recovery_helper(self):
+        recovery = CONTROLLER.split(
+            "- (void)attemptWebContentRecoveryForWebView:", 1
+        )[1].split("\n- (void)webViewWebContentProcessDidTerminate:", 1)[0]
+        self.assertIn("if (self.memoryWarningSinceLastNavigation)", recovery)
+        self.assertIn("return;", recovery)
+
     def test_application_lifecycle_notifications_are_registered(self):
         self.assertIn("UIApplicationDidEnterBackgroundNotification", CONTROLLER)
         self.assertIn("UIApplicationDidBecomeActiveNotification", CONTROLLER)

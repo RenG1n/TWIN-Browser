@@ -25,6 +25,7 @@
 @property (nonatomic, strong) NSURL *latestDiagnosticsURL;
 @property (nonatomic, assign) BOOL applicationInBackground;
 @property (nonatomic, assign) BOOL pendingWebContentRecovery;
+@property (nonatomic, assign) BOOL memoryWarningSinceLastNavigation;
 @end
 
 @implementation TBBrowserViewController
@@ -43,6 +44,21 @@
     [notificationCenter addObserver:self selector:@selector(applicationDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
     [self buildInterface];
     [self loadAddressOrSearch:@"https://www.google.com"];
+}
+
+- (void)didReceiveMemoryWarning {
+    [super didReceiveMemoryWarning];
+
+    // WKWebView's content process is separate. Avoid an immediate reload loop
+    // after iOS signals memory pressure; explicit user action can retry later.
+    self.memoryWarningSinceLastNavigation = YES;
+    self.pendingWebContentRecovery = NO;
+    self.latestCapabilityReport = nil;
+    self.latestDiagnosticsURL = nil;
+    [self.addressField resignFirstResponder];
+
+    self.statusLabel.text = @"Memory is low. Automatic page recovery is paused.";
+    self.statusLabel.accessibilityHint = @"If the page stops, tap Reload after memory pressure has eased.";
 }
 
 - (void)dealloc {
@@ -221,6 +237,12 @@
     if (!self.pendingWebContentRecovery) return;
 
     self.pendingWebContentRecovery = NO;
+    if (self.memoryWarningSinceLastNavigation) {
+        self.statusLabel.text = @"Memory is low. Tap Reload when the device is ready.";
+        self.statusLabel.accessibilityHint = @"Automatic WebKit recovery was paused after an iOS memory warning.";
+        [self updateNavigationButtons];
+        return;
+    }
     [self attemptWebContentRecoveryForWebView:self.webView];
 }
 
@@ -236,6 +258,7 @@
 
     self.recoveryAttemptedURL = nil;
     self.pendingWebContentRecovery = NO;
+    self.memoryWarningSinceLastNavigation = NO;
     [self.compatibilityManager prepareWebView:self.webView forURL:url];
     [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 }
@@ -243,6 +266,7 @@
 - (void)backTapped {
     if (self.webView.canGoBack) {
         self.recoveryAttemptedURL = nil;
+        self.memoryWarningSinceLastNavigation = NO;
         [self.webView goBack];
     }
 }
@@ -250,6 +274,7 @@
 - (void)forwardTapped {
     if (self.webView.canGoForward) {
         self.recoveryAttemptedURL = nil;
+        self.memoryWarningSinceLastNavigation = NO;
         [self.webView goForward];
     }
 }
@@ -265,6 +290,7 @@
         [self updateNavigationButtons];
     } else {
         self.recoveryAttemptedURL = nil;
+        self.memoryWarningSinceLastNavigation = NO;
         [self.webView reload];
     }
 }
@@ -574,6 +600,14 @@
 }
 
 - (void)attemptWebContentRecoveryForWebView:(WKWebView *)webView {
+    if (self.memoryWarningSinceLastNavigation) {
+        self.statusLabel.text = @"Memory is low. Tap Reload when the device is ready.";
+        self.statusLabel.accessibilityHint = @"Automatic recovery is paused after an iOS memory warning.";
+        [self.progressView setHidden:YES];
+        [self updateNavigationButtons];
+        return;
+    }
+
     NSURL *failedURL = webView.URL;
     if (!failedURL || [self.recoveryAttemptedURL isEqual:failedURL]) {
         self.statusLabel.text = @"Page process stopped. Tap Reload to retry.";
@@ -597,6 +631,14 @@
     self.latestCapabilityReport = nil;
     self.latestDiagnosticsURL = nil;
     [self.progressView setHidden:YES];
+
+    if (self.memoryWarningSinceLastNavigation) {
+        self.pendingWebContentRecovery = NO;
+        self.statusLabel.text = @"Page stopped after a memory warning. Tap Reload to retry.";
+        self.statusLabel.accessibilityHint = @"Automatic recovery is paused to avoid repeating memory pressure.";
+        [self updateNavigationButtons];
+        return;
+    }
 
     UIApplicationState state = UIApplication.sharedApplication.applicationState;
     if (self.applicationInBackground || state != UIApplicationStateActive) {
@@ -655,6 +697,9 @@
 
     if (isMainFrameNavigation && (isUserNavigation || targetChanged)) {
         self.recoveryAttemptedURL = nil;
+    }
+    if (isMainFrameNavigation && isUserNavigation) {
+        self.memoryWarningSinceLastNavigation = NO;
     }
     decisionHandler(WKNavigationActionPolicyAllow);
 }
