@@ -399,6 +399,39 @@ int main(void) {
               [[reopenedTabStore allTabs].firstObject[@"url"] length] == 0,
               @"closing the final tab creates one clean blank tab");
 
+
+        NSString *spaSuite = [NSString stringWithFormat:@"TWINBrowserSPARouteTests.%@", [NSUUID UUID].UUIDString];
+        NSUserDefaults *spaDefaults = [[NSUserDefaults alloc] initWithSuiteName:spaSuite];
+        TBBrowserTabStore *spaStore = [[TBBrowserTabStore alloc] initWithUserDefaults:spaDefaults allowsSensitiveURLs:NO];
+        Check([spaStore recordNavigationURL:[NSURL URLWithString:@"https://spa.example/home"]] &&
+              [spaStore recordNavigationURL:[NSURL URLWithString:@"https://spa.example/feed"]] &&
+              [spaStore recordNavigationURL:[NSURL URLWithString:@"https://spa.example/watch/first"]],
+              @"single-page app URL routes are added to tab history");
+        Check([spaStore replaceCurrentNavigationURL:[NSURL URLWithString:@"https://spa.example/watch/second"]],
+              @"replaceState updates the current URL-history entry");
+        NSString *spaHistory = [spaStore allTabs].firstObject[@"history"];
+        Check([spaHistory containsString:@"/watch/second"] &&
+              ![spaHistory containsString:@"/watch/first"],
+              @"replaced SPA route is saved without retaining the superseded URL");
+        Check([[spaStore goBackURL].absoluteString isEqualToString:@"https://spa.example/feed"] &&
+              [spaStore moveHistoryIndexToURL:[NSURL URLWithString:@"https://spa.example/home"]] &&
+              [spaStore moveHistoryIndexToURL:[NSURL URLWithString:@"https://spa.example/feed"]] &&
+              [spaStore moveHistoryIndexToURL:[NSURL URLWithString:@"https://spa.example/watch/second"]],
+              @"SPA popstate traversal can move both backward and forward across known routes");
+        NSURL *protectedSPARoute = [NSURL URLWithString:@"https://spa.example/callback?access_token=secret"];
+        Check([spaStore replaceCurrentNavigationURL:protectedSPARoute] &&
+              ![[spaStore allTabs].firstObject[@"history"] containsString:@"access_token"] &&
+              [[spaStore allTabs].firstObject[@"history"] containsString:@"__TWIN_UNRESTORABLE_ENTRY__"],
+              @"replaceState never persists a sensitive SPA route in a normal tab");
+        TBBrowserTabStore *privateSPARouteStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
+        Check([privateSPARouteStore recordNavigationURL:[NSURL URLWithString:@"https://spa.example/home"]] &&
+              [privateSPARouteStore recordNavigationURL:protectedSPARoute] &&
+              [privateSPARouteStore moveHistoryIndexToURL:[NSURL URLWithString:@"https://spa.example/home"]] &&
+              [privateSPARouteStore moveHistoryIndexToURL:protectedSPARoute] &&
+              [[privateSPARouteStore allTabs].firstObject[@"history"] containsString:@"access_token"],
+              @"sensitive SPA routes remain available only in the volatile private tab store");
+        [spaDefaults removePersistentDomainForName:spaSuite];
+
         NSString *historyLimitSuite = [NSString stringWithFormat:@"TWINBrowserTabHistoryLimitTests.%@", [NSUUID UUID].UUIDString];
         NSUserDefaults *historyLimitDefaults = [[NSUserDefaults alloc] initWithSuiteName:historyLimitSuite];
         TBBrowserTabStore *historyLimitStore = [[TBBrowserTabStore alloc] initWithUserDefaults:historyLimitDefaults allowsSensitiveURLs:NO];

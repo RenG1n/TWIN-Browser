@@ -128,6 +128,12 @@ A public GitHub repository is still publicly readable and can be downloaded. The
 - If iOS 12 WebKit reports that a main-frame response cannot be displayed, TWIN cancels the navigation and explains the limitation instead of leaving a blank or stuck page.
 - For direct, user-tapped GET links that WKWebView cannot preview, TWIN offers a bounded in-app download (public HTTP/HTTPS file, up to 25 MB) or explicit Safari handoff. The in-app downloader uses a cookie-free, credential-free ephemeral URLSession, validates up to five redirects, and removes temporary files after the share sheet closes. An active transfer can be canceled from the browser menu. Form submissions and script-initiated responses do not qualify; downloads and external handoff are disabled in Private Browsing.
 
+## Single-page application history
+
+- The browser installs a main-frame-only, document-start WebKit bridge that observes URL changes made through `history.pushState`, `history.replaceState`, `popstate`, and fragment navigation. The bridge sends only an event type; native code reads the active WebView's actual HTTP/HTTPS URL.
+- SPA route changes now update the address field, active tab title/URL, and per-tab Back/Forward cursor. The same URL privacy rules apply: sensitive routes are represented by a non-restorable marker in normal tabs and remain in memory only during Private Browsing.
+- This is URL-history synchronization, not full JavaScript or form-state preservation. Routes that reuse an identical URL with different application state cannot be distinguished by a URL-only history store.
+
 ## Private Browsing
 - When the app resigns active during a private session, an opaque privacy screen covers the browser window to keep page content out of the app switcher snapshot. The cover is removed when TWIN becomes active again.
 - User-clicked `mailto:`, `tel:`, and `sms:` handoffs are blocked while a private session is active, preventing private-page context from being passed to another app.

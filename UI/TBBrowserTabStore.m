@@ -284,6 +284,64 @@ static NSString * const TBBrowserUnrestorableHistoryMarker = @"__TWIN_UNRESTORAB
     return YES;
 }
 
+
+- (BOOL)replaceCurrentNavigationURL:(NSURL *)url {
+    if (![self.addressParser isSupportedWebNavigationURL:url] ||
+        url.absoluteString.length > TBBrowserMaximumURLLength) return NO;
+    NSUInteger tabIndex = [self indexOfTabIdentifier:self.activeIdentifier];
+    if (tabIndex == NSNotFound) return NO;
+
+    NSMutableArray<NSString *> *history = [[self historyURLsForTabAtIndex:tabIndex] mutableCopy];
+    NSInteger historyIndex = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
+    if (historyIndex < 0 || history.count == 0) return [self recordNavigationURL:url];
+
+    BOOL isRestorable = self.allowsSensitiveURLs || [self.addressParser isSafeToShareURL:url];
+    NSString *urlString = isRestorable ? url.absoluteString : TBBrowserUnrestorableHistoryMarker;
+    history[(NSUInteger)historyIndex] = urlString;
+
+    // Consecutive identical URLs cannot represent distinct URL-only history states.
+    if (historyIndex > 0 && [history[(NSUInteger)(historyIndex - 1)] isEqualToString:urlString]) {
+        [history removeObjectAtIndex:(NSUInteger)historyIndex];
+        historyIndex -= 1;
+    } else if ((NSUInteger)(historyIndex + 1) < history.count &&
+               [history[(NSUInteger)(historyIndex + 1)] isEqualToString:urlString]) {
+        [history removeObjectAtIndex:(NSUInteger)(historyIndex + 1)];
+    }
+
+    [self saveHistoryURLs:history index:historyIndex tabIndex:tabIndex];
+    return YES;
+}
+
+- (BOOL)moveHistoryIndexToURL:(NSURL *)url {
+    if (![self.addressParser isSupportedWebNavigationURL:url] ||
+        url.absoluteString.length > TBBrowserMaximumURLLength) return NO;
+    NSUInteger tabIndex = [self indexOfTabIdentifier:self.activeIdentifier];
+    if (tabIndex == NSNotFound) return NO;
+
+    NSArray<NSString *> *history = [self historyURLsForTabAtIndex:tabIndex];
+    NSInteger currentIndex = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
+    if (currentIndex < 0 || history.count == 0) return NO;
+
+    BOOL isRestorable = self.allowsSensitiveURLs || [self.addressParser isSafeToShareURL:url];
+    NSString *urlString = isRestorable ? url.absoluteString : TBBrowserUnrestorableHistoryMarker;
+    if ([history[(NSUInteger)currentIndex] isEqualToString:urlString]) return YES;
+
+    for (NSUInteger distance = 1; distance < history.count; distance++) {
+        NSInteger previousIndex = currentIndex - (NSInteger)distance;
+        if (previousIndex >= 0 && [history[(NSUInteger)previousIndex] isEqualToString:urlString]) {
+            [self saveHistoryURLs:history index:previousIndex tabIndex:tabIndex];
+            return YES;
+        }
+
+        NSUInteger nextIndex = (NSUInteger)currentIndex + distance;
+        if (nextIndex < history.count && [history[nextIndex] isEqualToString:urlString]) {
+            [self saveHistoryURLs:history index:(NSInteger)nextIndex tabIndex:tabIndex];
+            return YES;
+        }
+    }
+    return NO;
+}
+
 - (NSInteger)previousRestorableHistoryIndex:(NSArray<NSString *> *)history fromIndex:(NSInteger)index {
     for (NSInteger candidate = index - 1; candidate >= 0; candidate--) {
         if (![history[(NSUInteger)candidate] isEqualToString:TBBrowserUnrestorableHistoryMarker]) return candidate;

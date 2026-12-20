@@ -7,6 +7,17 @@
 #import "TBWebsitePreferencesStore.h"
 #import "TBBrowserTabStore.h"
 
+@interface TBWeakScriptMessageHandler : NSObject <WKScriptMessageHandler>
+@property (nonatomic, weak) id<WKScriptMessageHandler> target;
+@end
+
+@implementation TBWeakScriptMessageHandler
+- (void)userContentController:(WKUserContentController *)userContentController
+      didReceiveScriptMessage:(WKScriptMessage *)message {
+    [self.target userContentController:userContentController didReceiveScriptMessage:message];
+}
+@end
+
 @interface TBBrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
 @property (nonatomic, strong) UIButton *goButton;
@@ -247,6 +258,35 @@
 - (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode {
     WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
     configuration.allowsInlineMediaPlayback = YES;
+
+    WKUserContentController *contentController = [[WKUserContentController alloc] init];
+    TBWeakScriptMessageHandler *messageHandler = [[TBWeakScriptMessageHandler alloc] init];
+    messageHandler.target = self;
+    [contentController addScriptMessageHandler:messageHandler name:@"twinNavigation"];
+
+    // Main-frame-only, ES5-compatible bridge for URL changes inside single-page apps.
+    // It never reads page text, cookies, form values, or JavaScript state.
+    NSString *historySyncScript =
+        @"(function(){try{"
+         "var bridge=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.twinNavigation;"
+         "var h=window.history;"
+         "if(!bridge||!h||window.__twinHistorySyncInstalled){return;}"
+         "window.__twinHistorySyncInstalled=true;"
+         "function notify(action){try{bridge.postMessage({action:action});}catch(e){}}"
+         "var push=h.pushState;"
+         "if(typeof push==='function'){h.pushState=function(){var result=push.apply(this,arguments);notify('push');return result;};}"
+         "var replace=h.replaceState;"
+         "if(typeof replace==='function'){h.replaceState=function(){var result=replace.apply(this,arguments);notify('replace');return result;};}"
+         "window.addEventListener('popstate',function(){notify('traverse');},false);"
+         "window.addEventListener('hashchange',function(){notify('push');},false);"
+         "}catch(e){}})();";
+    WKUserScript *historySyncUserScript = [[WKUserScript alloc]
+        initWithSource:historySyncScript
+        injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+        forMainFrameOnly:YES];
+    [contentController addUserScript:historySyncUserScript];
+    configuration.userContentController = contentController;
+
     if (privateMode) {
         if (!self.privateWebsiteDataStore) {
             self.privateWebsiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
@@ -766,6 +806,49 @@
         return;
     }
     [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+}
+
+- (void)userContentController:(WKUserContentController *)userContentController
+      didReceiveScriptMessage:(WKScriptMessage *)message {
+    if (![message.name isEqualToString:@"twinNavigation"] ||
+        message.webView != self.webView ||
+        !message.frameInfo.isMainFrame ||
+        ![message.body isKindOfClass:[NSDictionary class]]) return;
+
+    NSString *action = message.body[@"action"];
+    NSURL *url = self.webView.URL;
+    if (![self.addressParser isSupportedWebNavigationURL:url] ||
+        url.absoluteString.length > 4096) return;
+
+    BOOL updatedHistory = NO;
+    if ([action isEqualToString:@"push"]) {
+        updatedHistory = [self.activeTabStore recordNavigationURL:url];
+    } else if ([action isEqualToString:@"replace"]) {
+        updatedHistory = [self.activeTabStore replaceCurrentNavigationURL:url];
+    } else if ([action isEqualToString:@"traverse"]) {
+        updatedHistory = [self.activeTabStore moveHistoryIndexToURL:url];
+        if (!updatedHistory) updatedHistory = [self.activeTabStore recordNavigationURL:url];
+    } else {
+        return;
+    }
+    if (!updatedHistory) return;
+
+    NSString *pageTitle = self.webView.title.length ? self.webView.title : @"Loaded";
+    [self.activeTabStore updateActiveTabWithTitle:pageTitle URL:url];
+    self.addressField.text = url.absoluteString;
+
+    // A previous capability report belongs to the old SPA route.
+    self.diagnosticsGeneration += 1;
+    self.diagnosticsInProgress = NO;
+    self.diagnosticsButton.enabled = YES;
+    self.latestCapabilityReport = nil;
+    self.latestDiagnosticsURL = nil;
+
+    TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:url];
+    self.statusLabel.text = self.privateBrowsingEnabled
+        ? [NSString stringWithFormat:@"Private · %@ · %@", pageTitle, profile.siteName]
+        : [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
+    [self updateNavigationButtons];
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {

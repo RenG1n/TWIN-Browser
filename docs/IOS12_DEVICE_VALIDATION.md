@@ -120,7 +120,7 @@ Use non-sensitive test pages and accounts.
 
 ## H. Tabs and session restoration
 
-The current tab implementation intentionally keeps only one live WKWebView. Switching tabs reloads the saved safe URL; it does not preserve in-page JavaScript state, form contents, scroll position, or a tab-specific back/forward stack.
+The current tab implementation intentionally keeps only one live WKWebView. Switching tabs reloads the saved safe URL and restores URL-based Back/Forward history plus an approximate vertical scroll offset. It does not preserve in-page JavaScript state or form contents. URL changes made by single-page apps are synchronized when they use pushState, replaceState, popstate, or fragment navigation.
 
 - [ ] Open a second tab and confirm it starts as a blank page without replacing the first tab's saved URL.
 - [ ] Switch back and forth between two normal tabs; confirm each restores its saved URL, title, Back/Forward history, and vertical scroll offset.
@@ -136,6 +136,13 @@ The current tab implementation intentionally keeps only one live WKWebView. Swit
 - [ ] Scroll each tab to a different vertical position, switch away and back, and confirm the approximate scroll position is restored.
 - [ ] Relaunch after scrolling a normal tab and confirm the position is restored or safely clamped if the page height changed.
 - [ ] Repeat scroll restoration with a private tab; confirm the position exists only during that private session.
+- [ ] Open a test SPA that calls `history.pushState`; confirm the address field, tab metadata, and Back/Forward buttons reflect the new route.
+- [ ] Test `history.replaceState`; confirm the current route is replaced rather than adding a second Back entry.
+- [ ] Use Back/Forward gestures on a page that changes routes with `popstate`; confirm the per-tab history cursor follows the current URL.
+- [ ] Click an in-page fragment link and confirm the URL and Back/Forward state update.
+- [ ] Repeat SPA route changes with a dummy `access_token` query or fragment; confirm the value is absent from normal persistent tab history and remains only in the volatile private session.
+- [ ] Switch away from an SPA tab and return; confirm its last safe route and URL-based history are restored, while unsaved application state is not assumed to survive.
+
 - [ ] Open five tabs and confirm the New Tab action is unavailable or the browser explains the five-tab limit.
 - [ ] Close the active tab and confirm another remaining tab becomes active.
 - [ ] Close the final tab and confirm one clean blank tab remains.
