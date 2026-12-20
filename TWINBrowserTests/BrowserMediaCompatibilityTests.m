@@ -38,7 +38,7 @@
         XCTAssertNil(initialError);
         XCTAssertEqualObjects(initialResult, @YES);
 
-        NSString *insertVideo = @"var v=document.createElement('video');v.id='dynamic';document.body.appendChild(v);'inserted';";
+        NSString *insertVideo = @"var wrapper=document.createElement('div');wrapper.id='dynamic-wrapper';var v=document.createElement('video');v.id='dynamic';wrapper.appendChild(v);document.body.appendChild(wrapper);'inserted';";
         [webView evaluateJavaScript:insertVideo completionHandler:^(id insertResult, NSError *insertError) {
             XCTAssertNil(insertError);
             dispatch_async(dispatch_get_main_queue(), ^{
@@ -46,6 +46,10 @@
                 [webView evaluateJavaScript:dynamicCheck completionHandler:^(id dynamicResult, NSError *dynamicError) {
                     XCTAssertNil(dynamicError);
                     XCTAssertEqualObjects(dynamicResult, @YES);
+                    [webView evaluateJavaScript:@"document.getElementById('dynamic').paused && !document.getElementById('dynamic').autoplay" completionHandler:^(id playbackState, NSError *playbackError) {
+                        XCTAssertNil(playbackError);
+                        XCTAssertEqualObjects(playbackState, @YES);
+                    }];
 
                     [webView evaluateJavaScript:[BrowserMediaCompatibility capabilityReportScript] completionHandler:^(id reportResult, NSError *reportError) {
                         XCTAssertNil(reportError);
