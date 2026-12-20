@@ -26,6 +26,7 @@
 @property (nonatomic, strong, nullable) TBBrowserTabStore *privateTabStore;
 @property (nonatomic, strong, nullable) WKWebsiteDataStore *privateWebsiteDataStore;
 @property (nonatomic, strong) UIButton *tabsButton;
+@property (nonatomic, strong) TBFileDownloadManager *fileDownloadManager;
 @property (nonatomic, assign) BOOL observingProgress;
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
@@ -74,6 +75,7 @@
     self.historyStore = [[TBHistoryStore alloc] init];
     self.websitePreferencesStore = [[TBWebsitePreferencesStore alloc] init];
     self.normalTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:[NSUserDefaults standardUserDefaults] allowsSensitiveURLs:NO];
+    self.fileDownloadManager = [[TBFileDownloadManager alloc] init];
     self.applicationInBackground = UIApplication.sharedApplication.applicationState == UIApplicationStateBackground;
     NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
     [notificationCenter addObserver:self selector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
@@ -299,6 +301,7 @@
 - (void)applyPrivateBrowsingMode:(BOOL)enabled {
     if (self.privateBrowsingEnabled == enabled) return;
 
+    if (enabled) [self.fileDownloadManager cancelCurrentDownload];
     [self rollbackPendingTabHistoryTraversal];
     [self saveCurrentTabSnapshot];
     NSURL *currentURL = self.webView.URL;
@@ -1787,22 +1790,46 @@
     decisionHandler(WKNavigationResponsePolicyAllow);
 }
 
+- (void)presentDownloadedFileAtURL:(NSURL *)fileURL {
+    if (!fileURL || !self.view.window || self.privateBrowsingEnabled) {
+        [self.fileDownloadManager removeDownloadedFileAtURL:fileURL];
+        if (!self.privateBrowsingEnabled) self.statusLabel.text = @"The downloaded file could not be opened.";
+        return;
+    }
+
+    UIActivityViewController *activity = [[UIActivityViewController alloc] initWithActivityItems:@[fileURL]
+                                                                           applicationActivities:nil];
+    __weak typeof(self) weakSelf = self;
+    activity.completionWithItemsHandler = ^(UIActivityType activityType, BOOL completed, NSArray *returnedItems, NSError *activityError) {
+        [weakSelf.fileDownloadManager removeDownloadedFileAtURL:fileURL];
+        if (!weakSelf) return;
+        weakSelf.statusLabel.text = activityError
+            ? @"The file could not be shared."
+            : (completed ? @"The downloaded file was shared." : @"The downloaded file was not shared.");
+    };
+    if (activity.popoverPresentationController) {
+        activity.popoverPresentationController.sourceView = self.privacyButton;
+        activity.popoverPresentationController.sourceRect = self.privacyButton.bounds;
+    }
+    [self presentViewController:activity animated:YES completion:nil];
+}
+
 - (void)presentUnsupportedResponseForURL:(NSURL *)url mayOfferSafari:(BOOL)mayOfferSafari {
     if (self.privateBrowsingEnabled) {
         self.statusLabel.text = @"This file type cannot be previewed in Private Browsing.";
-        self.statusLabel.accessibilityHint = @"External browser handoff is disabled during a private session.";
+        self.statusLabel.accessibilityHint = @"Downloads and external browser handoff are disabled during a private session.";
         return;
     }
 
     if (!mayOfferSafari) {
-        self.statusLabel.text = @"This file type cannot be previewed. Open a direct file link in Safari if needed.";
-        self.statusLabel.accessibilityHint = @"External opening is offered only for a direct, user-tapped GET link.";
+        self.statusLabel.text = @"This file type cannot be previewed. Only direct, user-tapped GET links can be downloaded or opened externally.";
+        self.statusLabel.accessibilityHint = @"Form submissions and script-initiated downloads are not handed off.";
         return;
     }
 
     if (![self.addressParser isSupportedWebNavigationURL:url] ||
         ![self.addressParser isSafeToShareURL:url]) {
-        self.statusLabel.text = @"This file cannot be previewed. External opening was blocked for safety.";
+        self.statusLabel.text = @"This file cannot be downloaded or opened externally because its URL is unsafe.";
         self.statusLabel.accessibilityHint = @"The file URL is unsupported or contains sensitive sign-in data.";
         return;
     }
@@ -1814,13 +1841,46 @@
     }
 
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Can't preview this file"
-                                                                   message:@"TWIN Browser on iOS 12 cannot display this response. Open the file in Safari instead?"
+                                                                   message:@"Download a public file in TWIN Browser (up to 25 MB), or open it in Safari. TWIN does not send website cookies or saved credentials with downloads."
                                                             preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
                                               style:UIAlertActionStyleCancel
                                             handler:nil]];
     __weak typeof(self) weakSelf = self;
     NSURL *safeURL = [url copy];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Download in TWIN"
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+        TBBrowserViewController *strongSelf = weakSelf;
+        if (!strongSelf ||
+            strongSelf.privateBrowsingEnabled ||
+            ![strongSelf.addressParser isSupportedWebNavigationURL:safeURL] ||
+            ![strongSelf.addressParser isSafeToShareURL:safeURL]) {
+            if (strongSelf) strongSelf.statusLabel.text = @"Download was blocked for safety.";
+            return;
+        }
+
+        strongSelf.statusLabel.text = @"Downloading file (25 MB maximum)…";
+        [strongSelf.fileDownloadManager downloadFileAtURL:safeURL completion:^(NSURL *fileURL, NSError *error) {
+            TBBrowserViewController *currentSelf = weakSelf;
+            if (!currentSelf) {
+                if (fileURL) [self.fileDownloadManager removeDownloadedFileAtURL:fileURL];
+                return;
+            }
+            if (currentSelf.privateBrowsingEnabled) {
+                [currentSelf.fileDownloadManager removeDownloadedFileAtURL:fileURL];
+                currentSelf.statusLabel.text = @"The download was canceled when Private Browsing started.";
+                return;
+            }
+            if (error || !fileURL) {
+                currentSelf.statusLabel.text = error.localizedDescription ?: @"The file could not be downloaded.";
+                currentSelf.statusLabel.accessibilityHint = @"Check the connection, redirect destination, and 25 MB size limit.";
+                return;
+            }
+            currentSelf.statusLabel.text = @"Download complete. Choose where to save or open the file.";
+            [currentSelf presentDownloadedFileAtURL:fileURL];
+        }];
+    }]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Open in Safari"
                                               style:UIAlertActionStyleDefault
                                             handler:^(UIAlertAction *action) {
@@ -1829,7 +1889,7 @@
             strongSelf.privateBrowsingEnabled ||
             ![strongSelf.addressParser isSupportedWebNavigationURL:safeURL] ||
             ![strongSelf.addressParser isSafeToShareURL:safeURL]) {
-            strongSelf.statusLabel.text = @"External opening was blocked for safety.";
+            if (strongSelf) strongSelf.statusLabel.text = @"External opening was blocked for safety.";
             return;
         }
 
