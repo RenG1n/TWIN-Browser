@@ -117,7 +117,7 @@ class BrowserPrivacyContractTests(unittest.TestCase):
             "- (void)applyWebsitePreferencesForURL:", 1
         )[0]
         self.assertIn("if (!self.privateBrowsingEnabled)", menu)
-        private_actions = menu.split("if (!self.privateBrowsingEnabled)", 1)[1].split(
+        private_actions = menu.split("if (!self.privateBrowsingEnabled) {")[-1].split(
             "\n    }", 1
         )[0]
         for action in (
