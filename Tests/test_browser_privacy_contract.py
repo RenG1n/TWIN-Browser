@@ -36,8 +36,9 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         clear_method = CONTROLLER.split("- (void)clearAllWebsiteData", 1)[1].split(
             "\n- (void)", 1
         )[0]
-        self.assertIn("latestCapabilityReport = nil", clear_method)
-        self.assertIn("latestDiagnosticsURL = nil", clear_method)
+        self.assertIn("self.diagnosticsGeneration += 1", clear_method)
+        self.assertIn("self.diagnosticsInProgress = NO", clear_method)
+        self.assertIn("self.diagnosticsButton.enabled = YES", clear_method)
         self.assertIn("dispatch_get_main_queue()", clear_method)
 
     def test_clear_does_not_reset_search_engine_preference(self):

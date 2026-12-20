@@ -1525,6 +1525,10 @@
 }
 
 - (void)clearWebsiteDataForHost:(NSString *)host {
+    self.diagnosticsGeneration += 1;
+    self.diagnosticsInProgress = NO;
+    self.diagnosticsButton.enabled = YES;
+
     NSString *normalizedHost = host.lowercaseString;
     if ([normalizedHost hasSuffix:@"."]) {
         normalizedHost = [normalizedHost substringToIndex:normalizedHost.length - 1];
@@ -1582,6 +1586,10 @@
 }
 
 - (void)clearAllWebsiteData {
+    self.diagnosticsGeneration += 1;
+    self.diagnosticsInProgress = NO;
+    self.diagnosticsButton.enabled = YES;
+
     WKWebsiteDataStore *dataStore = self.webView.configuration.websiteDataStore;
     NSSet<NSString *> *dataTypes = [WKWebsiteDataStore allWebsiteDataTypes];
     __weak typeof(self) weakSelf = self;

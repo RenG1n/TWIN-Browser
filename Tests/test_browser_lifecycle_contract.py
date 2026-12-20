@@ -14,7 +14,8 @@ class BrowserLifecycleContractTests(unittest.TestCase):
         )[0]
         self.assertIn("self.memoryWarningSinceLastNavigation = YES", memory_handler)
         self.assertIn("self.pendingWebContentRecovery = NO", memory_handler)
-        self.assertIn("self.latestCapabilityReport = nil", memory_handler)
+        self.assertIn("self.diagnosticsGeneration += 1", memory_handler)
+        self.assertIn("self.diagnosticsInProgress = NO", memory_handler)
 
         process_handler = CONTROLLER.split(
             "- (void)webViewWebContentProcessDidTerminate:", 1
