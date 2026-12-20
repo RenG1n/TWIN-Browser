@@ -15,6 +15,7 @@ xcrun --sdk macosx clang \
   UI/TBHistoryStore.m \
   UI/TBWebsitePreferencesStore.m \
   UI/TBBrowserTabStore.m \
+  UI/TBFileDownloadManager.m \
   Compatibility/TBSiteDetector.m \
   Compatibility/TBCompatibilitySignalAnalyzer.m \
   Tests/TBAddressParserSmokeTests.m \
