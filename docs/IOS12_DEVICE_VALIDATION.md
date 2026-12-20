@@ -60,6 +60,8 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 - [ ] Open a test URL containing a dummy `access_token` or `code` query parameter; confirm sharing is blocked and no share sheet appears.
 - [ ] Open a test URL with a dummy `refresh_token` fragment parameter; confirm sharing is blocked.
 - [ ] Confirm ordinary non-sensitive query parameters and fragments remain shareable.
+- [ ] Follow a test link to a response type that WKWebView cannot display; confirm TWIN explains the limitation and offers Safari only after explicit confirmation.
+- [ ] Repeat with a sensitive authentication/query URL and in Private Browsing; confirm Safari handoff is unavailable in both cases.
 - [ ] In normal mode, open a safe HTTPS page in Safari using the browser menu.
 - [ ] Confirm the Safari handoff action is hidden in Private Browsing.
 - [ ] Confirm the native Share page action is hidden in Private Browsing so the current URL is not offered to external apps.
