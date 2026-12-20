@@ -427,7 +427,28 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
         NSString *host = itemURL.host ?: @"";
         NSString *buttonTitle = host.length > 0 ? [NSString stringWithFormat:@"%@  ·  %@", itemTitle, host] : itemTitle;
         [sheet addAction:[UIAlertAction actionWithTitle:buttonTitle style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-            [self loadAddress:item[@"url"]];
+            if (isHistory) {
+                [self loadAddress:item[@"url"]];
+                return;
+            }
+
+            UIAlertController *bookmarkActions = [UIAlertController alertControllerWithTitle:itemTitle message:host preferredStyle:UIAlertControllerStyleActionSheet];
+            [bookmarkActions addAction:[UIAlertAction actionWithTitle:@"Open Bookmark" style:UIAlertActionStyleDefault handler:^(UIAlertAction *openAction) {
+                [self loadAddress:item[@"url"]];
+            }]];
+            [bookmarkActions addAction:[UIAlertAction actionWithTitle:@"Remove Bookmark" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *removeAction) {
+                if (![[BrowserLibraryStore sharedStore] removeBookmarkURL:item[@"url"]]) {
+                    [self showNavigationError:@"This bookmark could not be removed."];
+                }
+            }]];
+            [bookmarkActions addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+            UIPopoverPresentationController *bookmarkPopover = bookmarkActions.popoverPresentationController;
+            if (bookmarkPopover) {
+                bookmarkPopover.sourceView = self.view;
+                bookmarkPopover.sourceRect = CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1);
+                bookmarkPopover.permittedArrowDirections = 0;
+            }
+            [self presentViewController:bookmarkActions animated:YES completion:nil];
         }]];
     }
     if (isHistory) {
