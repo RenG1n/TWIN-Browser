@@ -338,36 +338,42 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+    if (webView != self.webView) return;
     self.progressView.hidden = NO;
     self.progressView.progress = 0;
     [self updateNavigationButtons];
 }
 
 - (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation {
+    if (webView != self.webView) return;
     self.addressField.text = webView.URL.absoluteString;
     [self updateNavigationButtons];
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    [[BrowserLibraryStore sharedStore] recordVisitToURL:webView.URL.absoluteString title:webView.title];
+    if (webView != self.webView) return;
     self.addressField.text = webView.URL.absoluteString;
     self.progressView.hidden = YES;
-    [[BrowserLibraryStore sharedStore] recordVisitToURL:webView.URL.absoluteString title:webView.title];
     [self updateNavigationButtons];
 }
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if (webView != self.webView) return;
     self.progressView.hidden = YES;
     if (error.code != NSURLErrorCancelled) [self showNavigationError:error.localizedDescription];
     [self updateNavigationButtons];
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    if (webView != self.webView) return;
     self.progressView.hidden = YES;
     if (error.code != NSURLErrorCancelled) [self showNavigationError:error.localizedDescription];
     [self updateNavigationButtons];
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    if (webView != self.webView) return;
     [self showNavigationError:@"The page process stopped unexpectedly. Reload the page to continue."];
     [self updateNavigationButtons];
 }
