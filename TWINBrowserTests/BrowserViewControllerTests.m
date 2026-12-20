@@ -108,6 +108,8 @@
 
     UITextField *addressField = (UITextField *)[self viewOfClass:UITextField.class inView:controller.view];
     XCTAssertNotNil(addressField, @"The browser must expose an address and search field.");
+    XCTAssertEqual(addressField.keyboardType, UIKeyboardTypeWebSearch,
+                   @"The address field must make spaces easy to enter for multi-word searches.");
     XCTAssertEqualObjects(addressField.leftView.accessibilityLabel, @"Home");
     XCTAssertEqualObjects(addressField.rightView.accessibilityLabel, @"Search engine");
     XCTAssertNotNil([self viewOfClass:UIProgressView.class inView:controller.view],

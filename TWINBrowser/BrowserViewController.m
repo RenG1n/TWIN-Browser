@@ -66,7 +66,9 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
     self.addressField.placeholder = @"Search or enter website";
     self.addressField.autocapitalizationType = UITextAutocapitalizationTypeNone;
     self.addressField.autocorrectionType = UITextAutocorrectionTypeNo;
-    self.addressField.keyboardType = UIKeyboardTypeURL;
+    // Web-search layout keeps the space key available for multi-word searches
+    // while still allowing users to enter full website addresses.
+    self.addressField.keyboardType = UIKeyboardTypeWebSearch;
     self.addressField.returnKeyType = UIReturnKeyGo;
     self.addressField.clearButtonMode = UITextFieldViewModeWhileEditing;
     self.addressField.delegate = self;
