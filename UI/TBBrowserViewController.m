@@ -784,7 +784,10 @@
 - (NSString *)diagnosticTextForReport:(NSDictionary *)report key:(NSString *)key {
     id value = report[key];
     if ([value isKindOfClass:[NSNumber class]]) return [value boolValue] ? @"Available" : @"Unavailable";
-    if ([value isKindOfClass:[NSString class]] && [(NSString *)value length] > 0) return value;
+    if ([value isKindOfClass:[NSString class]]) {
+        NSString *text = [(NSString *)value stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        return text.length > 0 ? text : @"Not declared";
+    }
     return @"Not reported";
 }
 
@@ -1436,7 +1439,11 @@
     if (pageURL.host.length) [message appendFormat:@"\nHost: %@", pageURL.host];
 
     [message appendFormat:
-        @"\n\nJavaScript / APIs\nFetch: %@\nPromise: %@\nURLSearchParams: %@\nWebAssembly: %@\nIntersectionObserver: %@\nResizeObserver: %@\nMutationObserver: %@\nrequestAnimationFrame: %@\nCSS.supports: %@\nHistory API: %@\nWebGL: %@\nlocalStorage: %@\nsessionStorage: %@\nService Worker: %@\nIndexedDB: %@\n\nMedia\nMedia Source Extensions: %@\nMSE H.264: %@\nHLS declaration: %@\nMP4 declaration: %@",
+        @"\\n\\nJavaScript / APIs\\nFetch: %@\\nPromise: %@\\nURLSearchParams: %@\\nWebAssembly: %@\\nIntersectionObserver: %@\\nResizeObserver: %@\\nMutationObserver: %@\\nrequestAnimationFrame: %@\\nCSS.supports: %@\\nHistory API: %@\\nWebGL 1: %@\\nWebGL 2: %@\\nlocalStorage: %@\\nsessionStorage: %@\\nService Worker: %@\\nIndexedDB: %@"
+        @"\\n\\nVideo / streaming signals\\nVideo element: %@\\nInline playback: %@\\nNative fullscreen API: %@\\nPicture in Picture: %@\\nVideo frame callback: %@\\nMediaRecorder: %@\\nWebRTC: %@\\nMedia Session: %@"
+        @"\\n\\nNative codec declarations\\nHLS: %@\\nHLS alternate MIME: %@\\nMP4 H.264 baseline: %@\\nMP4 H.264 high: %@\\nAAC in MP4: %@\\nWebM VP8: %@\\nWebM VP9: %@"
+        @"\\n\\nMedia Source Extensions\\nMSE: %@\\nMSE H.264 baseline: %@\\nMSE H.264 high: %@\\nMSE AAC: %@\\nMSE VP9 in MP4: %@\\nMSE VP9 in WebM: %@"
+        @"\\n\\nThese are browser capability declarations only. They do not prove that a website or a particular stream will play.",
         [self diagnosticTextForReport:report key:@"fetch"],
         [self diagnosticTextForReport:report key:@"promise"],
         [self diagnosticTextForReport:report key:@"urlSearchParams"],
@@ -1448,14 +1455,32 @@
         [self diagnosticTextForReport:report key:@"cssSupports"],
         [self diagnosticTextForReport:report key:@"historyPushState"],
         [self diagnosticTextForReport:report key:@"webgl"],
+        [self diagnosticTextForReport:report key:@"webgl2"],
         [self diagnosticTextForReport:report key:@"localStorage"],
         [self diagnosticTextForReport:report key:@"sessionStorage"],
         [self diagnosticTextForReport:report key:@"serviceWorker"],
         [self diagnosticTextForReport:report key:@"indexedDB"],
+        [self diagnosticTextForReport:report key:@"videoElement"],
+        [self diagnosticTextForReport:report key:@"playsInline"],
+        [self diagnosticTextForReport:report key:@"webkitEnterFullscreen"],
+        [self diagnosticTextForReport:report key:@"pictureInPicture"],
+        [self diagnosticTextForReport:report key:@"requestVideoFrameCallback"],
+        [self diagnosticTextForReport:report key:@"mediaRecorder"],
+        [self diagnosticTextForReport:report key:@"webRTC"],
+        [self diagnosticTextForReport:report key:@"mediaSession"],
+        [self diagnosticTextForReport:report key:@"hls"],
+        [self diagnosticTextForReport:report key:@"hlsXmpegurl"],
+        [self diagnosticTextForReport:report key:@"mp4"],
+        [self diagnosticTextForReport:report key:@"mp4H264High"],
+        [self diagnosticTextForReport:report key:@"aac"],
+        [self diagnosticTextForReport:report key:@"webmVP8"],
+        [self diagnosticTextForReport:report key:@"webmVP9"],
         [self diagnosticTextForReport:report key:@"mediaSource"],
         [self diagnosticTextForReport:report key:@"mseH264"],
-        [self diagnosticTextForReport:report key:@"hls"],
-        [self diagnosticTextForReport:report key:@"mp4"]];
+        [self diagnosticTextForReport:report key:@"mseH264High"],
+        [self diagnosticTextForReport:report key:@"mseAAC"],
+        [self diagnosticTextForReport:report key:@"mseVP9"],
+        [self diagnosticTextForReport:report key:@"mseWebMVP9"]];
 
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Page compatibility"
                                                                    message:message
