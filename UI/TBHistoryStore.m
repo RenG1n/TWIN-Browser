@@ -44,6 +44,13 @@ static const NSUInteger TBHistoryMaximumURLLength = 4096;
         NSString *name = item.name.lowercaseString;
         if ([sensitiveQueryNames containsObject:name]) return nil;
     }
+    if (components.fragment.length > 0) {
+        NSURLComponents *fragmentComponents = [NSURLComponents componentsWithString:
+            [@"https://fragment.invalid/?" stringByAppendingString:components.fragment]];
+        for (NSURLQueryItem *item in fragmentComponents.queryItems) {
+            if ([sensitiveQueryNames containsObject:item.name.lowercaseString]) return nil;
+        }
+    }
     return components;
 }
 

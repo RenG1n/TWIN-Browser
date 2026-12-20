@@ -35,6 +35,26 @@ static const NSUInteger TBBookmarkMaximumURLLength = 4096;
         components.user.length > 0 || components.password.length > 0) {
         return nil;
     }
+    static NSSet<NSString *> *sensitiveQueryNames;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        sensitiveQueryNames = [NSSet setWithArray:@[
+            @"access_token", @"refresh_token", @"id_token", @"token", @"auth",
+            @"authorization", @"code", @"state", @"session", @"sessionid",
+            @"password", @"passwd", @"secret", @"api_key", @"apikey",
+            @"signature", @"sig", @"ticket", @"jwt", @"sso"
+        ]];
+    });
+    for (NSURLQueryItem *item in components.queryItems) {
+        if ([sensitiveQueryNames containsObject:item.name.lowercaseString]) return nil;
+    }
+    if (components.fragment.length > 0) {
+        NSURLComponents *fragmentComponents = [NSURLComponents componentsWithString:
+            [@"https://fragment.invalid/?" stringByAppendingString:components.fragment]];
+        for (NSURLQueryItem *item in fragmentComponents.queryItems) {
+            if ([sensitiveQueryNames containsObject:item.name.lowercaseString]) return nil;
+        }
+    }
     return components;
 }
 
