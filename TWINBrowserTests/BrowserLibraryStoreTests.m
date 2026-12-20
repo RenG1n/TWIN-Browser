@@ -96,7 +96,7 @@
 - (void)testCorruptStoredHistoryEntriesAreIgnoredAndTitlesAreNormalized {
     NSArray *corruptEntries = @[
         @"not a dictionary",
-        @{@"url": [NSNull null], @"title": @"Missing URL"},
+        @{@"url": @42, @"title": @"Non-string URL"},
         @{@"url": @"javascript:alert(1)", @"title": @"Unsafe URL"},
         @{@"url": @"https://example.com:65536", @"title": @"Invalid port"},
         @{@"url": @"https://example.com/valid", @"title": @42, @"visitedAt": @"not a date"}
