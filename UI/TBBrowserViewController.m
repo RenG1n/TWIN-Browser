@@ -45,7 +45,7 @@
     self.addressField.borderStyle = UITextBorderStyleRoundedRect;
     self.addressField.autocapitalizationType = UITextAutocapitalizationTypeNone;
     self.addressField.autocorrectionType = UITextAutocorrectionTypeNo;
-    self.addressField.keyboardType = UIKeyboardTypeURL;
+    self.addressField.keyboardType = UIKeyboardTypeWebSearch;
     self.addressField.returnKeyType = UIReturnKeyGo;
     self.addressField.clearButtonMode = UITextFieldViewModeWhileEditing;
     self.addressField.placeholder = @"Search or enter website";
