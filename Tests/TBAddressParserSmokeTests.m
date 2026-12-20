@@ -343,10 +343,18 @@ int main(void) {
         }
         Check(allHistoryRecorded && [tabStore canGoBack] && ![tabStore canGoForward],
               @"per-tab navigation history records sequential web pages");
+        NSURL *peekBackURL = [tabStore peekBackURL];
+        Check([peekBackURL.host isEqualToString:@"history-b.example"] &&
+              ![tabStore canGoForward],
+              @"peeking at Back leaves the tab history cursor unchanged");
         NSURL *backURL = [tabStore goBackURL];
         Check([backURL.host isEqualToString:@"history-b.example"] &&
               [tabStore canGoForward],
               @"per-tab Back moves to the previous entry and enables Forward");
+        NSURL *peekForwardURL = [tabStore peekForwardURL];
+        Check([peekForwardURL.host isEqualToString:@"history-c.example"] &&
+              [tabStore canGoForward],
+              @"peeking at Forward leaves the tab history cursor unchanged");
         NSURL *forwardURL = [tabStore goForwardURL];
         Check([forwardURL.host isEqualToString:@"history-c.example"] &&
               ![tabStore canGoForward],

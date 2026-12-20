@@ -119,6 +119,29 @@ class BrowserTabsContractTests(unittest.TestCase):
         self.assertIn("[self.activeTabStore goBackURL]", CONTROLLER)
         self.assertIn("[self.activeTabStore goForwardURL]", CONTROLLER)
 
+    def test_back_forward_uses_the_live_webkit_stack_only_for_an_exact_url_match(self):
+        helper = CONTROLLER.split(
+            "- (BOOL)traverseLiveWebViewHistoryToURL:", 1
+        )[1].split("\n- (void)", 1)[0]
+        self.assertIn("backForwardList.backItem", helper)
+        self.assertIn("backForwardList.forwardItem", helper)
+        self.assertIn("targetItem.URL isEqual:url", helper)
+        self.assertIn("[self.webView goBack]", helper)
+        self.assertIn("[self.webView goForward]", helper)
+        back = CONTROLLER.split("- (void)backTapped {", 1)[1].split(
+            "- (void)forwardTapped", 1
+        )[0]
+        forward = CONTROLLER.split("- (void)forwardTapped {", 1)[1].split(
+            "- (void)loadURLFromCurrentTabHistory:", 1
+        )[0]
+        self.assertIn("[self.activeTabStore peekBackURL]", back)
+        self.assertIn("traverseLiveWebViewHistoryToURL:targetURL direction:@\"back\"", back)
+        self.assertIn("[self.activeTabStore goBackURL]", back)
+        self.assertIn("[self.activeTabStore peekForwardURL]", forward)
+        self.assertIn("traverseLiveWebViewHistoryToURL:targetURL direction:@\"forward\"", forward)
+        self.assertIn("[self.activeTabStore goForwardURL]", forward)
+        self.assertIn("liveHistoryTraversalNavigation", CONTROLLER)
+
     def test_navigation_buttons_follow_the_active_tab_history_not_the_discarded_webview(self):
         method = CONTROLLER.split("- (void)updateNavigationButtons {", 1)[1].split(
             "\n- (void)", 1

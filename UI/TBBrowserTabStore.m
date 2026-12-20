@@ -372,6 +372,27 @@ static NSString * const TBBrowserUnrestorableHistoryMarker = @"__TWIN_UNRESTORAB
     return index >= 0 && [self nextRestorableHistoryIndex:history fromIndex:index] != NSNotFound;
 }
 
+
+- (nullable NSURL *)peekBackURL {
+    NSUInteger tabIndex = [self indexOfTabIdentifier:self.activeIdentifier];
+    if (tabIndex == NSNotFound) return nil;
+    NSArray<NSString *> *history = [self historyURLsForTabAtIndex:tabIndex];
+    NSInteger index = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
+    NSInteger previousIndex = [self previousRestorableHistoryIndex:history fromIndex:index];
+    if (previousIndex == NSNotFound) return nil;
+    return [NSURL URLWithString:history[(NSUInteger)previousIndex]];
+}
+
+- (nullable NSURL *)peekForwardURL {
+    NSUInteger tabIndex = [self indexOfTabIdentifier:self.activeIdentifier];
+    if (tabIndex == NSNotFound) return nil;
+    NSArray<NSString *> *history = [self historyURLsForTabAtIndex:tabIndex];
+    NSInteger index = [self historyIndexForTabAtIndex:tabIndex historyCount:history.count];
+    NSInteger nextIndex = [self nextRestorableHistoryIndex:history fromIndex:index];
+    if (nextIndex == NSNotFound) return nil;
+    return [NSURL URLWithString:history[(NSUInteger)nextIndex]];
+}
+
 - (nullable NSURL *)goBackURL {
     NSUInteger tabIndex = [self indexOfTabIdentifier:self.activeIdentifier];
     if (tabIndex == NSNotFound) return nil;

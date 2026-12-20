@@ -21,6 +21,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)moveHistoryIndexToURL:(NSURL *)url;
 - (BOOL)canGoBack;
 - (BOOL)canGoForward;
+- (nullable NSURL *)peekBackURL;
+- (nullable NSURL *)peekForwardURL;
 - (nullable NSURL *)goBackURL;
 - (nullable NSURL *)goForwardURL;
 - (BOOL)closeTabWithIdentifier:(NSString *)identifier;

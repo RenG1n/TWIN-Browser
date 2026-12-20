@@ -133,6 +133,7 @@ A public GitHub repository is still publicly readable and can be downloaded. The
 - The browser installs a main-frame-only, document-start WebKit bridge that observes URL changes made through `history.pushState`, `history.replaceState`, `popstate`, and fragment navigation. The bridge sends only an event type; native code reads the active WebView's actual HTTP/HTTPS URL.
 - SPA route changes now update the address field, active tab title/URL, and per-tab Back/Forward cursor. The same URL privacy rules apply: sensitive routes are represented by a non-restorable marker in normal tabs and remain in memory only during Private Browsing.
 - This is URL-history synchronization, not full JavaScript or form-state preservation. Routes that reuse an identical URL with different application state cannot be distinguished by a URL-only history store.
+- When the currently active WebView's native back/forward list contains the exact URL-history target, TWIN uses WebKit's live traversal instead of reloading the URL, preserving the current document and its JavaScript state where WebKit supports it. After a tab has been recreated from its saved descriptor, the live list may not contain the previous route, so the browser safely reloads the stored URL instead.
 
 ## Private Browsing
 - When the app resigns active during a private session, an opaque privacy screen covers the browser window to keep page content out of the app switcher snapshot. The cover is removed when TWIN becomes active again.

@@ -138,6 +138,8 @@ The current tab implementation intentionally keeps only one live WKWebView. Swit
 - [ ] Repeat scroll restoration with a private tab; confirm the position exists only during that private session.
 - [ ] Open a test SPA that calls `history.pushState`; confirm the address field, tab metadata, and Back/Forward buttons reflect the new route.
 - [ ] Test `history.replaceState`; confirm the current route is replaced rather than adding a second Back entry.
+- [ ] Use the browser Back/Forward buttons on a live SPA tab; when the target exists in the WebKit back/forward list, confirm navigation stays in the same document and does not reload the route.
+- [ ] Switch away from the SPA tab and return, then use Back; confirm the browser falls back to loading the saved URL when the recreated WebView no longer has the earlier live history item.
 - [ ] Use Back/Forward gestures on a page that changes routes with `popstate`; confirm the per-tab history cursor follows the current URL.
 - [ ] Click an in-page fragment link and confirm the URL and Back/Forward state update.
 - [ ] Repeat SPA route changes with a dummy `access_token` query or fragment; confirm the value is absent from normal persistent tab history and remains only in the volatile private session.
