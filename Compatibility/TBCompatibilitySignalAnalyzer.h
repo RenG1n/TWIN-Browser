@@ -7,7 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// It never treats a capability probe as proof that a page or stream works.
 @interface TBCompatibilitySignalAnalyzer : NSObject
 
-- (NSArray<NSString *> *)potentialLimitationsForReport:(NSDictionary *)report
+- (NSArray<NSString *> *)potentialLimitationsForReport:(NSDictionary * _Nullable)report
                                                siteKind:(TBSiteKind)siteKind;
 
 @end
