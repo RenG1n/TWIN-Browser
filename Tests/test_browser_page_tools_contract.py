@@ -56,7 +56,7 @@ class PageToolsContractTests(unittest.TestCase):
         )[1].split("#pragma mark - WKUIDelegate", 1)[0]
         self.assertIn("navigationResponse.isForMainFrame && !responseCanBePresentedInline", delegate)
         self.assertIn("navigationResponse.canShowMIMEType && !serverRequestsAttachment", delegate)
-        self.assertIn('valueForHTTPHeaderField:@"Content-Disposition"', delegate)
+        self.assertIn("responseRequiresAttachmentHandling:httpResponse", delegate)
         self.assertIn('caseInsensitiveCompare:@"attachment"', delegate)
         self.assertIn("dispositionType.length > 0", delegate)
         self.assertIn('componentsSeparatedByString:@";"', delegate)
