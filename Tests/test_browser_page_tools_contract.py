@@ -18,7 +18,7 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("isSafeToShareURL:currentURL", menu)
         self.assertIn("[weakSelf openCurrentPageInSafariTapped]", menu)
         method = CONTROLLER.split("- (void)openCurrentPageInSafariTapped {", 1)[1].split(
-            "\\n- (void)", 1
+            "\n- (void)", 1
         )[0]
         self.assertIn("isSupportedWebNavigationURL:url", method)
         self.assertIn("isSafeToShareURL:url", method)
