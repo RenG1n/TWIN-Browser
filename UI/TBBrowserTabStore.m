@@ -1,11 +1,13 @@
 #import "TBBrowserTabStore.h"
 #import "TBAddressParser.h"
+#import <math.h>
 
 static NSString * const TBBrowserTabsDefaultsKey = @"TBBrowserTabs.v1";
 static NSString * const TBBrowserActiveTabDefaultsKey = @"TBBrowserActiveTab.v1";
 static const NSUInteger TBBrowserMaximumTabs = 5;
 static const NSUInteger TBBrowserMaximumTitleLength = 72;
 static const NSUInteger TBBrowserMaximumURLLength = 4096;
+static const double TBBrowserMaximumStoredScrollOffset = 10000000.0;
 
 @interface TBBrowserTabStore ()
 @property (nonatomic, strong, nullable) NSUserDefaults *userDefaults;
@@ -60,7 +62,8 @@ static const NSUInteger TBBrowserMaximumURLLength = 4096;
     [self.tabs addObject:@{
         @"id": identifier,
         @"title": @"New Tab",
-        @"url": @""
+        @"url": @"",
+        @"scrollY": @"0"
     }];
     self.activeIdentifier = identifier;
     [self persist];
@@ -95,10 +98,12 @@ static const NSUInteger TBBrowserMaximumURLLength = 4096;
         else cleanTitle = @"Protected page";
     }
 
+    NSString *savedScrollY = self.tabs[index][@"scrollY"] ?: @"0";
     self.tabs[index] = @{
         @"id": self.activeIdentifier,
         @"title": cleanTitle,
-        @"url": urlString
+        @"url": urlString,
+        @"scrollY": savedScrollY
     };
     [self persist];
     return YES;
@@ -121,6 +126,41 @@ static const NSUInteger TBBrowserMaximumURLLength = 4096;
     }
     [self persist];
     return YES;
+}
+
+
+- (BOOL)setActiveTabScrollOffsetY:(double)offsetY {
+    if (!isfinite(offsetY)) return NO;
+    NSUInteger index = [self indexOfTabIdentifier:self.activeIdentifier];
+    if (index == NSNotFound) return NO;
+
+    double boundedOffset = MIN(TBBrowserMaximumStoredScrollOffset, MAX(0.0, offsetY));
+    NSMutableDictionary<NSString *, NSString *> *updated = [self.tabs[index] mutableCopy];
+    updated[@"scrollY"] = [NSString stringWithFormat:@"%.2f", boundedOffset];
+    self.tabs[index] = [updated copy];
+    [self persist];
+    return YES;
+}
+
+- (double)scrollOffsetYForIdentifier:(NSString *)identifier {
+    NSUInteger index = [self indexOfTabIdentifier:identifier];
+    if (index == NSNotFound) return 0.0;
+    id storedValue = self.tabs[index][@"scrollY"];
+    if (![storedValue isKindOfClass:[NSString class]]) return 0.0;
+
+    NSScanner *scanner = [NSScanner scannerWithString:storedValue];
+    double parsedOffset = 0.0;
+    if (![scanner scanDouble:&parsedOffset] || !scanner.isAtEnd || !isfinite(parsedOffset)) return 0.0;
+    return MIN(TBBrowserMaximumStoredScrollOffset, MAX(0.0, parsedOffset));
+}
+
+- (NSString *)validatedScrollOffsetString:(id)value {
+    if (![value isKindOfClass:[NSString class]]) return @"0";
+    NSScanner *scanner = [NSScanner scannerWithString:value];
+    double parsedOffset = 0.0;
+    if (![scanner scanDouble:&parsedOffset] || !scanner.isAtEnd || !isfinite(parsedOffset)) return @"0";
+    double boundedOffset = MIN(TBBrowserMaximumStoredScrollOffset, MAX(0.0, parsedOffset));
+    return [NSString stringWithFormat:@"%.2f", boundedOffset];
 }
 
 - (void)loadStoredTabs {
@@ -159,7 +199,8 @@ static const NSUInteger TBBrowserMaximumURLLength = 4096;
         [self.tabs addObject:@{
             @"id": identifier,
             @"title": cleanTitle,
-            @"url": safeURL
+            @"url": safeURL,
+            @"scrollY": [self validatedScrollOffsetString:item[@"scrollY"]]
         }];
         if (self.tabs.count >= TBBrowserMaximumTabs) break;
     }
@@ -167,7 +208,7 @@ static const NSUInteger TBBrowserMaximumURLLength = 4096;
 
 - (void)insertBlankTab {
     NSString *identifier = [NSUUID UUID].UUIDString;
-    [self.tabs addObject:@{@"id": identifier, @"title": @"New Tab", @"url": @""}];
+    [self.tabs addObject:@{@"id": identifier, @"title": @"New Tab", @"url": @"", @"scrollY": @"0"}];
     self.activeIdentifier = identifier;
     [self persist];
 }
