@@ -444,6 +444,14 @@
         return;
     }
 
+    BOOL isSupportedWebScheme = [scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"];
+    if (!isSupportedWebScheme) {
+        // Only web pages may navigate inside the browser. Custom URI schemes are
+        // blocked unless they are one of the explicit, user-clicked handoffs above.
+        decisionHandler(WKNavigationActionPolicyCancel);
+        return;
+    }
+
     BOOL isMainFrameNavigation = !navigationAction.targetFrame || navigationAction.targetFrame.isMainFrame;
     BOOL isUserNavigation = navigationAction.navigationType == WKNavigationTypeLinkActivated ||
         navigationAction.navigationType == WKNavigationTypeFormSubmitted ||
