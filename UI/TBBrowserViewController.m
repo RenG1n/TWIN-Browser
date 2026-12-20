@@ -259,8 +259,9 @@
     [self updateNavigationButtons];
 
     __weak typeof(self) weakSelf = self;
+    NSURL *diagnosedURL = webView.URL;
     [self.compatibilityManager diagnoseWebView:webView completion:^(NSDictionary *capabilities) {
-        if (!capabilities || !weakSelf) return;
+        if (!capabilities || !weakSelf || ![weakSelf.webView.URL isEqual:diagnosedURL]) return;
         NSString *hls = [capabilities[@"hls"] isKindOfClass:[NSString class]] ? capabilities[@"hls"] : @"no";
         NSString *hint = [NSString stringWithFormat:@"Local WebKit report: MediaSource %@, HLS %@, WebAssembly %@, ResizeObserver %@.",
                           [capabilities[@"mediaSource"] boolValue] ? @"available" : @"unavailable",
@@ -385,9 +386,10 @@
     }];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel
                                            handler:^(UIAlertAction *action) { completionHandler(nil); }]];
+    __weak UIAlertController *weakAlert = alert;
     [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault
                                            handler:^(UIAlertAction *action) {
-        completionHandler(alert.textFields.firstObject.text);
+        completionHandler(weakAlert.textFields.firstObject.text);
     }]];
     [self presentViewController:alert animated:YES completion:nil];
 }
