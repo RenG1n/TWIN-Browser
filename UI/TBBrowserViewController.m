@@ -1377,6 +1377,9 @@
         BOOL mayOfferSafari = self.pendingSafeUnsupportedResponseHandoff;
         self.pendingSafeUnsupportedResponseHandoff = NO;
         decisionHandler(WKNavigationResponsePolicyCancel);
+        [self.progressView setProgress:0.0 animated:NO];
+        self.progressView.hidden = YES;
+        [self updateNavigationButtons];
         [self presentUnsupportedResponseForURL:responseURL mayOfferSafari:mayOfferSafari];
         return;
     }
