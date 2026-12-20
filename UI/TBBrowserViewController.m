@@ -24,6 +24,7 @@
 @property (nonatomic, strong) TBWebsitePreferencesStore *websitePreferencesStore;
 @property (nonatomic, strong) TBBrowserTabStore *normalTabStore;
 @property (nonatomic, strong, nullable) TBBrowserTabStore *privateTabStore;
+@property (nonatomic, strong, nullable) WKWebsiteDataStore *privateWebsiteDataStore;
 @property (nonatomic, strong) UIButton *tabsButton;
 @property (nonatomic, assign) BOOL observingProgress;
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
@@ -77,7 +78,23 @@
     [notificationCenter addObserver:self selector:@selector(applicationDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
     [notificationCenter addObserver:self selector:@selector(keyboardFrameWillChange:) name:UIKeyboardWillChangeFrameNotification object:nil];
     [self buildInterface];
-    [self loadAddressOrSearch:@"https://www.google.com"];
+    NSArray<NSDictionary<NSString *, NSString *> *> *storedTabs = [self.normalTabStore allTabs];
+    NSString *activeIdentifier = self.normalTabStore.activeTabIdentifier;
+    NSDictionary<NSString *, NSString *> *activeTab = nil;
+    for (NSDictionary<NSString *, NSString *> *tab in storedTabs) {
+        if ([tab[@"id"] isEqualToString:activeIdentifier]) {
+            activeTab = tab;
+            break;
+        }
+    }
+    BOOL hasPreviousSession = storedTabs.count > 1 || activeTab[@"url"].length > 0 ||
+        [[NSUserDefaults standardUserDefaults] boolForKey:@"TBBrowserDidInitializeTabs"];
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"TBBrowserDidInitializeTabs"];
+    if (hasPreviousSession) {
+        [self loadSelectedTab];
+    } else {
+        [self loadAddressOrSearch:@"https://www.google.com"];
+    }
 }
 
 - (void)didReceiveMemoryWarning {
@@ -223,9 +240,14 @@
 - (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode {
     WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
     configuration.allowsInlineMediaPlayback = YES;
-    configuration.websiteDataStore = privateMode
-        ? [WKWebsiteDataStore nonPersistentDataStore]
-        : [WKWebsiteDataStore defaultDataStore];
+    if (privateMode) {
+        if (!self.privateWebsiteDataStore) {
+            self.privateWebsiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
+        }
+        configuration.websiteDataStore = self.privateWebsiteDataStore;
+    } else {
+        configuration.websiteDataStore = [WKWebsiteDataStore defaultDataStore];
+    }
     return [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
 }
 
@@ -277,6 +299,7 @@
     [self saveCurrentTabSnapshot];
     NSURL *currentURL = self.webView.URL;
     if (enabled) {
+        self.privateWebsiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
         self.privateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
         [self.privateTabStore updateActiveTabWithTitle:(self.webView.title ?: @"Private Tab") URL:currentURL];
     } else {
@@ -304,6 +327,7 @@
 
     self.privateBrowsingEnabled = enabled;
     [self replaceActiveWebView];
+    if (!enabled) self.privateWebsiteDataStore = nil;
 
     self.statusLabel.text = enabled ? @"Private browsing started." : @"Private browsing ended.";
     self.statusLabel.accessibilityHint = enabled
@@ -432,6 +456,7 @@
 }
 
 - (void)switchToTabIdentifier:(NSString *)identifier {
+    if ([self.activeTabStore.activeTabIdentifier isEqualToString:identifier]) return;
     [self saveCurrentTabSnapshot];
     if (![self.activeTabStore selectTabWithIdentifier:identifier]) return;
     [self loadSelectedTab];
@@ -577,6 +602,7 @@
 
 - (void)applicationDidEnterBackground:(NSNotification *)notification {
     self.applicationInBackground = YES;
+    [self saveCurrentTabSnapshot];
 }
 
 - (void)applicationWillResignActive:(NSNotification *)notification {
