@@ -1,4 +1,5 @@
 #import "TBBrowserViewController.h"
+#import "TBFileDownloadManager.h"
 #import "TBCompatibilityManager.h"
 #import "TBAddressParser.h"
 #import "TBBookmarkStore.h"
