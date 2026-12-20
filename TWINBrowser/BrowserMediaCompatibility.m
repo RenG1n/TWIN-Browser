@@ -7,9 +7,9 @@
 }
 
 + (NSString *)responsiveViewportUserScript {
-    // Run after the HTML parser has built the head. Running at document-start
-    // and inserting a viewport immediately can race the page's own meta tag.
-    return @"(function(){function ensureViewport(){var head=document.head;if(!head)return;if(head.querySelector('meta[name=viewport]'))return;var viewport=document.createElement('meta');viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';head.appendChild(viewport);}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',ensureViewport,false);}else{ensureViewport();}})();";
+    // Preserve a viewport the site adds during parsing or later asynchronous setup.
+    // If the site declares its own viewport after our fallback, remove only our fallback.
+    return @"(function(){var fallback=null;function siteViewportExists(){var head=document.head;if(!head)return false;var metas=head.querySelectorAll('meta');for(var i=0;i<metas.length;i++){var name=metas[i].getAttribute('name')||'';if(metas[i]!==fallback&&name.toLowerCase()==='viewport')return true;}return false;}function removeFallbackIfNeeded(){if(fallback&&fallback.parentNode&&siteViewportExists()){fallback.parentNode.removeChild(fallback);fallback=null;}}var observer=new MutationObserver(function(){removeFallbackIfNeeded();});if(document.documentElement){observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['name']});}function ensureViewport(){var head=document.head;if(!head||siteViewportExists())return;if(fallback&&fallback.parentNode)return;fallback=document.createElement('meta');fallback.setAttribute('name','viewport');fallback.setAttribute('content','width=device-width, initial-scale=1');fallback.id='twin-responsive-viewport-fallback';head.appendChild(fallback);}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',ensureViewport,false);}else{ensureViewport();}})();";
 }
 
 + (NSString *)capabilityReportScript {
