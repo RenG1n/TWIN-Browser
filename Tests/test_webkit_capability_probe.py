@@ -57,6 +57,32 @@ class WebKitCapabilityProbeTests(unittest.TestCase):
         self.assertIn("void (^ _Nullable)", header)
         self.assertIn("NS_ASSUME_NONNULL_BEGIN", detector_header)
         self.assertIn("NSURL * _Nullable", detector_header)
+ 
+    def test_video_codec_checks_distinguish_native_playback_from_mse(self):
+        for expression in (
+            "videoType('application/vnd.apple.mpegurl')",
+            "videoType('application/x-mpegURL')",
+            "videoType('video/mp4;",
+            "audioType('audio/mp4;",
+            "videoType('video/webm;",
+            "mseType('video/mp4;",
+            "mseType('audio/mp4;",
+            "mseType('video/webm;",
+        ):
+            self.assertIn(expression, MANAGER)
+
+    def test_video_and_mse_probes_are_guarded(self):
+        self.assertIn("function videoType(type) { try {", MANAGER)
+        self.assertIn("function audioType(type) { try {", MANAGER)
+        self.assertIn("function mseType(type) { try {", MANAGER)
+        self.assertIn("catch (e) { return false; }", MANAGER)
+
+    def test_new_probe_keeps_es5_syntax_for_legacy_webkit(self):
+        script = MANAGER.split('NSString *script =', 1)[1].split(
+            '[webView evaluateJavaScript:script', 1
+        )[0]
+        for unsupported in ("=>", "const ", "let ", "async ", "?."):
+            self.assertNotIn(unsupported, script)
 
 
 if __name__ == "__main__":
