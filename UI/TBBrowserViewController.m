@@ -57,6 +57,8 @@
 @property (nonatomic, strong) UIView *privateShieldView;
 @property (nonatomic, strong) WKNavigation *historySuppressedNavigation;
 @property (nonatomic, strong, nullable) WKNavigation *liveHistoryTraversalNavigation;
+@property (nonatomic, assign) BOOL liveHistoryTraversalPending;
+@property (nonatomic, strong, nullable) NSURL *liveHistoryTraversalTargetURL;
 @property (nonatomic, copy, nullable) NSString *pendingTabHistoryDirection;
 - (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode;
 - (void)installWebView:(WKWebView *)webView;
@@ -415,6 +417,8 @@
 
 - (void)replaceActiveWebView {
     self.liveHistoryTraversalNavigation = nil;
+    self.liveHistoryTraversalPending = NO;
+    self.liveHistoryTraversalTargetURL = nil;
     WKWebView *oldWebView = self.webView;
     if (oldWebView) {
         [oldWebView stopLoading];
@@ -730,7 +734,9 @@
 }
 
 - (BOOL)traverseLiveWebViewHistoryToURL:(NSURL *)url direction:(NSString *)direction {
-    if (!self.webView || ![self.addressParser isSupportedWebNavigationURL:url]) return NO;
+    if (self.liveHistoryTraversalPending ||
+        !self.webView ||
+        ![self.addressParser isSupportedWebNavigationURL:url]) return NO;
 
     BOOL movingBack = [direction isEqualToString:@"back"];
     BOOL movingForward = [direction isEqualToString:@"forward"];
@@ -746,14 +752,21 @@
     self.recoveryAttemptedURL = nil;
     self.pendingWebContentRecovery = NO;
     self.memoryWarningSinceLastNavigation = NO;
+    self.liveHistoryTraversalPending = YES;
+    self.liveHistoryTraversalTargetURL = [url copy];
     WKNavigation *navigation = movingBack ? [self.webView goBack] : [self.webView goForward];
-    if (!navigation) return NO;
+    if (!navigation) {
+        self.liveHistoryTraversalPending = NO;
+        self.liveHistoryTraversalTargetURL = nil;
+        return NO;
+    }
 
     self.liveHistoryTraversalNavigation = navigation;
     return YES;
 }
 
 - (void)backTapped {
+    if (self.liveHistoryTraversalPending) return;
     [self rollbackPendingTabHistoryTraversal];
     [self saveCurrentTabSnapshot];
     NSURL *targetURL = [self.activeTabStore peekBackURL];
@@ -775,6 +788,7 @@
 }
 
 - (void)forwardTapped {
+    if (self.liveHistoryTraversalPending) return;
     [self rollbackPendingTabHistoryTraversal];
     [self saveCurrentTabSnapshot];
     NSURL *targetURL = [self.activeTabStore peekForwardURL];
@@ -820,6 +834,8 @@
     [self rollbackPendingTabHistoryTraversal];
     self.historySuppressedNavigation = nil;
     self.liveHistoryTraversalNavigation = nil;
+    self.liveHistoryTraversalPending = NO;
+    self.liveHistoryTraversalTargetURL = nil;
     self.pendingWebContentRecovery = NO;
     self.recoveryAttemptedURL = nil;
     if (self.webView.loading) {
@@ -836,8 +852,9 @@
 }
 
 - (void)updateNavigationButtons {
-    self.backButton.enabled = [self.activeTabStore canGoBack];
-    self.forwardButton.enabled = [self.activeTabStore canGoForward];
+    BOOL canStartHistoryTraversal = !self.liveHistoryTraversalPending;
+    self.backButton.enabled = canStartHistoryTraversal && [self.activeTabStore canGoBack];
+    self.forwardButton.enabled = canStartHistoryTraversal && [self.activeTabStore canGoForward];
     self.backButton.alpha = self.backButton.enabled ? 1.0 : 0.35;
     self.forwardButton.alpha = self.forwardButton.enabled ? 1.0 : 0.35;
     self.backButton.accessibilityLabel = @"Back";
@@ -867,6 +884,12 @@
     NSURL *url = self.webView.URL;
     if (![self.addressParser isSupportedWebNavigationURL:url] ||
         url.absoluteString.length > 4096) return;
+
+    if (self.liveHistoryTraversalPending &&
+        [url isEqual:self.liveHistoryTraversalTargetURL]) {
+        self.liveHistoryTraversalPending = NO;
+        self.liveHistoryTraversalTargetURL = nil;
+    }
 
     BOOL updatedHistory = NO;
     if ([action isEqualToString:@"push"]) {
@@ -906,6 +929,8 @@
     if (navigation != self.historySuppressedNavigation && !isLiveHistoryTraversal) {
         self.historySuppressedNavigation = nil;
         self.liveHistoryTraversalNavigation = nil;
+        self.liveHistoryTraversalPending = NO;
+        self.liveHistoryTraversalTargetURL = nil;
         [self rollbackPendingTabHistoryTraversal];
     }
     self.diagnosticsGeneration += 1;
@@ -943,7 +968,11 @@
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
     BOOL isLiveHistoryTraversal = self.liveHistoryTraversalNavigation != nil &&
         navigation == self.liveHistoryTraversalNavigation;
-    if (isLiveHistoryTraversal) self.liveHistoryTraversalNavigation = nil;
+    if (isLiveHistoryTraversal) {
+        self.liveHistoryTraversalNavigation = nil;
+        self.liveHistoryTraversalPending = NO;
+        self.liveHistoryTraversalTargetURL = nil;
+    }
     BOOL isTabRestoration = navigation == self.historySuppressedNavigation;
     BOOL isTabHistoryTraversal = isTabRestoration && self.pendingTabHistoryDirection.length > 0;
     if (isTabRestoration) self.historySuppressedNavigation = nil;
@@ -1716,7 +1745,11 @@
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     if (webView != self.webView) return;
     self.pendingSafeUnsupportedResponseHandoff = NO;
-    if (navigation == self.liveHistoryTraversalNavigation) self.liveHistoryTraversalNavigation = nil;
+    if (navigation == self.liveHistoryTraversalNavigation) {
+        self.liveHistoryTraversalNavigation = nil;
+        self.liveHistoryTraversalPending = NO;
+        self.liveHistoryTraversalTargetURL = nil;
+    }
     if (navigation == self.historySuppressedNavigation) {
         self.historySuppressedNavigation = nil;
         [self rollbackPendingTabHistoryTraversal];
@@ -1727,7 +1760,11 @@
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     if (webView != self.webView) return;
     self.pendingSafeUnsupportedResponseHandoff = NO;
-    if (navigation == self.liveHistoryTraversalNavigation) self.liveHistoryTraversalNavigation = nil;
+    if (navigation == self.liveHistoryTraversalNavigation) {
+        self.liveHistoryTraversalNavigation = nil;
+        self.liveHistoryTraversalPending = NO;
+        self.liveHistoryTraversalTargetURL = nil;
+    }
     if (navigation == self.historySuppressedNavigation) {
         self.historySuppressedNavigation = nil;
         if ([self.pendingTabHistoryDirection isEqualToString:@"back"]) [self.activeTabStore goForwardURL];

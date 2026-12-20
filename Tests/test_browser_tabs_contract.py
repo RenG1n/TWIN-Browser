@@ -142,6 +142,23 @@ class BrowserTabsContractTests(unittest.TestCase):
         self.assertIn("traverseLiveWebViewHistoryToURL:targetURL direction:@\"forward\"", forward)
         self.assertIn("[self.activeTabStore goForwardURL]", forward)
         self.assertIn("liveHistoryTraversalNavigation", CONTROLLER)
+        self.assertIn("liveHistoryTraversalPending = YES", helper)
+        self.assertIn("liveHistoryTraversalTargetURL = [url copy]", helper)
+
+    def test_live_traversal_locks_buttons_until_the_expected_route_is_reached(self):
+        buttons = CONTROLLER.split("- (void)updateNavigationButtons {", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        implementation = CONTROLLER.split("@implementation TBBrowserViewController", 1)[1]
+        receiver = implementation.split(
+            "- (void)userContentController:(WKUserContentController *)userContentController",
+            1,
+        )[1].split("\n- (void)", 1)[0]
+        self.assertIn("!self.liveHistoryTraversalPending", buttons)
+        self.assertIn("[url isEqual:self.liveHistoryTraversalTargetURL]", receiver)
+        self.assertIn("self.liveHistoryTraversalPending = NO", receiver)
+        self.assertIn("self.liveHistoryTraversalTargetURL = nil", receiver)
+        self.assertIn("if (self.liveHistoryTraversalPending) return", CONTROLLER)
 
     def test_navigation_buttons_follow_the_active_tab_history_not_the_discarded_webview(self):
         method = CONTROLLER.split("- (void)updateNavigationButtons {", 1)[1].split(
