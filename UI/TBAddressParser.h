@@ -16,6 +16,8 @@ typedef NS_ENUM(NSInteger, TBAddressInputKind) {
 
 - (BOOL)isSupportedWebNavigationURL:(nullable NSURL *)url;
 
+- (BOOL)isSafeToShareURL:(nullable NSURL *)url;
+
 @end
 
 NS_ASSUME_NONNULL_END
