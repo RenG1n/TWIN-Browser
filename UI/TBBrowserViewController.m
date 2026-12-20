@@ -20,6 +20,8 @@
 @property (nonatomic, strong) UIButton *diagnosticsButton;
 @property (nonatomic, copy) NSDictionary *latestCapabilityReport;
 @property (nonatomic, strong) NSURL *latestDiagnosticsURL;
+@property (nonatomic, assign) BOOL applicationInBackground;
+@property (nonatomic, assign) BOOL pendingWebContentRecovery;
 @end
 
 @implementation TBBrowserViewController
@@ -31,11 +33,16 @@
     self.searchEngine = ([savedEngine isEqualToString:@"Yandex"] || [savedEngine isEqualToString:@"Google"]) ? savedEngine : @"Google";
     self.compatibilityManager = [[TBCompatibilityManager alloc] init];
     self.addressParser = [[TBAddressParser alloc] init];
+    self.applicationInBackground = UIApplication.sharedApplication.applicationState == UIApplicationStateBackground;
+    NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
+    [notificationCenter addObserver:self selector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
+    [notificationCenter addObserver:self selector:@selector(applicationDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
     [self buildInterface];
     [self loadAddressOrSearch:@"https://www.google.com"];
 }
 
 - (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
     if (self.observingProgress && self.webView) {
         [self.webView removeObserver:self forKeyPath:@"estimatedProgress"];
         self.observingProgress = NO;
@@ -195,6 +202,18 @@
     return YES;
 }
 
+- (void)applicationDidEnterBackground:(NSNotification *)notification {
+    self.applicationInBackground = YES;
+}
+
+- (void)applicationDidBecomeActive:(NSNotification *)notification {
+    self.applicationInBackground = NO;
+    if (!self.pendingWebContentRecovery) return;
+
+    self.pendingWebContentRecovery = NO;
+    [self attemptWebContentRecoveryForWebView:self.webView];
+}
+
 - (void)loadAddressOrSearch:(NSString *)input {
     TBAddressInputKind inputKind = TBAddressInputKindInvalid;
     NSURL *url = [self.addressParser URLForInput:input searchEngine:self.searchEngine kind:&inputKind];
@@ -206,6 +225,7 @@
     }
 
     self.recoveryAttemptedURL = nil;
+    self.pendingWebContentRecovery = NO;
     [self.compatibilityManager prepareWebView:self.webView forURL:url];
     [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 }
@@ -225,6 +245,8 @@
 }
 
 - (void)reloadTapped {
+    self.pendingWebContentRecovery = NO;
+    self.recoveryAttemptedURL = nil;
     if (self.webView.loading) {
         [self.webView stopLoading];
         self.progressView.hidden = YES;
@@ -399,22 +421,41 @@
     [self updateNavigationButtons];
 }
 
-- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
-    NSURL *terminatedURL = webView.URL;
-    if (terminatedURL && ![self.recoveryAttemptedURL isEqual:terminatedURL]) {
-        // Try one automatic reload for this URL. A repeated process termination
-        // is left to the user rather than entering an endless reload loop.
-        self.recoveryAttemptedURL = terminatedURL;
-        self.statusLabel.text = @"Page stopped. Trying one recovery reload…";
-        self.statusLabel.accessibilityHint = @"WebKit's content process stopped. TWIN Browser will try one reload; repeated failure requires a manual retry.";
+- (void)attemptWebContentRecoveryForWebView:(WKWebView *)webView {
+    NSURL *failedURL = webView.URL;
+    if (!failedURL || [self.recoveryAttemptedURL isEqual:failedURL]) {
+        self.statusLabel.text = @"Page process stopped. Tap Reload to retry.";
+        self.statusLabel.accessibilityHint = @"Automatic recovery has already been attempted for this page. Tap Reload to retry manually.";
+        [self.progressView setHidden:YES];
         [self updateNavigationButtons];
-        [webView reload];
         return;
     }
 
-    self.statusLabel.text = @"Page process stopped. Tap Reload to retry.";
-    self.statusLabel.accessibilityHint = @"The local WebKit content process stopped again after one automatic recovery attempt. Tap Reload to try manually.";
+    // Only one automatic recovery is attempted per URL, preventing crash loops.
+    self.recoveryAttemptedURL = failedURL;
+    self.statusLabel.text = @"Page stopped. Trying one recovery reload…";
+    self.statusLabel.accessibilityHint = @"WebKit's content process stopped. TWIN Browser will try one reload.";
+    [self.progressView setHidden:NO];
+    self.progressView.progress = 0.0;
     [self updateNavigationButtons];
+    [webView reload];
+}
+
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    self.latestCapabilityReport = nil;
+    self.latestDiagnosticsURL = nil;
+    [self.progressView setHidden:YES];
+
+    UIApplicationState state = UIApplication.sharedApplication.applicationState;
+    if (self.applicationInBackground || state != UIApplicationStateActive) {
+        self.pendingWebContentRecovery = YES;
+        self.statusLabel.text = @"Page stopped. Recovery is paused until TWIN Browser is active.";
+        self.statusLabel.accessibilityHint = @"The WebKit content process stopped while the app was inactive. Recovery will be attempted when the app becomes active.";
+        [self updateNavigationButtons];
+        return;
+    }
+
+    [self attemptWebContentRecoveryForWebView:webView];
 }
 
 - (void)webView:(WKWebView *)webView
