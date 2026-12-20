@@ -21,6 +21,25 @@ static const NSUInteger TBFileDownloadMaximumRedirects = 5;
     return TBFileDownloadMaximumBytes;
 }
 
++ (NSUInteger)maximumRedirectCount {
+    return TBFileDownloadMaximumRedirects;
+}
+
++ (BOOL)isWithinDownloadSizeLimit:(uint64_t)byteCount {
+    return byteCount <= TBFileDownloadMaximumBytes;
+}
+
++ (BOOL)isAllowedRedirectURL:(NSURL *)url
+                      method:(NSString *)method
+               redirectCount:(NSUInteger)redirectCount {
+    NSString *normalizedMethod = method.length > 0 ? method : @"GET";
+    BOOL safeMethod = [normalizedMethod caseInsensitiveCompare:@"GET"] == NSOrderedSame;
+    TBAddressParser *parser = [[TBAddressParser alloc] init];
+    return redirectCount < TBFileDownloadMaximumRedirects &&
+        safeMethod &&
+        [parser isSafeToShareURL:url];
+}
+
 - (instancetype)init {
     self = [super init];
     if (!self) return nil;
@@ -131,19 +150,22 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response
  completionHandler:(void (^)(NSURLRequest * _Nullable))completionHandler {
     NSNumber *identifier = @(task.taskIdentifier);
     NSUInteger redirects = [self.redirectCounts[identifier] unsignedIntegerValue];
-    NSString *method = request.HTTPMethod ?: @"GET";
-    BOOL safeMethod = [method caseInsensitiveCompare:@"GET"] == NSOrderedSame;
-    BOOL safeURL = [self.addressParser isSafeToShareURL:request.URL];
-
-    if (redirects >= TBFileDownloadMaximumRedirects || !safeMethod || !safeURL) {
+    if (![TBFileDownloadManager isAllowedRedirectURL:request.URL
+                                             method:request.HTTPMethod
+                                      redirectCount:redirects]) {
         self.taskErrors[identifier] = [self downloadErrorWithCode:3
                                                       description:@"The download was stopped because its redirect was unsafe or exceeded the redirect limit."];
         completionHandler(nil);
         return;
     }
 
+    NSMutableURLRequest *sanitizedRequest = [request mutableCopy];
+    sanitizedRequest.HTTPShouldHandleCookies = NO;
+    [sanitizedRequest setValue:nil forHTTPHeaderField:@"Cookie"];
+    [sanitizedRequest setValue:nil forHTTPHeaderField:@"Authorization"];
+    [sanitizedRequest setValue:nil forHTTPHeaderField:@"Proxy-Authorization"];
     self.redirectCounts[identifier] = @(redirects + 1);
-    completionHandler(request);
+    completionHandler(sanitizedRequest);
 }
 
 - (void)URLSession:(NSURLSession *)session
@@ -151,7 +173,7 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response
       didWriteData:(int64_t)bytesWritten
  totalBytesWritten:(int64_t)totalBytesWritten
 totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
-    if (totalBytesWritten > (int64_t)TBFileDownloadMaximumBytes) {
+    if (totalBytesWritten < 0 || ![TBFileDownloadManager isWithinDownloadSizeLimit:(uint64_t)totalBytesWritten]) {
         NSNumber *identifier = @(downloadTask.taskIdentifier);
         self.taskErrors[identifier] = [self downloadErrorWithCode:4
                                                       description:@"The file exceeds TWIN Browser's 25 MB download limit."];
@@ -166,6 +188,13 @@ totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
     if (self.taskErrors[identifier]) return;
 
     NSURLResponse *response = downloadTask.response;
+    if (![response isKindOfClass:[NSHTTPURLResponse class]] ||
+        ((NSHTTPURLResponse *)response).statusCode < 200 ||
+        ((NSHTTPURLResponse *)response).statusCode >= 300) {
+        self.taskErrors[identifier] = [self downloadErrorWithCode:9
+                                                      description:@"The server did not return a successful HTTP response."];
+        return;
+    }
     if (![self.addressParser isSafeToShareURL:response.URL]) {
         self.taskErrors[identifier] = [self downloadErrorWithCode:5
                                                       description:@"The final download URL was not safe to keep."];
@@ -175,7 +204,7 @@ totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
     NSDictionary *attributes =
         [[NSFileManager defaultManager] attributesOfItemAtPath:location.path error:nil];
     unsigned long long fileSize = [attributes[NSFileSize] unsignedLongLongValue];
-    if (fileSize > TBFileDownloadMaximumBytes) {
+    if (![TBFileDownloadManager isWithinDownloadSizeLimit:fileSize]) {
         self.taskErrors[identifier] = [self downloadErrorWithCode:4
                                                       description:@"The file exceeds TWIN Browser's 25 MB download limit."];
         return;
