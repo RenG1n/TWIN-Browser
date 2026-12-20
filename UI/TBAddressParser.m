@@ -8,19 +8,25 @@
     if (kind) *kind = TBAddressInputKindInvalid;
 
     NSString *value = [input stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if (value.length == 0) return nil;
+    if (value.length == 0 || [self containsControlCharacters:value]) return nil;
 
-    if ([self containsControlCharacters:value]) return nil;
+    BOOL hasExplicitScheme = [self hasExplicitScheme:value];
+    NSString *typedScheme = hasExplicitScheme
+        ? [[value substringToIndex:[value rangeOfString:@":"].location] lowercaseString]
+        : @"";
+
+    // Never reinterpret executable, local-file, or non-web URI schemes as host:port.
+    if ([self isBlockedScheme:typedScheme]) return nil;
 
     BOOL isPortNotation = [self looksLikeHostWithPort:value];
-    BOOL hasExplicitScheme = [self hasExplicitScheme:value] && !isPortNotation;
+    BOOL shouldParseAsScheme = hasExplicitScheme && !isPortNotation;
     BOOL hasWhitespace = [value rangeOfCharacterFromSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].location != NSNotFound;
 
-    if (hasExplicitScheme) {
+    if (shouldParseAsScheme) {
         NSURLComponents *components = [NSURLComponents componentsWithString:value];
         NSString *scheme = components.scheme.lowercaseString;
         if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"]) return nil;
-        if (components.host.length == 0 || !components.URL) return nil;
+        if (components.host.length == 0 || ![self hasValidPort:components.port] || !components.URL) return nil;
         if (kind) *kind = TBAddressInputKindURL;
         return components.URL;
     }
@@ -40,12 +46,8 @@
         return searchURL;
     }
 
-    NSString *candidate = [@"https://" stringByAppendingString:value];
-    NSURLComponents *components = [NSURLComponents componentsWithString:candidate];
-    if (!components || components.host.length == 0) return nil;
-
-    NSString *scheme = components.scheme.lowercaseString;
-    if (![scheme isEqualToString:@"https"] || !components.URL) return nil;
+    NSURLComponents *components = [NSURLComponents componentsWithString:[@"https://" stringByAppendingString:value]];
+    if (!components || components.host.length == 0 || ![self hasValidPort:components.port] || !components.URL) return nil;
 
     if (kind) *kind = TBAddressInputKindURL;
     return components.URL;
@@ -75,6 +77,17 @@
     return [prefix rangeOfCharacterFromSet:[validSchemeCharacters invertedSet]].location == NSNotFound;
 }
 
+- (BOOL)isBlockedScheme:(NSString *)scheme {
+    if (scheme.length == 0) return NO;
+    static NSArray<NSString *> *blockedSchemes;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        blockedSchemes = @[@"javascript", @"data", @"file", @"ftp", @"mailto", @"tel",
+                           @"blob", @"about", @"intent", @"itms-services"];
+    });
+    return [blockedSchemes containsObject:scheme];
+}
+
 - (BOOL)looksLikeHostWithPort:(NSString *)value {
     NSRange colon = [value rangeOfString:@":"];
     if (colon.location == NSNotFound || colon.location == 0 || colon.location + 1 >= value.length) return NO;
@@ -83,8 +96,14 @@
     NSString *suffix = [value substringFromIndex:colon.location + 1];
     if ([prefix isEqualToString:@"http"] || [prefix isEqualToString:@"https"]) return NO;
 
-    unichar firstSuffixCharacter = [suffix characterAtIndex:0];
-    return [[NSCharacterSet decimalDigitCharacterSet] characterIsMember:firstSuffixCharacter];
+    NSCharacterSet *digits = [NSCharacterSet decimalDigitCharacterSet];
+    return [suffix rangeOfCharacterFromSet:[digits invertedSet]].location == NSNotFound;
+}
+
+- (BOOL)hasValidPort:(NSNumber *)port {
+    if (!port) return YES;
+    NSInteger value = port.integerValue;
+    return value >= 1 && value <= 65535;
 }
 
 - (BOOL)containsControlCharacters:(NSString *)value {
