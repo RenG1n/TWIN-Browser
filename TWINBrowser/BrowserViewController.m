@@ -175,6 +175,13 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     return webView;
 }
 
+- (void)webViewDidClose:(WKWebView *)webView {
+    NSUInteger index = [self.webViews indexOfObjectIdenticalTo:webView];
+    if (index != NSNotFound) {
+        [self closeTabAtIndex:index];
+    }
+}
+
 - (WKWebView *)webView:(WKWebView *)webView createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration forNavigationAction:(WKNavigationAction *)navigationAction windowFeatures:(WKWindowFeatures *)windowFeatures {
     if (navigationAction.targetFrame != nil) return nil;
 
