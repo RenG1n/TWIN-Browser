@@ -222,6 +222,8 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("controlCharacterSet", manager)
         self.assertIn("TWINDownloads", manager)
         self.assertIn("stringByAppendingString:@\"/\"", manager)
+        self.assertIn("clearStaleTemporaryFiles", manager)
+        self.assertIn("contentsOfDirectoryAtURL:directoryURL", manager)
         self.assertIn("removeItemAtURL:fileURL", manager)
 
 
