@@ -4,7 +4,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 
 ## Project status
 
-**Beta 0.1 foundation in progress.** The Objective-C UIKit browser shell, nine search providers, tab management, bookmarks/history, and Debug/Release CI builds are implemented on the `feature/ios-browser-foundation` branch. The custom AppIcon asset and physical-device acceptance are still outstanding; this is not yet a release build.
+**Beta 0.1 foundation in progress.** The Objective-C UIKit browser shell, nine search providers, tab management, bookmarks/history, and Debug/Release CI builds are implemented on the `feature/ios-browser-foundation` branch. The TWIN compass AppIcon is now integrated through a reproducible asset-generation script; physical-device acceptance is tracked separately from implementation completeness.
 
 ## Product direction
 

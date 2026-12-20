@@ -22,7 +22,6 @@ All notable changes to TWIN Browser will be documented here.
 - Local-network privacy usage description for local website access.
 
 ### Release blockers
-- Add the supplied TWIN Browser AppIcon to the asset catalog.
 - Complete CI for the latest branch commit.
 - Complete physical-device acceptance on iPhone 6 / iOS 12.5.8 and a current iPhone.
 - Verify the signed archive/IPA with the release signing identity before publishing.

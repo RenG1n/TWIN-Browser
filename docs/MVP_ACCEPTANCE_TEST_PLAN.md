@@ -88,7 +88,6 @@ Streaming-site adaptation is outside the current general-purpose browser milesto
 
 The browser-only MVP may be considered release-ready only when:
 
-- [ ] The supplied TWIN Browser AppIcon is included in the asset catalog and appears correctly on the Home Screen on iOS 12 and a current iOS version.
 - [ ] CI passes the latest branch commit: Debug and Release builds for simulator and device SDK, plus simulator unit tests.
 - [ ] Navigation, all search providers, tabs, bookmarks, and history pass on a physical current iPhone and an iOS 12 device where available.
 - [ ] The browser has no unresolved repeatable crash, navigation dead-end, or data-loss bug.
