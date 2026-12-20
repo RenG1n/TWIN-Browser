@@ -93,11 +93,21 @@
     if (colon.location == NSNotFound || colon.location == 0 || colon.location + 1 >= value.length) return NO;
 
     NSString *prefix = [[value substringToIndex:colon.location] lowercaseString];
-    NSString *suffix = [value substringFromIndex:colon.location + 1];
     if ([prefix isEqualToString:@"http"] || [prefix isEqualToString:@"https"]) return NO;
 
+    NSString *suffix = [value substringFromIndex:colon.location + 1];
     NSCharacterSet *digits = [NSCharacterSet decimalDigitCharacterSet];
-    return [suffix rangeOfCharacterFromSet:[digits invertedSet]].location == NSNotFound;
+    NSUInteger digitCount = 0;
+    while (digitCount < suffix.length &&
+           [digits characterIsMember:[suffix characterAtIndex:digitCount]]) {
+        digitCount++;
+    }
+    if (digitCount == 0) return NO;
+
+    // Accept a path, query, or fragment after the port (e.g. localhost:8080/status).
+    if (digitCount == suffix.length) return YES;
+    unichar delimiter = [suffix characterAtIndex:digitCount];
+    return delimiter == '/' || delimiter == '?' || delimiter == '#';
 }
 
 - (BOOL)hasValidPort:(NSNumber *)port {
