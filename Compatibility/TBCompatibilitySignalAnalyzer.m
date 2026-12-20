@@ -15,7 +15,7 @@
     return declaration.length > 0;
 }
 
-- (NSArray<NSString *> *)potentialLimitationsForReport:(NSDictionary *)report
+- (NSArray<NSString *> *)potentialLimitationsForReport:(NSDictionary * _Nullable)report
                                                siteKind:(TBSiteKind)siteKind {
     if (![report isKindOfClass:[NSDictionary class]]) return @[];
 
