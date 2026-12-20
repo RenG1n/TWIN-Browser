@@ -39,6 +39,10 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         self.assertIn("profile.siteName", report)
         self.assertIn("pageURL.host", report)
         self.assertIn("Engine: WKWebView / system WebKit", report)
+        self.assertIn("Video / streaming signals", report)
+        self.assertIn("MP4 H.264 baseline", report)
+        self.assertIn("MSE VP9 in WebM", report)
+        self.assertIn("These are browser capability declarations only", report)
 
 
 if __name__ == "__main__":
