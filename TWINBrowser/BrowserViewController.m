@@ -369,6 +369,14 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
                 [report[@"playsInline"] boolValue] ? @"Supported" : @"Not reported",
                 (unsigned long)videoCount,
                 playerSummary];
+            if (siteKind == BrowserSiteKindTwitch &&
+                ![report[@"mediaSource"] boolValue] &&
+                ![report[@"managedMediaSource"] boolValue]) {
+                message = [message stringByAppendingString:
+                    @"\n\nTwitch compatibility note: this WebKit does not expose Media Source Extensions. "
+                     "If the current Twitch player requires MSE, live playback cannot work in this browser engine. "
+                     "TWIN cannot add a missing WebKit API; test on a newer iOS version."];
+            }
             UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"WebKit Media Support" message:message preferredStyle:UIAlertControllerStyleAlert];
             [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
             [self presentViewController:alert animated:YES completion:nil];

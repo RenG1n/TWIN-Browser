@@ -100,6 +100,24 @@
     XCTAssertTrue(webView.configuration.allowsAirPlayForMediaPlayback);
     XCTAssertTrue(webView.configuration.allowsPictureInPictureMediaPlayback);
     XCTAssertTrue(webView.allowsBackForwardNavigationGestures);
+
+    NSArray<WKUserScript *> *scripts = webView.configuration.userContentController.userScripts;
+    XCTAssertEqual(scripts.count, 2, @"Every tab must receive viewport and inline-video compatibility scripts.");
+    BOOL foundViewportScript = NO;
+    BOOL foundInlineVideoScript = NO;
+    for (WKUserScript *script in scripts) {
+        XCTAssertEqual(script.injectionTime, WKUserScriptInjectionTimeAtDocumentStart);
+        if ([script.source containsString:@"twin-responsive-viewport-fallback"]) {
+            foundViewportScript = YES;
+            XCTAssertTrue(script.forMainFrameOnly, @"Viewport fallback must not interfere with embedded players.");
+        }
+        if ([script.source containsString:@"webkit-playsinline"]) {
+            foundInlineVideoScript = YES;
+            XCTAssertFalse(script.forMainFrameOnly, @"Inline playback hints must also reach embedded player frames.");
+        }
+    }
+    XCTAssertTrue(foundViewportScript);
+    XCTAssertTrue(foundInlineVideoScript);
 }
 
 @end
