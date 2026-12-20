@@ -67,6 +67,7 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 - [ ] Try a redirect containing an authentication or session token; confirm it is blocked.
 - [ ] Confirm the download does not reuse WKWebView cookies or saved credentials; an authenticated file link may need to be opened in Safari instead.
 - [ ] Cancel the share sheet and confirm TWIN removes the temporary download file.
+- [ ] Start a download, cancel it from the browser menu, and confirm the transfer stops.
 - [ ] Start a download and enable Private Browsing; confirm the download is canceled and the file is not shared.
 - [ ] Confirm form submissions, POST requests and script-initiated downloads do not show the in-app download action.
 - [ ] Confirm Safari fallback is offered only for a direct, user-tapped GET link; form submissions and script-initiated downloads must not be handed off automatically.
