@@ -103,6 +103,21 @@ static NSUInteger const TWINMaximumBookmarkItems = 100;
     return YES;
 }
 
+- (BOOL)removeBookmarkURL:(NSString *)URL {
+    NSString *safeURL = [self privacySafeURLString:URL];
+    if (safeURL.length == 0) return NO;
+
+    NSMutableArray *items = [[self itemsForKey:TWINBookmarksDefaultsKey] mutableCopy];
+    NSUInteger existingIndex = [items indexOfObjectPassingTest:^BOOL(NSDictionary *item, NSUInteger idx, BOOL *stop) {
+        return [item[@"url"] isEqualToString:safeURL];
+    }];
+    if (existingIndex == NSNotFound) return NO;
+
+    [items removeObjectAtIndex:existingIndex];
+    [self.defaults setObject:items forKey:TWINBookmarksDefaultsKey];
+    return YES;
+}
+
 - (NSArray<NSDictionary<NSString *, id> *> *)historyItems {
     return [self itemsForKey:TWINHistoryDefaultsKey];
 }
