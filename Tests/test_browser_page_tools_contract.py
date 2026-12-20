@@ -180,7 +180,7 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("[sanitizedRequest setValue:nil forHTTPHeaderField:@\"Proxy-Authorization\"]", manager)
         self.assertIn("statusCode < 200", manager)
         self.assertIn("statusCode >= 300", manager)
-        self.assertIn("[self.addressParser isAllowedRedirectURL:request.URL", manager)
+        self.assertIn("[TBFileDownloadManager isAllowedRedirectURL:request.URL", manager)
         self.assertIn("[parser isSafeToShareURL:url]", manager)
         self.assertIn("isSafeToShareURL:response.URL", manager)
         self.assertIn("TBFileDownloadManager.m", project)
