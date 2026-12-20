@@ -218,6 +218,9 @@
 - (void)reloadTapped {
     if (self.webView.loading) {
         [self.webView stopLoading];
+        self.progressView.hidden = YES;
+        self.statusLabel.text = @"Loading stopped.";
+        self.statusLabel.accessibilityHint = nil;
         [self updateNavigationButtons];
     } else {
         self.recoveryAttemptedURL = nil;
@@ -414,7 +417,7 @@
         return;
     }
 
-    NSString *title = webView.URL.host.length ? webView.URL.host : @"Website";
+    NSString *title = frame.request.URL.host.length ? frame.request.URL.host : (webView.URL.host.length ? webView.URL.host : @"Website");
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
                                                                    message:message
                                                             preferredStyle:UIAlertControllerStyleAlert];
@@ -432,7 +435,7 @@
         return;
     }
 
-    NSString *title = webView.URL.host.length ? webView.URL.host : @"Website";
+    NSString *title = frame.request.URL.host.length ? frame.request.URL.host : (webView.URL.host.length ? webView.URL.host : @"Website");
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
                                                                    message:message
                                                             preferredStyle:UIAlertControllerStyleAlert];
@@ -453,7 +456,7 @@
         return;
     }
 
-    NSString *title = webView.URL.host.length ? webView.URL.host : @"Website";
+    NSString *title = frame.request.URL.host.length ? frame.request.URL.host : (webView.URL.host.length ? webView.URL.host : @"Website");
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
                                                                    message:prompt
                                                             preferredStyle:UIAlertControllerStyleAlert];
