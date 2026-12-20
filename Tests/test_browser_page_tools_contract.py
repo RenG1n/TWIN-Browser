@@ -199,6 +199,12 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("contentsOfDirectoryAtURL:directoryURL", manager)
         self.assertIn("removeItemAtURL:fileURL", manager)
 
+    def test_foundation_analyzer_accepts_missing_report_as_nullable_input(self):
+        header = (ROOT / "Compatibility" / "TBCompatibilitySignalAnalyzer.h").read_text(encoding="utf-8")
+        implementation = (ROOT / "Compatibility" / "TBCompatibilitySignalAnalyzer.m").read_text(encoding="utf-8")
+        self.assertIn("NSDictionary * _Nullable", header)
+        self.assertIn("NSDictionary * _Nullable", implementation)
+
 
 if __name__ == "__main__":
     unittest.main()
