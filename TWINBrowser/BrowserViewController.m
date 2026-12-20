@@ -3,6 +3,7 @@
 #import "BrowserSiteCompatibility.h"
 #import "BrowserAddressResolver.h"
 #import "BrowserMediaCompatibility.h"
+#import "BrowserNavigationPolicy.h"
 
 static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
@@ -583,8 +584,9 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     NSURL *URL = navigationAction.request.URL;
-    NSString *scheme = URL.scheme.lowercaseString;
-    if ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]) {
+    BrowserNavigationPolicyDisposition disposition = [BrowserNavigationPolicy dispositionForURL:URL];
+
+    if (disposition == BrowserNavigationPolicyDispositionAllowInWebView) {
         NSURL *compatibleURL = [self siteCompatibleURL:URL];
         if (![compatibleURL.absoluteString isEqualToString:URL.absoluteString]) {
             decisionHandler(WKNavigationActionPolicyCancel);
@@ -595,14 +597,10 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
         return;
     }
 
-    NSSet<NSString *> *externalSchemes = [NSSet setWithArray:@[@"tel", @"mailto", @"sms", @"facetime"]];
-    if ([externalSchemes containsObject:scheme]) {
-        decisionHandler(WKNavigationActionPolicyCancel);
-        [UIApplication.sharedApplication openURL:URL options:@{} completionHandler:nil];
-        return;
-    }
-
     decisionHandler(WKNavigationActionPolicyCancel);
+    if (disposition == BrowserNavigationPolicyDispositionOpenExternally && URL) {
+        [UIApplication.sharedApplication openURL:URL options:@{} completionHandler:nil];
+    }
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
