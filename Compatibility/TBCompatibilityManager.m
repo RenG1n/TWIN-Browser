@@ -77,4 +77,59 @@
           profile.knownLimitations);
 }
 
+- (void)diagnoseWebView:(WKWebView *)webView
+             completion:(void (^)(NSDictionary * _Nullable capabilities))completion {
+    if (!webView) {
+        if (completion) completion(nil);
+        return;
+    }
+
+    // ES5-only feature detection keeps this diagnostic compatible with older WebKit.
+    // It reads browser capabilities only; it does not inspect page content or alter the page.
+    NSString *script =
+        @"(function () {"
+         "var video = document.createElement('video');"
+         "var canPlay = video && typeof video.canPlayType === 'function';"
+         "var mediaSource = window.MediaSource;"
+         "var supportsMSEH264 = !!(mediaSource && typeof mediaSource.isTypeSupported === 'function' && "
+             "mediaSource.isTypeSupported('video/mp4; codecs=\"avc1.42E01E\"'));"
+         "return {"
+             "fetch: typeof window.fetch === 'function',"
+             "promise: typeof window.Promise === 'function',"
+             "urlSearchParams: typeof window.URLSearchParams === 'function',"
+             "webAssembly: typeof window.WebAssembly !== 'undefined',"
+             "intersectionObserver: typeof window.IntersectionObserver === 'function',"
+             "resizeObserver: typeof window.ResizeObserver === 'function',"
+             "serviceWorker: !!(navigator.serviceWorker),"
+             "indexedDB: typeof window.indexedDB !== 'undefined',"
+             "mediaSource: typeof mediaSource !== 'undefined',"
+             "mseH264: supportsMSEH264,"
+             "hls: canPlay ? video.canPlayType('application/vnd.apple.mpegurl') : '',"
+             "mp4: canPlay ? video.canPlayType('video/mp4; codecs=\"avc1.42E01E\"') : ''"
+         "};"
+        "})()";
+
+    [webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+        if (error || ![result isKindOfClass:[NSDictionary class]]) {
+            NSLog(@"[TWIN WebKit] Capability check unavailable: %@", error.localizedDescription ?: @"invalid result");
+            if (completion) completion(nil);
+            return;
+        }
+
+        NSDictionary *report = (NSDictionary *)result;
+        NSString *hls = [report[@"hls"] isKindOfClass:[NSString class]] ? report[@"hls"] : @"";
+        NSString *mp4 = [report[@"mp4"] isKindOfClass:[NSString class]] ? report[@"mp4"] : @"";
+        NSLog(@"[TWIN WebKit] fetch:%@ | MSE:%@ | MSE H.264:%@ | HLS:%@ | MP4:%@ | ResizeObserver:%@ | WebAssembly:%@",
+              [report[@"fetch"] boolValue] ? @"yes" : @"no",
+              [report[@"mediaSource"] boolValue] ? @"yes" : @"no",
+              [report[@"mseH264"] boolValue] ? @"yes" : @"no",
+              hls.length ? hls : @"no",
+              mp4.length ? mp4 : @"no",
+              [report[@"resizeObserver"] boolValue] ? @"yes" : @"no",
+              [report[@"webAssembly"] boolValue] ? @"yes" : @"no");
+
+        if (completion) completion(report);
+    }];
+}
+
 @end
