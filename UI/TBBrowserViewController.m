@@ -1192,7 +1192,12 @@
 }
 
 - (void)showNavigationError:(NSError *)error {
-    if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) return;
+    if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) {
+        [self.progressView setProgress:0.0 animated:NO];
+        self.progressView.hidden = YES;
+        [self updateNavigationButtons];
+        return;
+    }
 
     NSString *message = @"Could not load this page.";
     if ([error.domain isEqualToString:NSURLErrorDomain]) {
