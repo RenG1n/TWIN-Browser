@@ -1439,11 +1439,11 @@
     if (pageURL.host.length) [message appendFormat:@"\nHost: %@", pageURL.host];
 
     [message appendFormat:
-        @"\\n\\nJavaScript / APIs\\nFetch: %@\\nPromise: %@\\nURLSearchParams: %@\\nWebAssembly: %@\\nIntersectionObserver: %@\\nResizeObserver: %@\\nMutationObserver: %@\\nrequestAnimationFrame: %@\\nCSS.supports: %@\\nHistory API: %@\\nWebGL 1: %@\\nWebGL 2: %@\\nlocalStorage: %@\\nsessionStorage: %@\\nService Worker: %@\\nIndexedDB: %@"
-        @"\\n\\nVideo / streaming signals\\nVideo element: %@\\nInline playback: %@\\nNative fullscreen API: %@\\nPicture in Picture: %@\\nVideo frame callback: %@\\nMediaRecorder: %@\\nWebRTC: %@\\nMedia Session: %@"
-        @"\\n\\nNative codec declarations\\nHLS: %@\\nHLS alternate MIME: %@\\nMP4 H.264 baseline: %@\\nMP4 H.264 high: %@\\nAAC in MP4: %@\\nWebM VP8: %@\\nWebM VP9: %@"
-        @"\\n\\nMedia Source Extensions\\nMSE: %@\\nMSE H.264 baseline: %@\\nMSE H.264 high: %@\\nMSE AAC: %@\\nMSE VP9 in MP4: %@\\nMSE VP9 in WebM: %@"
-        @"\\n\\nThese are browser capability declarations only. They do not prove that a website or a particular stream will play.",
+        @"\n\nJavaScript / APIs\nFetch: %@\nPromise: %@\nURLSearchParams: %@\nWebAssembly: %@\nIntersectionObserver: %@\nResizeObserver: %@\nMutationObserver: %@\nrequestAnimationFrame: %@\nCSS.supports: %@\nHistory API: %@\nWebGL 1: %@\nWebGL 2: %@\nlocalStorage: %@\nsessionStorage: %@\nService Worker: %@\nIndexedDB: %@"
+        @"\n\nVideo / streaming signals\nVideo element: %@\nInline playback: %@\nNative fullscreen API: %@\nPicture in Picture: %@\nVideo frame callback: %@\nMediaRecorder: %@\nWebRTC: %@\nMedia Session: %@"
+        @"\n\nNative codec declarations\nHLS: %@\nHLS alternate MIME: %@\nMP4 H.264 baseline: %@\nMP4 H.264 high: %@\nAAC in MP4: %@\nWebM VP8: %@\nWebM VP9: %@"
+        @"\n\nMedia Source Extensions\nMSE: %@\nMSE H.264 baseline: %@\nMSE H.264 high: %@\nMSE AAC: %@\nMSE VP9 in MP4: %@\nMSE VP9 in WebM: %@"
+        @"\n\nThese are browser capability declarations only. They do not prove that a website or a particular stream will play.",
         [self diagnosticTextForReport:report key:@"fetch"],
         [self diagnosticTextForReport:report key:@"promise"],
         [self diagnosticTextForReport:report key:@"urlSearchParams"],
