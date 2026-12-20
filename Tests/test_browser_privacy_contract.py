@@ -76,6 +76,23 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         self.assertIn("if (self.privateBrowsingEnabled)", bookmark)
         self.assertIn("Bookmarks are disabled in Private Browsing.", bookmark)
 
+    def test_private_menu_hides_persistent_bookmark_and_history_actions(self):
+        menu = CONTROLLER.split("- (void)showPrivacyOptionsTapped", 1)[1].split(
+            "- (void)applyWebsitePreferencesForURL:", 1
+        )[0]
+        self.assertIn("if (!self.privateBrowsingEnabled)", menu)
+        private_actions = menu.split("if (!self.privateBrowsingEnabled)", 1)[1].split(
+            "\\n    }", 1
+        )[0]
+        for action in (
+            "Bookmark this page",
+            "Show bookmarks",
+            "Show history",
+            "Clear browsing history…",
+        ):
+            self.assertIn(action, private_actions)
+        self.assertIn("if (currentHost.length > 0)", menu)
+
     def test_private_mode_clearing_describes_the_temporary_session(self):
         confirmation = CONTROLLER.split("- (void)confirmClearWebsiteDataTapped", 1)[1].split(
             "\n- (void)clearAllWebsiteData", 1
