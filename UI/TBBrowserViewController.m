@@ -36,6 +36,7 @@
 @property (nonatomic, strong) NSArray<NSLayoutConstraint *> *webViewConstraints;
 @property (nonatomic, assign) BOOL privateBrowsingEnabled;
 @property (nonatomic, assign) BOOL pendingSafeUnsupportedResponseHandoff;
+@property (nonatomic, strong) UIView *privateShieldView;
 @property (nonatomic, strong) WKNavigation *historySuppressedNavigation;
 - (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode;
 - (void)installWebView:(WKWebView *)webView;
@@ -58,6 +59,7 @@
     self.applicationInBackground = UIApplication.sharedApplication.applicationState == UIApplicationStateBackground;
     NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
     [notificationCenter addObserver:self selector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
+    [notificationCenter addObserver:self selector:@selector(applicationWillResignActive:) name:UIApplicationWillResignActiveNotification object:nil];
     [notificationCenter addObserver:self selector:@selector(applicationDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
     [notificationCenter addObserver:self selector:@selector(keyboardFrameWillChange:) name:UIKeyboardWillChangeFrameNotification object:nil];
     [self buildInterface];
@@ -384,8 +386,40 @@
     self.applicationInBackground = YES;
 }
 
+- (void)applicationWillResignActive:(NSNotification *)notification {
+    if (!self.privateBrowsingEnabled || !self.view.window || self.privateShieldView) return;
+
+    UIView *shield = [[UIView alloc] initWithFrame:CGRectZero];
+    shield.translatesAutoresizingMaskIntoConstraints = NO;
+    shield.backgroundColor = [UIColor colorWithWhite:0.04 alpha:1.0];
+    shield.accessibilityViewIsModal = YES;
+    shield.accessibilityLabel = @"Private Browsing screen hidden";
+
+    UILabel *title = [[UILabel alloc] init];
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    title.text = @"Private Browsing";
+    title.textColor = [UIColor whiteColor];
+    title.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightSemibold];
+    title.textAlignment = NSTextAlignmentCenter;
+    [shield addSubview:title];
+
+    UIWindow *window = self.view.window;
+    [window addSubview:shield];
+    [NSLayoutConstraint activateConstraints:@[
+        [shield.leadingAnchor constraintEqualToAnchor:window.leadingAnchor],
+        [shield.trailingAnchor constraintEqualToAnchor:window.trailingAnchor],
+        [shield.topAnchor constraintEqualToAnchor:window.topAnchor],
+        [shield.bottomAnchor constraintEqualToAnchor:window.bottomAnchor],
+        [title.centerXAnchor constraintEqualToAnchor:shield.centerXAnchor],
+        [title.centerYAnchor constraintEqualToAnchor:shield.centerYAnchor]
+    ]];
+    self.privateShieldView = shield;
+}
+
 - (void)applicationDidBecomeActive:(NSNotification *)notification {
     self.applicationInBackground = NO;
+    [self.privateShieldView removeFromSuperview];
+    self.privateShieldView = nil;
     if (!self.pendingWebContentRecovery) return;
 
     self.pendingWebContentRecovery = NO;
