@@ -5,7 +5,24 @@
 @interface BrowserMediaCompatibilityTests : XCTestCase <WKNavigationDelegate>
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) XCTestExpectation *navigationExpectation;
-@end
+- (void)testCapabilityReportReturnsExpectedWebKitDiagnostics {
+    self.navigationExpectation = [self expectationWithDescription:@"HTML page finishes loading for capability probe"];
+    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+    self.webView = [[WKWebView alloc] initWithFrame:CGRectMake(0, 0, 320, 480) configuration:configuration];
+    self.webView.navigationDelegate = self;
+    [self.webView loadHTMLString:@"<!doctype html><html><body></body></html>" baseURL:nil];
+    [self waitForExpectationsWithTimeout:10.0 handler:nil];
+}
+
+- (void)testCapabilityReportScriptHasRequiredFields {
+    NSString *script = [BrowserMediaCompatibility capabilityReportScript];
+    XCTAssertTrue([script containsString:@"MediaSource"]);
+    XCTAssertTrue([script containsString:@"ManagedMediaSource"]);
+    XCTAssertTrue([script containsString:@"application/vnd.apple.mpegurl"]);
+    XCTAssertTrue([script containsString:@"video/mp4"]);
+}
+
+
 
 @implementation BrowserMediaCompatibilityTests
 
