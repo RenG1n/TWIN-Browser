@@ -1691,7 +1691,7 @@
         @"\n\nMedia Source Extensions\nMSE: %@\nMSE H.264 baseline: %@\nMSE H.264 high: %@\nMSE AAC: %@\nMSE VP9 in MP4: %@\nMSE VP9 in WebM: %@"
         @"\n\nRuntime video snapshot (main document only)\nVideo elements found: %@\nSelected video readyState: %@\nSelected video networkState: %@\nSelected video error: %@\nPaused: %@\nEnded: %@\nHas decoded dimensions: %@\nPlayback time advanced: %@\nMuted: %@\nAutoplay requested: %@\nProbe scope: %@"
         @"\n\nRuntime state is a one-time snapshot. It does not inspect media URLs, page text, cookies, or credentials. Players inside iframes or shadow roots may not be visible."
-        @"\nCodec declarations and runtime state are diagnostic signals only; neither proves that a website or a particular stream will play.",
+        @"\nThese are browser capability declarations only. Runtime playback state is a one-time snapshot. Neither type of signal proves that a website or a particular stream will play.",
         [self diagnosticTextForReport:report key:@"fetch"],
         [self diagnosticTextForReport:report key:@"promise"],
         [self diagnosticTextForReport:report key:@"urlSearchParams"],

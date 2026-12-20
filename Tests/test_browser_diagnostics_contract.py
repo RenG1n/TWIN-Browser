@@ -76,7 +76,7 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         for field in (
             "document.getElementsByTagName('video')",
             "candidateVideo.readyState",
-            "candidateVideo.networkState",
+            "selectedVideo.networkState",
             "candidateVideo.videoWidth",
             "candidateVideo.videoHeight",
             "candidateVideo.currentTime",
@@ -105,7 +105,9 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         self.assertIn("Players inside iframes or shadow roots may not be visible", report)
         analyzer = (ROOT / "Compatibility" / "TBCompatibilitySignalAnalyzer.m").read_text(encoding="utf-8")
         self.assertIn("runtimeVideoCount", analyzer)
-        self.assertIn("MEDIA_ERR_DECODE", analyzer)
+        self.assertIn("runtimeVideoError", analyzer)
+        self.assertIn("current playback attempt", analyzer)
+        self.assertIn("MEDIA_ERR_DECODE", manager)
         self.assertIn("top-level document", analyzer)
 
     def test_potential_limitations_are_shown_as_signals_not_a_verdict(self):
