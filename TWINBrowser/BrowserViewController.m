@@ -411,6 +411,10 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)showLibraryItems:(NSArray<NSDictionary<NSString *, id> *> *)items title:(NSString *)title isHistory:(BOOL)isHistory {
+    [self showLibraryItems:items title:title isHistory:isHistory offset:0];
+}
+
+- (void)showLibraryItems:(NSArray<NSDictionary<NSString *, id> *> *)items title:(NSString *)title isHistory:(BOOL)isHistory offset:(NSUInteger)offset {
     if (items.count == 0) {
         UIAlertController *empty = [UIAlertController alertControllerWithTitle:title message:isHistory ? @"Your browsing history is empty." : @"You have no bookmarks yet." preferredStyle:UIAlertControllerStyleAlert];
         [empty addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
@@ -419,8 +423,11 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     }
 
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-    NSUInteger visibleCount = MIN(items.count, 12);
-    for (NSUInteger index = 0; index < visibleCount; index++) {
+    NSUInteger pageSize = 12;
+    NSUInteger safeOffset = MIN(offset, items.count - 1);
+    NSUInteger visibleCount = MIN(pageSize, items.count - safeOffset);
+    for (NSUInteger visibleIndex = 0; visibleIndex < visibleCount; visibleIndex++) {
+        NSUInteger index = safeOffset + visibleIndex;
         NSDictionary *item = items[index];
         NSString *itemTitle = item[@"title"] ?: item[@"url"];
         if (itemTitle.length > 42) itemTitle = [[itemTitle substringToIndex:39] stringByAppendingString:@"…"];
@@ -450,6 +457,16 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
                 bookmarkPopover.permittedArrowDirections = 0;
             }
             [self presentViewController:bookmarkActions animated:YES completion:nil];
+        }]];
+    }
+    if (safeOffset > 0) {
+        [sheet addAction:[UIAlertAction actionWithTitle:@"Newer Items" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            [self showLibraryItems:items title:title isHistory:isHistory offset:(safeOffset > pageSize ? safeOffset - pageSize : 0)];
+        }]];
+    }
+    if (safeOffset + visibleCount < items.count) {
+        [sheet addAction:[UIAlertAction actionWithTitle:@"Older Items" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            [self showLibraryItems:items title:title isHistory:isHistory offset:safeOffset + pageSize];
         }]];
     }
     if (isHistory) {
