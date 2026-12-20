@@ -178,6 +178,52 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("removeDownloadedFileAtURL:fileURL", method)
         self.assertIn("completionWithItemsHandler", method)
 
+    def test_twin_download_is_only_offered_for_safe_user_tapped_get_responses(self):
+        method = CONTROLLER.split("- (void)presentUnsupportedResponseForURL:", 1)[1].split(
+            "\n#pragma mark - WKUIDelegate", 1
+        )[0]
+        self.assertIn("if (!mayOfferSafari)", method)
+        self.assertIn('actionWithTitle:@"Download in TWIN"', method)
+        self.assertIn("isSafeToShareURL:safeURL", method)
+        self.assertIn("downloadFileAtURL:safeURL completion", method)
+        self.assertIn("TWIN does not send website cookies", method)
+        self.assertIn("25 MB", method)
+
+    def test_download_manager_uses_ephemeral_cookie_free_session_and_bounds_downloads(self):
+        manager = (ROOT / "UI" / "TBFileDownloadManager.m").read_text(encoding="utf-8")
+        header = (ROOT / "UI" / "TBFileDownloadManager.h").read_text(encoding="utf-8")
+        project = (ROOT / "TWINBrowser.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
+        smoke_script = (ROOT / "scripts" / "test_address_parser.sh").read_text(encoding="utf-8")
+        self.assertIn("ephemeralSessionConfiguration", manager)
+        self.assertIn("configuration.HTTPCookieStorage = nil", manager)
+        self.assertIn("configuration.URLCredentialStorage = nil", manager)
+        self.assertIn("configuration.HTTPShouldSetCookies = NO", manager)
+        self.assertIn("TBFileDownloadMaximumBytes = 25ULL * 1024ULL * 1024ULL", manager)
+        self.assertIn("TBFileDownloadMaximumRedirects = 5", manager)
+        self.assertIn("isSafeToShareURL:request.URL", manager)
+        self.assertIn("isSafeToShareURL:response.URL", manager)
+        self.assertIn("TBFileDownloadManager.m", project)
+        self.assertIn("UI/TBFileDownloadManager.m", smoke_script)
+        self.assertIn("- (void)invalidate", header)
+
+    def test_private_mode_cancels_active_download_and_never_shares_result(self):
+        self.assertIn("if (enabled) [self.fileDownloadManager cancelCurrentDownload]", CONTROLLER)
+        method = CONTROLLER.split("- (void)presentDownloadedFileAtURL:", 1)[1].split(
+            "- (void)presentUnsupportedResponseForURL:", 1
+        )[0]
+        self.assertIn("self.privateBrowsingEnabled", method)
+        self.assertIn("removeDownloadedFileAtURL:fileURL", method)
+        self.assertIn("completionWithItemsHandler", method)
+        self.assertIn("[self.fileDownloadManager invalidate]", CONTROLLER)
+
+    def test_download_manager_sanitizes_filenames_and_deletes_only_its_temp_files(self):
+        manager = (ROOT / "UI" / "TBFileDownloadManager.m").read_text(encoding="utf-8")
+        self.assertIn("safeFilenameFromSuggestedFilename", manager)
+        self.assertIn("controlCharacterSet", manager)
+        self.assertIn("TWINDownloads", manager)
+        self.assertIn("stringByAppendingString:@\"/\"", manager)
+        self.assertIn("removeItemAtURL:fileURL", manager)
+
 
 if __name__ == "__main__":
     unittest.main()
