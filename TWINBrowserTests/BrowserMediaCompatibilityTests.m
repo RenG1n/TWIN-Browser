@@ -5,6 +5,10 @@
 @interface BrowserMediaCompatibilityTests : XCTestCase <WKNavigationDelegate>
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) XCTestExpectation *navigationExpectation;
+@end
+
+@implementation BrowserMediaCompatibilityTests
+
 - (void)testCapabilityReportScriptHasRequiredFields {
     NSString *script = [BrowserMediaCompatibility capabilityReportScript];
     XCTAssertTrue([script containsString:@"MediaSource"]);
@@ -12,10 +16,6 @@
     XCTAssertTrue([script containsString:@"application/vnd.apple.mpegurl"]);
     XCTAssertTrue([script containsString:@"video/mp4"]);
 }
-
-
-
-@implementation BrowserMediaCompatibilityTests
 
 - (void)testInlinePlaybackAttributesAreAppliedToExistingAndDynamicVideos {
     self.navigationExpectation = [self expectationWithDescription:@"HTML page finishes loading"];
