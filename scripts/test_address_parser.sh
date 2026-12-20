@@ -8,8 +8,10 @@ mkdir -p build/tests
 xcrun --sdk macosx clang \
   -fobjc-arc \
   -I UI \
+  -I Compatibility \
   -framework Foundation \
   UI/TBAddressParser.m \
+  Compatibility/TBSiteDetector.m \
   Tests/TBAddressParserSmokeTests.m \
   -o build/tests/TBAddressParserSmokeTests
 
