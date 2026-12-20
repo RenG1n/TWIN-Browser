@@ -70,3 +70,33 @@ def test_tab_store_updates_after_successful_web_navigation():
         "- (void)webView:(WKWebView *)webView didFinishNavigation:", 1
     )[1].split("\n- (", 1)[0]
     assert "[self.activeTabStore updateActiveTabWithTitle:pageTitle URL:webView.URL]" in finish
+
+
+def test_all_private_tab_webviews_reuse_one_ephemeral_data_store():
+    factory = CONTROLLER.split("- (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode {", 1)[1].split(
+        "\\n- (", 1
+    )[0]
+    transition = CONTROLLER.split("- (void)applyPrivateBrowsingMode:(BOOL)enabled {", 1)[1].split(
+        "\\n- (", 1
+    )[0]
+    assert "configuration.websiteDataStore = self.privateWebsiteDataStore" in factory
+    assert "if (!self.privateWebsiteDataStore)" in factory
+    assert "self.privateWebsiteDataStore = [WKWebsiteDataStore nonPersistentDataStore]" in transition
+    assert "if (!enabled) self.privateWebsiteDataStore = nil" in transition
+
+
+def test_last_normal_tab_is_restored_at_launch_and_blank_tabs_stay_blank():
+    launch = CONTROLLER.split("- (void)viewDidLoad {", 1)[1].split(
+        "\\n- (void)didReceiveMemoryWarning", 1
+    )[0]
+    assert "TBBrowserDidInitializeTabs" in launch
+    assert "if (hasPreviousSession)" in launch
+    assert "[self loadSelectedTab]" in launch
+    assert '[self loadAddressOrSearch:@"https://www.google.com"]' in launch
+
+
+def test_backgrounding_saves_the_current_tab_descriptor():
+    handler = CONTROLLER.split("- (void)applicationDidEnterBackground:", 1)[1].split(
+        "\\n- (void)", 1
+    )[0]
+    assert "[self saveCurrentTabSnapshot]" in handler
