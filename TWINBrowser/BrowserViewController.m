@@ -286,8 +286,11 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 - (void)showMediaCompatibilityReport {
+    // Keep the inspected tab stable if the user switches tabs before WebKit replies.
+    WKWebView *inspectedWebView = self.webView;
+    NSURL *inspectedURL = inspectedWebView.URL;
     NSString *script = [BrowserMediaCompatibility capabilityReportScript];
-    [self.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+    [inspectedWebView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             if (error || ![result isKindOfClass:NSString.class]) {
                 [self showNavigationError:@"This WebKit version could not report its media capabilities."];
@@ -305,11 +308,11 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
                 if (![value isKindOfClass:NSString.class] || [value length] == 0) return @"Not reported";
                 return value;
             };
-            BrowserSiteKind siteKind = [BrowserSiteCompatibility siteKindForURL:self.webView.URL];
+            BrowserSiteKind siteKind = [BrowserSiteCompatibility siteKindForURL:inspectedURL];
             NSString *siteName = @"Other website";
             if (siteKind == BrowserSiteKindYouTube) siteName = @"YouTube";
             else if (siteKind == BrowserSiteKindTwitch) siteName = @"Twitch";
-            NSString *host = self.webView.URL.host ?: @"No page loaded";
+            NSString *host = inspectedURL.host ?: @"No page loaded";
             NSString *message = [NSString stringWithFormat:
                 @"Current page: %@ (%@)\n\nMedia Source Extensions: %@\nManaged Media Source: %@\nNative HLS: %@\nMP4: %@\nInline video: %@\n\niOS: %@",
                 siteName,
