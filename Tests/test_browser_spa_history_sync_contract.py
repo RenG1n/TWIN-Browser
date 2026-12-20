@@ -26,7 +26,8 @@ class SPANavigationHistoryContractTests(unittest.TestCase):
         self.assertIn("notify('traverse')", CONTROLLER)
 
     def test_message_receiver_accepts_only_the_active_main_frame_and_real_web_url(self):
-        receiver = CONTROLLER.split(
+        implementation = CONTROLLER.split("@implementation TBBrowserViewController", 1)[1]
+        receiver = implementation.split(
             "- (void)userContentController:(WKUserContentController *)userContentController",
             1,
         )[1].split("\n- (", 1)[0]
