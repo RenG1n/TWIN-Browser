@@ -9,21 +9,22 @@
 @property (nonatomic, strong) UIButton *forwardButton;
 @property (nonatomic, strong) UIButton *reloadButton;
 @property (nonatomic, strong) UILabel *statusLabel;
-@property (nonatomic, strong) id progressObservation;
+@property (nonatomic, assign) BOOL observingProgress;
 @end
 
 @implementation TBBrowserViewController
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = [UIColor systemBackgroundColor];
+    self.view.backgroundColor = [UIColor whiteColor];
     [self buildInterface];
     [self loadAddressOrSearch:@"https://www.google.com"];
 }
 
 - (void)dealloc {
-    if (self.progressObservation) {
+    if (self.observingProgress && self.webView) {
         [self.webView removeObserver:self forKeyPath:@"estimatedProgress"];
+        self.observingProgress = NO;
     }
 }
 
@@ -59,10 +60,11 @@
     self.webView.allowsBackForwardNavigationGestures = YES;
     [self.view addSubview:self.webView];
     [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew context:NULL];
+    self.observingProgress = YES;
 
     UIView *toolbar = [[UIView alloc] init];
     toolbar.translatesAutoresizingMaskIntoConstraints = NO;
-    toolbar.backgroundColor = [UIColor secondarySystemBackgroundColor];
+    toolbar.backgroundColor = [UIColor colorWithWhite:0.96 alpha:1.0];
     [self.view addSubview:toolbar];
 
     self.backButton = [self toolbarButton:@"‹" action:@selector(backTapped)];
@@ -75,7 +77,7 @@
     self.statusLabel = [[UILabel alloc] init];
     self.statusLabel.translatesAutoresizingMaskIntoConstraints = NO;
     self.statusLabel.font = [UIFont systemFontOfSize:11.0];
-    self.statusLabel.textColor = [UIColor secondaryLabelColor];
+    self.statusLabel.textColor = [UIColor darkGrayColor];
     self.statusLabel.text = @"Ready";
     [self.view addSubview:self.statusLabel];
 
@@ -140,7 +142,9 @@
     BOOL looksLikeSearch = [value containsString:@" "] ||
         (![value containsString:@"."] && ![value hasPrefix:@"localhost"]);
     if (looksLikeSearch) {
-        NSString *query = [value stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]];
+        NSMutableCharacterSet *allowed = [[NSCharacterSet alphanumericCharacterSet] mutableCopy];
+        [allowed addCharactersInString:@"-._~"];
+        NSString *query = [value stringByAddingPercentEncodingWithAllowedCharacters:allowed];
         url = [NSURL URLWithString:[NSString stringWithFormat:@"https://www.google.com/search?q=%@", query]];
     } else {
         NSString *candidate = value;
