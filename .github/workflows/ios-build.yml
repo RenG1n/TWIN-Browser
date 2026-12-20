@@ -20,6 +20,8 @@ jobs:
         run: xcodegen generate
       - name: Build for simulator
         run: xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Build for physical iOS device SDK
+        run: xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphoneos -configuration Debug CODE_SIGNING_ALLOWED=NO build
       - name: Select an available iPhone simulator
         id: simulator
         timeout-minutes: 3

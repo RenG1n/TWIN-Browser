@@ -67,7 +67,7 @@ xcodegen generate
 xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
 
-The GitHub Actions workflow builds the app and runs the browser-library unit tests on an iOS simulator. A successful CI run is not proof of correct operation on a physical iPhone 6. The required physical-device playback checklist is in [the media compatibility test plan](docs/MEDIA_COMPATIBILITY_TEST_PLAN.md).
+The GitHub Actions workflow builds against both the iOS device SDK and iOS Simulator SDK, then runs the unit tests on an available iPhone simulator. A successful CI run is not proof of correct operation on a physical iPhone 6. The required physical-device playback checklist is in [the media compatibility test plan](docs/MEDIA_COMPATIBILITY_TEST_PLAN.md).
 
 ## Compatibility limits
 
