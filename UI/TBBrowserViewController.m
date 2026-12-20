@@ -1788,8 +1788,10 @@
     if ([navigationResponse.response isKindOfClass:[NSHTTPURLResponse class]]) {
         contentDisposition = [(NSHTTPURLResponse *)navigationResponse.response valueForHTTPHeaderField:@"Content-Disposition"];
     }
-    BOOL serverRequestsAttachment = [contentDisposition rangeOfString:@"attachment"
-                                                              options:NSCaseInsensitiveSearch].location != NSNotFound;
+    NSString *dispositionType = [[contentDisposition componentsSeparatedByString:@";"].firstObject
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    BOOL serverRequestsAttachment = dispositionType.length > 0 &&
+        [dispositionType caseInsensitiveCompare:@"attachment"] == NSOrderedSame;
     BOOL responseCanBePresentedInline = navigationResponse.canShowMIMEType && !serverRequestsAttachment;
 
     if (navigationResponse.isForMainFrame && !responseCanBePresentedInline) {
