@@ -37,6 +37,12 @@
                  expectedContent:@"width=980, initial-scale=0.5, maximum-scale=1"];
 }
 
+- (void)testPreservesViewportInsertedByPageScriptDuringParsing {
+    NSString *HTML = @"<!doctype html><html><head><script>var viewport=document.createElement('meta');viewport.name='viewport';viewport.content='width=720, initial-scale=0.75';document.head.appendChild(viewport);</script></head><body>Content</body></html>";
+    [self assertViewportForHTML:HTML
+                 expectedContent:@"width=720, initial-scale=0.75"];
+}
+
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     NSString *check = @"(function(){var metas=document.querySelectorAll('meta[name=viewport]');var meta=metas.length?metas[0]:null;return {count:metas.length,content:meta?meta.getAttribute('content'):null};})()";
     [webView evaluateJavaScript:check completionHandler:^(id result, NSError *error) {
