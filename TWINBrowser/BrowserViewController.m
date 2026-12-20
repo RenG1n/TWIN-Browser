@@ -334,12 +334,13 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     NSString *value = [input stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (value.length == 0) return;
 
-    NSURLComponents *components = [NSURLComponents componentsWithString:value];
-    BOOL hasScheme = components.scheme.length > 0;
-    BOOL looksLikeHost = [value containsString:@"."] && ![value containsString:@" "];
+    BOOL hasExplicitWebScheme = [value rangeOfString:@"^[A-Za-z][A-Za-z0-9+.-]*://" options:NSRegularExpressionSearch].location != NSNotFound;
+    BOOL containsWhitespace = [value rangeOfCharacterFromSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].location != NSNotFound;
+    NSString *lowercaseValue = value.lowercaseString;
+    BOOL looksLikeHost = !containsWhitespace && ([value containsString:@"."] || [lowercaseValue hasPrefix:@"localhost"] || [value hasPrefix:@"["]);
     NSURL *url = nil;
-    if (hasScheme) {
-        url = components.URL;
+    if (hasExplicitWebScheme) {
+        url = [NSURL URLWithString:value];
     } else if (looksLikeHost) {
         url = [NSURL URLWithString:[@"https://" stringByAppendingString:value]];
     } else {
