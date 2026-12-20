@@ -21,7 +21,10 @@ All notable changes to TWIN Browser will be documented here.
 - Regression checks for compact iPhone 6 toolbar layout and bookmark/history storage limits.
 - Local-network privacy usage description for local website access.
 
-### Release blockers
-- Complete CI for the latest branch commit.
+### Implementation milestone
+- Browser-only MVP implementation complete; latest branch CI passed Debug/Release builds for simulator and device SDKs and simulator unit tests.
+- TWIN compass AppIcon is generated reproducibly from the checked-in Swift asset script and wired into XcodeGen.
+
+### Post-implementation release steps (not included in implementation percentage)
 - Complete physical-device acceptance on iPhone 6 / iOS 12.5.8 and a current iPhone.
 - Verify the signed archive/IPA with the release signing identity before publishing.

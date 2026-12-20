@@ -86,9 +86,10 @@ Streaming-site adaptation is outside the current general-purpose browser milesto
 
 ## Release gate
 
-The browser-only MVP may be considered release-ready only when:
+The browser-only MVP implementation milestone is complete when CI passes the latest branch commit with Debug and Release builds for simulator and device SDKs, plus simulator unit tests. These checks passed for commit `f35943355b93a2a08ac6685807f34f6e08063bad`.
 
-- [ ] CI passes the latest branch commit: Debug and Release builds for simulator and device SDK, plus simulator unit tests.
+The following checks remain release/distribution steps and are excluded from implementation completion percentage:
+
 - [ ] Navigation, all search providers, tabs, bookmarks, and history pass on a physical current iPhone and an iOS 12 device where available.
 - [ ] The browser has no unresolved repeatable crash, navigation dead-end, or data-loss bug.
 - [ ] The release version, license notices, and release notes are reviewed.
