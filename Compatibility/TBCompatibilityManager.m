@@ -1,5 +1,9 @@
 #import "TBCompatibilityManager.h"
 
+@interface TBCompatibilityManager ()
+@property (nonatomic, strong) NSDictionary *cachedProfileDefinitions;
+@end
+
 @implementation TBCompatibilityProfile
 @end
 
@@ -12,24 +16,44 @@
 }
 
 - (NSDictionary *)profileDefinitions {
+    if (self.cachedProfileDefinitions) return self.cachedProfileDefinitions;
+
+    NSDictionary *loadedProfiles = @{};
     NSURL *profileURL = [[NSBundle mainBundle] URLForResource:@"SiteProfiles" withExtension:@"json"];
     if (!profileURL) {
         NSLog(@"[TWIN Compatibility] SiteProfiles.json is missing; using safe defaults.");
-        return @{};
+        self.cachedProfileDefinitions = loadedProfiles;
+        return loadedProfiles;
     }
 
     NSData *data = [NSData dataWithContentsOfURL:profileURL];
-    if (!data) return @{};
+    if (!data) {
+        self.cachedProfileDefinitions = loadedProfiles;
+        return loadedProfiles;
+    }
 
     NSError *error = nil;
     id root = [NSJSONSerialization JSONObjectWithData:data options:0 error:&error];
     if (error || ![root isKindOfClass:[NSDictionary class]]) {
         NSLog(@"[TWIN Compatibility] Could not parse SiteProfiles.json: %@", error);
-        return @{};
+        self.cachedProfileDefinitions = loadedProfiles;
+        return loadedProfiles;
+    }
+
+    id schemaVersion = root[@"schemaVersion"];
+    if (![schemaVersion isKindOfClass:[NSNumber class]] || [schemaVersion integerValue] != 1) {
+        NSLog(@"[TWIN Compatibility] Unsupported or missing site profile schema version.");
+        self.cachedProfileDefinitions = loadedProfiles;
+        return loadedProfiles;
     }
 
     NSDictionary *profiles = root[@"profiles"];
-    return [profiles isKindOfClass:[NSDictionary class]] ? profiles : @{};
+    if ([profiles isKindOfClass:[NSDictionary class]]) loadedProfiles = profiles;
+
+    // The profile file is bundled with the app and immutable at runtime.
+    // Cache it to avoid synchronous file reads on every navigation.
+    self.cachedProfileDefinitions = loadedProfiles;
+    return loadedProfiles;
 }
 
 - (NSString *)profileKeyForSiteKind:(TBSiteKind)kind {
