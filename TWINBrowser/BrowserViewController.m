@@ -438,6 +438,7 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
             self.searchEngine = engine;
             [[NSUserDefaults standardUserDefaults] setObject:engine forKey:@"TWINBrowser.SearchEngine"];
             [self.searchEngineButton setTitle:[NSString stringWithFormat:@"%@ ▾", engine] forState:UIControlStateNormal];
+            [self updateSearchEngineButtonSize];
         }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];

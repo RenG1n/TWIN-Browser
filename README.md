@@ -24,7 +24,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - A home control embedded in the address bar; the selected search engine supplies the home page.
 - Back, forward, reload/stop, loading progress, basic navigation error alerts, and automatic reload of the active page after WebKit process termination, with background tabs deferred until selected to avoid simultaneous reloads on memory-constrained devices.
 - Centralized navigation policy: valid HTTP/HTTPS links remain in the browser, phone/message/email/FaceTime links are handed to iOS, and local, executable, credential-bearing, or invalid-port URLs are blocked. The policy has focused regression tests.
-- The eight primary bottom-toolbar controls use equal-width layout and minimum 36×40-point hit areas for predictable access on compact iPhone screens. Address-bar Home and search-engine accessory buttons have explicit touch frames and accessibility labels.
+- The eight primary bottom-toolbar controls use equal-width layout and minimum 36×40-point hit areas for predictable access on compact iPhone screens. Address-bar Home and search-engine accessory buttons have explicit touch frames and accessibility labels; the search-engine control resizes when switching to longer engine names.
 - Mobile content mode on iOS 13+, plus a conservative viewport fallback when a page omits one.
 - Inline video playback configuration, Picture in Picture, and AirPlay support through WebKit.
 - A document-start compatibility script marks video elements `playsinline` and `webkit-playsinline`, including videos created later by single-page apps and videos inside embedded frames. It does not force autoplay or bypass the browser's user-gesture requirements.
