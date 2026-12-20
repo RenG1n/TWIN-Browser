@@ -40,6 +40,17 @@ class WebKitCapabilityProbeTests(unittest.TestCase):
         self.assertIn("it does not inspect page content or alter the page", MANAGER)
         self.assertIn("Do not rewrite page JavaScript or the user agent globally", MANAGER)
 
+    def test_public_compatibility_headers_define_nullability_contracts(self):
+        header = (ROOT / "Compatibility" / "TBCompatibilityManager.h").read_text(encoding="utf-8")
+        detector_header = (ROOT / "Compatibility" / "TBSiteDetector.h").read_text(encoding="utf-8")
+        self.assertIn("NS_ASSUME_NONNULL_BEGIN", header)
+        self.assertIn("NS_ASSUME_NONNULL_END", header)
+        self.assertIn("WKWebView * _Nullable", header)
+        self.assertIn("NSURL * _Nullable", header)
+        self.assertIn("void (^ _Nullable)", header)
+        self.assertIn("NS_ASSUME_NONNULL_BEGIN", detector_header)
+        self.assertIn("NSURL * _Nullable", detector_header)
+
 
 if __name__ == "__main__":
     unittest.main()

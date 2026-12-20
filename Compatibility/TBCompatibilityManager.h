@@ -2,6 +2,8 @@
 #import <WebKit/WebKit.h>
 #import "TBSiteDetector.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface TBCompatibilityProfile : NSObject
 @property (nonatomic, assign) TBSiteKind siteKind;
 @property (nonatomic, copy) NSString *siteName;
@@ -13,8 +15,10 @@
 
 @interface TBCompatibilityManager : NSObject
 @property (nonatomic, strong, readonly) TBSiteDetector *siteDetector;
-- (TBCompatibilityProfile *)profileForURL:(NSURL *)url;
-- (void)prepareWebView:(WKWebView *)webView forURL:(NSURL *)url;
-- (void)diagnoseWebView:(WKWebView *)webView
-             completion:(void (^)(NSDictionary * _Nullable capabilities))completion;
+- (TBCompatibilityProfile *)profileForURL:(NSURL * _Nullable)url;
+- (void)prepareWebView:(WKWebView * _Nullable)webView forURL:(NSURL * _Nullable)url;
+- (void)diagnoseWebView:(WKWebView * _Nullable)webView
+             completion:(void (^ _Nullable)(NSDictionary * _Nullable capabilities))completion;
 @end
+
+NS_ASSUME_NONNULL_END
