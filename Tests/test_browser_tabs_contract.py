@@ -104,7 +104,7 @@ class BrowserTabsContractTests(unittest.TestCase):
 
     def test_restored_scroll_position_is_clamped_to_current_page_height(self):
         self.assertIn("MIN((CGFloat)savedOffsetY, maximumOffsetY)", CONTROLLER)
-        self.assertIn("self.webView != webView", CONTROLLER)
+        self.assertIn("weakSelf.webView != webView", CONTROLLER)
 
     def test_scroll_offsets_use_locale_independent_number_serialization(self):
         self.assertIn('localeWithLocaleIdentifier:@"en_US_POSIX"', TAB_STORE)
