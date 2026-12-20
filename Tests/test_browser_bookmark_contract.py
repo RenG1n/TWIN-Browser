@@ -31,7 +31,9 @@ class BrowserBookmarkContractTests(unittest.TestCase):
         self.assertIn('isEqualToString:@"https"', STORE)
         self.assertIn("components.user.length > 0", STORE)
         self.assertIn("components.password.length > 0", STORE)
-        self.assertIn("components.fragment.length > 0", STORE)
+        self.assertIn("components.percentEncodedFragment", STORE)
+        self.assertIn("fragmentDelimiter", STORE)
+        self.assertIn("fragmentComponents.queryItems", STORE)
         self.assertIn("fragmentComponents.queryItems", STORE)
         self.assertIn("@\"access_token\"", STORE)
 
