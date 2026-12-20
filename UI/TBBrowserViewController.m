@@ -308,6 +308,30 @@
 - (void)webView:(WKWebView *)webView
  decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction
  decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    NSString *scheme = navigationAction.request.URL.scheme.lowercaseString;
+    BOOL isExternalAppLink = [@[@"mailto", @"tel", @"sms"] containsObject:scheme];
+
+    if (isExternalAppLink) {
+        // Only a direct user click may hand off to another application.
+        if (navigationAction.navigationType != WKNavigationTypeLinkActivated) {
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        }
+
+        NSURL *externalURL = navigationAction.request.URL;
+        __weak typeof(self) weakSelf = self;
+        [[UIApplication sharedApplication] openURL:externalURL
+                                           options:@{}
+                                 completionHandler:^(BOOL success) {
+            if (success || !weakSelf) return;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                weakSelf.statusLabel.text = @"No app can open this link.";
+            });
+        }];
+        decisionHandler(WKNavigationActionPolicyCancel);
+        return;
+    }
+
     if (navigationAction.navigationType == WKNavigationTypeLinkActivated) {
         self.recoveryAttemptedURL = nil;
     }
