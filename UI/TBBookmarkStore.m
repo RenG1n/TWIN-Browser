@@ -48,9 +48,15 @@ static const NSUInteger TBBookmarkMaximumURLLength = 4096;
     for (NSURLQueryItem *item in components.queryItems) {
         if ([sensitiveQueryNames containsObject:item.name.lowercaseString]) return nil;
     }
-    if (components.fragment.length > 0) {
+    NSString *fragmentQuery = components.percentEncodedFragment;
+    // Hash-router paths may precede the query; inspect from the first '?'.
+    NSRange fragmentDelimiter = [fragmentQuery rangeOfString:@"?"];
+    if (fragmentDelimiter.location != NSNotFound) {
+        fragmentQuery = [fragmentQuery substringFromIndex:fragmentDelimiter.location + 1];
+    }
+    if (fragmentQuery.length > 0) {
         NSURLComponents *fragmentComponents = [NSURLComponents componentsWithString:
-            [@"https://fragment.invalid/?" stringByAppendingString:components.fragment]];
+            [@"https://fragment.invalid/?" stringByAppendingString:fragmentQuery]];
         for (NSURLQueryItem *item in fragmentComponents.queryItems) {
             if ([sensitiveQueryNames containsObject:item.name.lowercaseString]) return nil;
         }
