@@ -104,6 +104,7 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         self.assertIn("runtimeVideoError", report)
         self.assertIn("Players inside iframes or shadow roots may not be visible", report)
         analyzer = (ROOT / "Compatibility" / "TBCompatibilitySignalAnalyzer.m").read_text(encoding="utf-8")
+        manager = (ROOT / "Compatibility" / "TBCompatibilityManager.m").read_text(encoding="utf-8")
         self.assertIn("runtimeVideoCount", analyzer)
         self.assertIn("runtimeVideoError", analyzer)
         self.assertIn("current playback attempt", analyzer)
