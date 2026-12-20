@@ -231,7 +231,9 @@ class PageToolsContractTests(unittest.TestCase):
             "- (void)presentDownloadedFileAtURL:", 1
         )[0]
         self.assertIn('valueForHTTPHeaderField:@"Content-Disposition"', controller)
-        self.assertIn('rangeOfString:@"attachment"', controller)
+        self.assertIn('caseInsensitiveCompare:@"attachment"', controller)
+        self.assertIn("dispositionType.length > 0", controller)
+        self.assertIn('componentsSeparatedByString:@";"', controller)
         self.assertIn("navigationResponse.canShowMIMEType && !serverRequestsAttachment", controller)
         self.assertIn("navigationResponse.isForMainFrame && !responseCanBePresentedInline", controller)
         self.assertIn("self.pendingSafeUnsupportedResponseHandoff", controller)
