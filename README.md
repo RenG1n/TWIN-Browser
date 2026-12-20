@@ -29,6 +29,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Site detection recognizes common regional Google and Yandex domains, YouTube's privacy-enhanced embed domain, and Twitch player subdomains; domain matching rejects lookalike suffixes.
 - The local WKWebView runs a small ES5-compatible capability check after navigation. It reports feature availability such as Media Source Extensions, HLS/MP4 playback declarations, WebAssembly, and selected Web APIs.
 - The capability report is diagnostic only. A present API does not prove a specific site works, and an absent API does not by itself prove that the page needs remote rendering.
+- The bottom-toolbar info button opens the current page's local WebKit compatibility report and can copy it for troubleshooting. The report includes the page host, profile, iOS version, selected Web APIs, and media capability declarations; it does not include cookies, page text, or the full URL.
 - Links that request a separate window are opened in the existing WebView to preserve the single-tab, low-memory design.
 - JavaScript alert, confirm, and prompt dialogs are presented through native UIKit alerts that identify the requesting frame's host.
 - User-clicked `mailto:`, `tel:`, and `sms:` links are handed to the corresponding iOS app; script-triggered handoffs are blocked.
