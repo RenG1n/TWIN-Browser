@@ -67,6 +67,9 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [self.homeButton setTitle:@"⌂" forState:UIControlStateNormal];
     self.homeButton.titleLabel.font = [UIFont systemFontOfSize:22 weight:UIFontWeightMedium];
     self.homeButton.accessibilityLabel = @"Home";
+    self.homeButton.accessibilityHint = @"Open the selected search engine's home page";
+    self.homeButton.contentEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 6);
+    self.homeButton.frame = CGRectMake(0, 0, 36, 36);
     [self.homeButton addTarget:self action:@selector(goHome) forControlEvents:UIControlEventTouchUpInside];
     self.addressField.leftView = self.homeButton;
     self.addressField.leftViewMode = UITextFieldViewModeAlways;
@@ -76,7 +79,11 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.searchEngineButton = [UIButton buttonWithType:UIButtonTypeSystem];
     [self.searchEngineButton setTitle:[NSString stringWithFormat:@"%@ ▾", self.searchEngine] forState:UIControlStateNormal];
     self.searchEngineButton.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    self.searchEngineButton.contentEdgeInsets = UIEdgeInsetsMake(0, 5, 0, 5);
+    self.searchEngineButton.accessibilityLabel = @"Search engine";
+    self.searchEngineButton.accessibilityHint = @"Choose which search engine handles address-bar searches";
     [self.searchEngineButton addTarget:self action:@selector(showSearchEnginePicker) forControlEvents:UIControlEventTouchUpInside];
+    [self updateSearchEngineButtonSize];
     self.addressField.rightView = self.searchEngineButton;
     self.addressField.rightViewMode = UITextFieldViewModeAlways;
     [self.view addSubview:self.addressField];
@@ -97,7 +104,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     UIStackView *toolbar = [[UIStackView alloc] initWithFrame:CGRectZero];
     toolbar.translatesAutoresizingMaskIntoConstraints = NO;
     toolbar.axis = UILayoutConstraintAxisHorizontal;
-    toolbar.distribution = UIStackViewDistributionEqualSpacing;
+    toolbar.distribution = UIStackViewDistributionFillEqually;
     toolbar.alignment = UIStackViewAlignmentCenter;
     toolbar.layoutMargins = UIEdgeInsetsMake(4, 8, 4, 8);
     toolbar.layoutMarginsRelativeArrangement = YES;
@@ -387,6 +394,14 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     button.accessibilityLabel = accessibilityLabel;
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
     return button;
+}
+
+- (void)updateSearchEngineButtonSize {
+    [self.searchEngineButton sizeToFit];
+    CGRect frame = self.searchEngineButton.frame;
+    frame.size.width = MAX(64.0, frame.size.width);
+    frame.size.height = 36.0;
+    self.searchEngineButton.frame = frame;
 }
 
 - (NSString *)homeURLForSearchEngine {
