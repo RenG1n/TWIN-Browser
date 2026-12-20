@@ -477,6 +477,28 @@ int main(void) {
 
         Check([TBFileDownloadManager maximumDownloadBytes] == 25ULL * 1024ULL * 1024ULL,
               @"file download manager enforces a 25 MB size limit");
+        Check([TBFileDownloadManager maximumRedirectCount] == 5,
+              @"file download manager limits redirects to five");
+        Check([TBFileDownloadManager isWithinDownloadSizeLimit:25ULL * 1024ULL * 1024ULL] &&
+              ![TBFileDownloadManager isWithinDownloadSizeLimit:(25ULL * 1024ULL * 1024ULL) + 1ULL],
+              @"file download manager accepts 25 MB and rejects larger files");
+        Check([TBFileDownloadManager isAllowedRedirectURL:[NSURL URLWithString:@"https://files.example/document.pdf"]
+                                                  method:@"GET"
+                                           redirectCount:0] &&
+              [TBFileDownloadManager isAllowedRedirectURL:[NSURL URLWithString:@"https://files.example/document.pdf"]
+                                                  method:@"GET"
+                                           redirectCount:4],
+              @"safe GET redirects are allowed while below the limit");
+        Check(![TBFileDownloadManager isAllowedRedirectURL:[NSURL URLWithString:@"https://files.example/document.pdf"]
+                                                   method:@"GET"
+                                            redirectCount:5] &&
+              ![TBFileDownloadManager isAllowedRedirectURL:[NSURL URLWithString:@"https://files.example/document.pdf"]
+                                                   method:@"POST"
+                                            redirectCount:0] &&
+              ![TBFileDownloadManager isAllowedRedirectURL:[NSURL URLWithString:@"https://files.example/callback?access_token=secret"]
+                                                   method:@"GET"
+                                            redirectCount:0],
+              @"excessive, POST, and credential-bearing redirects are rejected");
         NSLog(@"All address parser, site detector, bookmark, history, website preference, tab/scroll, compatibility signal, and download smoke tests passed.");
     }
     return 0;
