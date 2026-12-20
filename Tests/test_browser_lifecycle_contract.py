@@ -22,6 +22,21 @@ class BrowserLifecycleContractTests(unittest.TestCase):
         self.assertIn("if (self.memoryWarningSinceLastNavigation)", process_handler)
         self.assertIn("Automatic recovery is paused", process_handler)
 
+    def test_memory_warning_stops_active_navigation_without_auto_reload(self):
+        memory_handler = CONTROLLER.split("- (void)didReceiveMemoryWarning", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("[self.webView stopLoading]", memory_handler)
+        self.assertIn("self.progressView.hidden = YES", memory_handler)
+        self.assertIn("self.memoryWarningSinceLastNavigation = YES", memory_handler)
+        self.assertNotIn("[self.webView reload]", memory_handler)
+
+    def test_terminated_old_webview_callback_is_ignored(self):
+        process_handler = CONTROLLER.split(
+            "- (void)webViewWebContentProcessDidTerminate:", 1
+        )[1].split("\n- (void)webView:", 1)[0]
+        self.assertIn("if (webView != self.webView) return", process_handler)
+
     def test_manual_reload_clears_the_memory_warning_recovery_guard(self):
         reload_handler = CONTROLLER.split("- (void)reloadTapped", 1)[1].split(
             "\n- (void)updateNavigationButtons", 1
