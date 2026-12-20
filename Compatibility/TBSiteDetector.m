@@ -6,16 +6,27 @@
     NSString *host = url.host.lowercaseString;
     if (host.length == 0) return TBSiteKindUnknown;
 
-    if ([self host:host matchesDomain:@"google.com"] ||
-        [self host:host matchesDomain:@"google.ru"] ||
-        [self host:host matchesDomain:@"google.de"]) return TBSiteKindGoogle;
+    NSArray<NSString *> *googleDomains = @[
+        @"google.com", @"google.ru", @"google.de", @"google.co.uk", @"google.ca",
+        @"google.com.au", @"google.co.jp", @"google.fr", @"google.es", @"google.it",
+        @"google.nl", @"google.com.br", @"google.co.in", @"google.com.tr", @"google.pl"
+    ];
+    for (NSString *domain in googleDomains) {
+        if ([self host:host matchesDomain:domain]) return TBSiteKindGoogle;
+    }
 
-    if ([self host:host matchesDomain:@"yandex.ru"] ||
-        [self host:host matchesDomain:@"yandex.com"] ||
-        [self host:host matchesDomain:@"ya.ru"]) return TBSiteKindYandex;
+    NSArray<NSString *> *yandexDomains = @[
+        @"yandex.ru", @"yandex.com", @"yandex.kz", @"yandex.by",
+        @"yandex.uz", @"yandex.com.tr", @"ya.ru"
+    ];
+    for (NSString *domain in yandexDomains) {
+        if ([self host:host matchesDomain:domain]) return TBSiteKindYandex;
+    }
 
-    if ([self host:host matchesDomain:@"youtube.com"] ||
-        [self host:host matchesDomain:@"youtu.be"]) return TBSiteKindYouTube;
+    NSArray<NSString *> *youtubeDomains = @[@"youtube.com", @"youtube-nocookie.com", @"youtu.be"];
+    for (NSString *domain in youtubeDomains) {
+        if ([self host:host matchesDomain:domain]) return TBSiteKindYouTube;
+    }
 
     if ([self host:host matchesDomain:@"twitch.tv"]) return TBSiteKindTwitch;
 
