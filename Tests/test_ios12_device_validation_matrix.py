@@ -21,6 +21,13 @@ class IOS12DeviceValidationMatrixTests(unittest.TestCase):
         for section in ("Browser data and privacy", "Lifecycle and memory pressure", "Diagnostics"):
             self.assertIn(section, MATRIX)
 
+    def test_matrix_covers_safe_sharing_and_private_browsing(self):
+        self.assertIn("dummy `access_token`", MATRIX)
+        self.assertIn("dummy `refresh_token`", MATRIX)
+        self.assertIn("not added to local history", MATRIX)
+        self.assertIn("private session has been discarded", MATRIX)
+        self.assertIn("normal persistent browsing store is not affected", MATRIX)
+
     def test_matrix_does_not_allow_untested_items_to_be_marked_pass(self):
         self.assertIn("mark it **Not tested**", MATRIX)
         self.assertIn("Do not mark a row as passed", MATRIX)
