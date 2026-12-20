@@ -81,8 +81,18 @@ static BOOL TWINIsValidWebURL(NSURL *URL) {
 
     BOOL containsWhitespace = [value rangeOfCharacterFromSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].location != NSNotFound;
     NSString *lowercaseValue = value.lowercaseString;
+    BOOL isLocalhostAuthority =
+        [lowercaseValue isEqualToString:@"localhost"] ||
+        [lowercaseValue hasPrefix:@"localhost:"] ||
+        [lowercaseValue hasPrefix:@"localhost/"] ||
+        [lowercaseValue hasPrefix:@"localhost?"] ||
+        [lowercaseValue hasPrefix:@"localhost#"];
+    BOOL isBracketedIPv6Address =
+        [value hasPrefix:@"["] &&
+        [value rangeOfString:@"]"].location != NSNotFound &&
+        [value containsString:@":"];
     BOOL looksLikeHost = !containsWhitespace &&
-        ([value containsString:@"."] || [lowercaseValue hasPrefix:@"localhost"] || [value hasPrefix:@"["]);
+        ([value containsString:@"."] || isLocalhostAuthority || isBracketedIPv6Address);
     if (looksLikeHost) {
         NSURL *URL = [NSURL URLWithString:[@"https://" stringByAppendingString:value]];
         if (!TWINIsValidWebURL(URL)) return nil;

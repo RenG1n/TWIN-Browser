@@ -75,6 +75,23 @@
     XCTAssertEqualObjects(IPv6URL.host, @"::1");
 }
 
+- (void)testLocalhostPrefixIsNotMistakenForALocalServer {
+    NSURL *URL = [BrowserAddressResolver URLForAddress:@"localhostbrowser" searchEngine:@"Google"];
+    NSURLComponents *components = [NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO];
+
+    XCTAssertEqualObjects(URL.host, @"www.google.com");
+    XCTAssertEqualObjects(components.queryItems.firstObject.name, @"q");
+    XCTAssertEqualObjects(components.queryItems.firstObject.value, @"localhostbrowser");
+}
+
+- (void)testBracketedNonIPv6TextIsSearched {
+    NSURL *URL = [BrowserAddressResolver URLForAddress:@"[private notes]" searchEngine:@"Google"];
+    NSURLComponents *components = [NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO];
+
+    XCTAssertEqualObjects(URL.host, @"www.google.com");
+    XCTAssertEqualObjects(components.queryItems.firstObject.value, @"[private notes]");
+}
+
 - (void)testExplicitHTTPURLIsPreserved {
     NSURL *URL = [BrowserAddressResolver URLForAddress:@"http://example.com/page" searchEngine:@"Google"];
     XCTAssertEqualObjects(URL.absoluteString, @"http://example.com/page");
