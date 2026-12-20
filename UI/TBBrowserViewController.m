@@ -33,6 +33,8 @@
 @property (nonatomic, assign) BOOL diagnosticsInProgress;
 @property (nonatomic, assign) NSUInteger diagnosticsGeneration;
 @property (nonatomic, strong) NSLayoutConstraint *toolbarBottomConstraint;
+@property (nonatomic, strong) NSArray<NSLayoutConstraint *> *webViewConstraints;
+@property (nonatomic, assign) BOOL privateBrowsingEnabled;
 @end
 
 @implementation TBBrowserViewController
@@ -115,16 +117,8 @@
     self.progressView.hidden = YES;
     [self.view addSubview:self.progressView];
 
-    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
-    configuration.allowsInlineMediaPlayback = YES;
-    self.webView = [[WKWebView alloc] initWithFrame:CGRectMake(0.0, 0.0, 0.0, 0.0) configuration:configuration];
-    self.webView.translatesAutoresizingMaskIntoConstraints = NO;
-    self.webView.navigationDelegate = self;
-    self.webView.UIDelegate = self;
-    self.webView.allowsBackForwardNavigationGestures = YES;
-    [self.view addSubview:self.webView];
-    [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew context:NULL];
-    self.observingProgress = YES;
+    self.privateBrowsingEnabled = NO;
+    self.webView = [self newWebViewForPrivateMode:self.privateBrowsingEnabled];
 
     UIView *toolbar = [[UIView alloc] init];
     toolbar.translatesAutoresizingMaskIntoConstraints = NO;
@@ -152,6 +146,7 @@
     self.statusLabel.textColor = [UIColor darkGrayColor];
     self.statusLabel.text = @"Ready";
     [self.view addSubview:self.statusLabel];
+    [self installWebView:self.webView];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     self.toolbarBottomConstraint = [toolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor];
@@ -169,10 +164,6 @@
         [self.progressView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [self.progressView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
         [self.progressView.topAnchor constraintEqualToAnchor:self.addressField.bottomAnchor constant:5],
-        [self.webView.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor constant:3],
-        [self.webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [self.webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.webView.bottomAnchor constraintEqualToAnchor:self.statusLabel.topAnchor constant:-3],
         [toolbar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [toolbar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         self.toolbarBottomConstraint,
@@ -192,6 +183,101 @@
         [self.statusLabel.bottomAnchor constraintEqualToAnchor:toolbar.topAnchor constant:-3],
         [self.statusLabel.heightAnchor constraintEqualToConstant:14]
     ]];
+    [self updateNavigationButtons];
+}
+
+- (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode {
+    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+    configuration.allowsInlineMediaPlayback = YES;
+    configuration.websiteDataStore = privateMode
+        ? [WKWebsiteDataStore nonPersistentDataStore]
+        : [WKWebsiteDataStore defaultDataStore];
+    return [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+}
+
+- (void)installWebView:(WKWebView *)webView {
+    webView.translatesAutoresizingMaskIntoConstraints = NO;
+    webView.navigationDelegate = self;
+    webView.UIDelegate = self;
+    webView.allowsBackForwardNavigationGestures = YES;
+    [self.view addSubview:webView];
+
+    self.webViewConstraints = @[
+        [webView.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor constant:3],
+        [webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [webView.bottomAnchor constraintEqualToAnchor:self.statusLabel.topAnchor constant:-3]
+    ];
+    [NSLayoutConstraint activateConstraints:self.webViewConstraints];
+    [webView addObserver:self forKeyPath:@"estimatedProgress"
+                options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew
+                context:NULL];
+    self.observingProgress = YES;
+}
+
+- (void)confirmPrivateBrowsingToggleTapped {
+    BOOL enteringPrivateMode = !self.privateBrowsingEnabled;
+    NSString *title = enteringPrivateMode ? @"Start Private Browsing?" : @"End Private Browsing?";
+    NSString *message = enteringPrivateMode
+        ? @"The current page will reopen in temporary website storage. TWIN will not add pages from this session to browsing history, and new bookmarks are disabled. Unsaved form data may be lost."
+        : @"The temporary session will be discarded, including its cookies, cache, and website storage. The current page will reopen in normal browsing.";
+    UIAlertController *confirmation = [UIAlertController alertControllerWithTitle:title
+                                                                           message:message
+                                                                    preferredStyle:UIAlertControllerStyleAlert];
+    [confirmation addAction:[UIAlertAction actionWithTitle:@"Cancel"
+                                                      style:UIAlertActionStyleCancel
+                                                    handler:nil]];
+    __weak typeof(self) weakSelf = self;
+    NSString *actionTitle = enteringPrivateMode ? @"Start private session" : @"End private session";
+    [confirmation addAction:[UIAlertAction actionWithTitle:actionTitle
+                                                      style:UIAlertActionStyleDefault
+                                                    handler:^(UIAlertAction *action) {
+        [weakSelf applyPrivateBrowsingMode:enteringPrivateMode];
+    }]];
+    [self presentViewController:confirmation animated:YES completion:nil];
+}
+
+- (void)applyPrivateBrowsingMode:(BOOL)enabled {
+    if (self.privateBrowsingEnabled == enabled) return;
+
+    NSURL *currentURL = self.webView.URL;
+    BOOL canRestorePage = [self.addressParser isSupportedWebNavigationURL:currentURL];
+
+    self.diagnosticsGeneration += 1;
+    self.diagnosticsInProgress = NO;
+    self.diagnosticsButton.enabled = YES;
+    self.latestCapabilityReport = nil;
+    self.latestDiagnosticsURL = nil;
+    self.pendingWebContentRecovery = NO;
+    self.recoveryAttemptedURL = nil;
+    self.memoryWarningSinceLastNavigation = NO;
+
+    WKWebView *oldWebView = self.webView;
+    [oldWebView stopLoading];
+    oldWebView.navigationDelegate = nil;
+    oldWebView.UIDelegate = nil;
+    [NSLayoutConstraint deactivateConstraints:self.webViewConstraints ?: @[]];
+    self.webViewConstraints = @[];
+    if (self.observingProgress) {
+        [oldWebView removeObserver:self forKeyPath:@"estimatedProgress"];
+        self.observingProgress = NO;
+    }
+    [oldWebView removeFromSuperview];
+    self.webView = nil;
+
+    self.privateBrowsingEnabled = enabled;
+    self.webView = [self newWebViewForPrivateMode:enabled];
+    [self installWebView:self.webView];
+
+    self.statusLabel.text = enabled ? @"Private browsing started." : @"Private browsing ended.";
+    self.statusLabel.accessibilityHint = enabled
+        ? @"This session uses temporary website storage and is not added to local browsing history."
+        : @"The temporary private session has been discarded.";
+
+    if (canRestorePage) {
+        [self.compatibilityManager prepareWebView:self.webView forURL:currentURL];
+        [self.webView loadRequest:[NSURLRequest requestWithURL:currentURL]];
+    }
     [self updateNavigationButtons];
 }
 
@@ -377,7 +463,9 @@
     self.latestCapabilityReport = nil;
     self.latestDiagnosticsURL = nil;
     BOOL isRecoveryReload = self.recoveryAttemptedURL && [self.recoveryAttemptedURL isEqual:webView.URL];
-    self.statusLabel.text = isRecoveryReload ? @"Recovering page…" : @"Loading…";
+    self.statusLabel.text = self.privateBrowsingEnabled
+        ? (isRecoveryReload ? @"Private · Recovering…" : @"Private · Loading…")
+        : (isRecoveryReload ? @"Recovering page…" : @"Loading…");
     self.statusLabel.accessibilityHint = nil;
     self.progressView.hidden = NO;
     self.progressView.progress = 0;
@@ -391,9 +479,13 @@
     }
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
-    [self.historyStore recordTitle:pageTitle URL:webView.URL];
+    if (!self.privateBrowsingEnabled) {
+        [self.historyStore recordTitle:pageTitle URL:webView.URL];
+    }
     [self applySavedTextScaleToWebView:webView];
-    self.statusLabel.text = [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
+    self.statusLabel.text = self.privateBrowsingEnabled
+        ? [NSString stringWithFormat:@"Private · %@ · %@", pageTitle, profile.siteName]
+        : [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
     self.progressView.hidden = YES;
     [self updateNavigationButtons];
 
@@ -410,13 +502,20 @@
 }
 
 - (void)showPrivacyOptionsTapped {
+    NSString *menuMessage = self.privateBrowsingEnabled ? @"Private Browsing is active" : @"Bookmarks and privacy";
     UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Browser menu"
-                                                                  message:@"Bookmarks and privacy"
+                                                                  message:menuMessage
                                                            preferredStyle:UIAlertControllerStyleActionSheet];
     __weak typeof(self) weakSelf = self;
+    NSString *privateActionTitle = self.privateBrowsingEnabled ? @"End Private Browsing…" : @"Start Private Browsing…";
+    [menu addAction:[UIAlertAction actionWithTitle:privateActionTitle
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+        [weakSelf confirmPrivateBrowsingToggleTapped];
+    }]];
     NSURL *currentURL = self.webView.URL;
     NSString *currentHost = currentURL.host;
-    if (currentHost.length > 0) {
+    if (currentHost.length > 0 && !self.privateBrowsingEnabled) {
         BOOL desktopEnabled = [self.websitePreferencesStore isDesktopSiteEnabledForHost:currentHost];
         NSString *displayModeTitle = desktopEnabled ? @"Request Mobile Site" : @"Request Desktop Site";
         [menu addAction:[UIAlertAction actionWithTitle:displayModeTitle
@@ -425,7 +524,7 @@
             [weakSelf toggleCurrentSiteDisplayModeTapped];
         }]];
     }
-    if (currentHost.length > 0) {
+    if (currentHost.length > 0 && !self.privateBrowsingEnabled) {
         NSInteger textScale = [self.websitePreferencesStore textScalePercentageForHost:currentHost];
         [menu addAction:[UIAlertAction actionWithTitle:[NSString stringWithFormat:@"Text size (%ld%%)…", (long)textScale]
                                                  style:UIAlertActionStyleDefault
@@ -658,6 +757,11 @@
 }
 
 - (void)bookmarkCurrentPage {
+    if (self.privateBrowsingEnabled) {
+        self.statusLabel.text = @"Bookmarks are disabled in Private Browsing.";
+        self.statusLabel.accessibilityHint = @"Pages from a private session are not saved to the local bookmark list.";
+        return;
+    }
     NSURL *url = self.webView.URL;
     if (![self.addressParser isSupportedWebNavigationURL:url]) {
         self.statusLabel.text = @"Open a website before bookmarking.";
@@ -822,7 +926,7 @@
     if (normalizedHost.length == 0) return;
 
     self.statusLabel.text = @"Finding stored data for this website…";
-    WKWebsiteDataStore *dataStore = [WKWebsiteDataStore defaultDataStore];
+    WKWebsiteDataStore *dataStore = self.webView.configuration.websiteDataStore;
     NSSet<NSString *> *dataTypes = [WKWebsiteDataStore allWebsiteDataTypes];
     __weak typeof(self) weakSelf = self;
     [dataStore fetchDataRecordsOfTypes:dataTypes completionHandler:^(NSArray<WKWebsiteDataRecord *> *records) {
@@ -872,7 +976,7 @@
 }
 
 - (void)clearAllWebsiteData {
-    WKWebsiteDataStore *dataStore = [WKWebsiteDataStore defaultDataStore];
+    WKWebsiteDataStore *dataStore = self.webView.configuration.websiteDataStore;
     NSSet<NSString *> *dataTypes = [WKWebsiteDataStore allWebsiteDataTypes];
     __weak typeof(self) weakSelf = self;
     [dataStore removeDataOfTypes:dataTypes
