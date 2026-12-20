@@ -2,6 +2,10 @@
 #import "../TWINBrowser/BrowserSiteCompatibility.h"
 
 @interface BrowserSiteCompatibilityTests : XCTestCase
+@end
+
+@implementation BrowserSiteCompatibilityTests
+
 - (void)testTwitchSubdomainsAreIdentifiedWithoutMatchingLookalikeDomains {
     NSURL *twitchURL = [NSURL URLWithString:@"https://clips.twitch.tv/example"];
     NSURL *lookalikeURL = [NSURL URLWithString:@"https://twitch.tv.example.org/"];
@@ -15,10 +19,6 @@
 
     XCTAssertEqual([BrowserSiteCompatibility siteKindForURL:URL], BrowserSiteKindTwitch);
 }
-
-@end
-
-@implementation BrowserSiteCompatibilityTests
 
 - (void)testYouTubeWWWHostUsesMobileSiteOnLegacyWebKit {
     NSURL *URL = [NSURL URLWithString:@"https://www.youtube.com/watch?v=abc123"];
