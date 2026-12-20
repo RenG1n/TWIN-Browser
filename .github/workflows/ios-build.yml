@@ -22,20 +22,12 @@ jobs:
             -scheme TWINBrowser \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
-      - name: Package unsigned IPA
+      - name: Verify app bundle
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/TWINBrowser.app"
           test -d "$APP_PATH"
-          mkdir -p build/ipa/Payload
-          cp -R "$APP_PATH" build/ipa/Payload/
-          cd build/ipa
-          zip -r ../../TWINBrowser-0.1-unsigned.ipa Payload
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: TWINBrowser-0.1-unsigned
-          path: TWINBrowser-0.1-unsigned.ipa
-          if-no-files-found: error
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist"
