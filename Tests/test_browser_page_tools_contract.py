@@ -213,6 +213,15 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("NSDictionary * _Nullable", header)
         self.assertIn("NSDictionary * _Nullable", implementation)
 
+    def test_active_file_download_can_be_canceled_from_the_browser_menu(self):
+        menu = CONTROLLER.split("- (void)showPrivacyOptionsTapped", 1)[1].split(
+            "- (void)applyWebsitePreferencesForURL:", 1
+        )[0]
+        self.assertIn("self.fileDownloadManager.isDownloading", menu)
+        self.assertIn('"Cancel file download"', menu)
+        self.assertIn("[weakSelf.fileDownloadManager cancelCurrentDownload]", menu)
+        self.assertIn("!self.privateBrowsingEnabled", menu)
+
 
 if __name__ == "__main__":
     unittest.main()
