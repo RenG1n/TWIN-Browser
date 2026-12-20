@@ -17,7 +17,7 @@
     XCTAssertTrue([script containsString:@"video/mp4"]);
 }
 
-- (void)testInlinePlaybackAttributesAreAppliedToExistingAndDynamicVideos {
+- (void)testInlinePlaybackAttributesAreAppliedToExistingAndNestedDynamicVideos {
     self.navigationExpectation = [self expectationWithDescription:@"HTML page finishes loading"];
     WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
     WKUserScript *script = [[WKUserScript alloc] initWithSource:[BrowserMediaCompatibility inlinePlaybackUserScript]
@@ -28,7 +28,6 @@
     self.webView = [[WKWebView alloc] initWithFrame:CGRectMake(0, 0, 320, 480) configuration:configuration];
     self.webView.navigationDelegate = self;
     [self.webView loadHTMLString:@"<!doctype html><html><body><video id='initial'></video></body></html>" baseURL:nil];
-
     [self waitForExpectationsWithTimeout:10.0 handler:nil];
 }
 
@@ -46,9 +45,12 @@
                 [webView evaluateJavaScript:dynamicCheck completionHandler:^(id dynamicResult, NSError *dynamicError) {
                     XCTAssertNil(dynamicError);
                     XCTAssertEqualObjects(dynamicResult, @YES);
-                    [webView evaluateJavaScript:@"document.getElementById('dynamic').paused && !document.getElementById('dynamic').autoplay" completionHandler:^(id playbackState, NSError *playbackError) {
+
+                    NSString *noAutoplayCheck = @"document.getElementById('dynamic').paused && !document.getElementById('dynamic').autoplay";
+                    [webView evaluateJavaScript:noAutoplayCheck completionHandler:^(id playbackState, NSError *playbackError) {
                         XCTAssertNil(playbackError);
                         XCTAssertEqualObjects(playbackState, @YES);
+
                         [webView evaluateJavaScript:[BrowserMediaCompatibility capabilityReportScript] completionHandler:^(id reportResult, NSError *reportError) {
                             XCTAssertNil(reportError);
                             XCTAssertTrue([reportResult isKindOfClass:NSString.class]);
@@ -60,19 +62,6 @@
                             XCTAssertTrue([report[@"mp4"] isKindOfClass:NSString.class]);
                             [self.navigationExpectation fulfill];
                         }];
-                    }];
-                }];
-
-                    [webView evaluateJavaScript:[BrowserMediaCompatibility capabilityReportScript] completionHandler:^(id reportResult, NSError *reportError) {
-                        XCTAssertNil(reportError);
-                        XCTAssertTrue([reportResult isKindOfClass:NSString.class]);
-                        NSData *data = [(NSString *)reportResult dataUsingEncoding:NSUTF8StringEncoding];
-                        NSDictionary *report = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-                        XCTAssertTrue([report[@"mediaSource"] isKindOfClass:NSNumber.class]);
-                        XCTAssertTrue([report[@"managedMediaSource"] isKindOfClass:NSNumber.class]);
-                        XCTAssertTrue([report[@"nativeHLS"] isKindOfClass:NSString.class]);
-                        XCTAssertTrue([report[@"mp4"] isKindOfClass:NSString.class]);
-                        [self.navigationExpectation fulfill];
                     }];
                 }];
             });
