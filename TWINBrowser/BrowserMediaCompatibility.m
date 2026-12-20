@@ -7,7 +7,9 @@
 }
 
 + (NSString *)responsiveViewportUserScript {
-    return @"(function(){function ensureViewport(){var head=document.head;if(!head){var html=document.documentElement;if(html){head=document.createElement('head');html.insertBefore(head,html.firstChild);}}if(!head)return false;if(document.querySelector('meta[name=viewport]'))return true;var viewport=document.createElement('meta');viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';head.appendChild(viewport);return true;}if(ensureViewport())return;var observer=new MutationObserver(function(){if(ensureViewport())observer.disconnect();});observer.observe(document,{childList:true,subtree:true});})();";
+    // Run after the HTML parser has built the head. Running at document-start
+    // and inserting a viewport immediately can race the page's own meta tag.
+    return @"(function(){function ensureViewport(){var head=document.head;if(!head)return;if(head.querySelector('meta[name=viewport]'))return;var viewport=document.createElement('meta');viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';head.appendChild(viewport);}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',ensureViewport,false);}else{ensureViewport();}})();";
 }
 
 + (NSString *)capabilityReportScript {
