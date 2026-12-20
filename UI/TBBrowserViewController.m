@@ -1867,14 +1867,10 @@
         return;
     }
 
-    NSString *contentDisposition = nil;
-    if ([navigationResponse.response isKindOfClass:[NSHTTPURLResponse class]]) {
-        contentDisposition = [(NSHTTPURLResponse *)navigationResponse.response valueForHTTPHeaderField:@"Content-Disposition"];
-    }
-    NSString *dispositionType = [[contentDisposition componentsSeparatedByString:@";"].firstObject
-        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    BOOL serverRequestsAttachment = dispositionType.length > 0 &&
-        [dispositionType caseInsensitiveCompare:@"attachment"] == NSOrderedSame;
+    NSHTTPURLResponse *httpResponse = [navigationResponse.response isKindOfClass:[NSHTTPURLResponse class]]
+        ? (NSHTTPURLResponse *)navigationResponse.response
+        : nil;
+    BOOL serverRequestsAttachment = [TBFileDownloadManager responseRequiresAttachmentHandling:httpResponse];
     BOOL responseCanBePresentedInline = navigationResponse.canShowMIMEType && !serverRequestsAttachment;
 
     if (navigationResponse.isForMainFrame && !responseCanBePresentedInline) {

@@ -11,6 +11,7 @@ typedef void (^TBFileDownloadCompletion)(NSURL * _Nullable fileURL, NSError * _N
 @property (class, nonatomic, readonly) uint64_t maximumDownloadBytes;
 @property (class, nonatomic, readonly) NSUInteger maximumRedirectCount;
 + (BOOL)isWithinDownloadSizeLimit:(uint64_t)byteCount;
++ (BOOL)responseRequiresAttachmentHandling:(nullable NSHTTPURLResponse *)response;
 + (BOOL)isAllowedRedirectURL:(nullable NSURL *)url
                       method:(nullable NSString *)method
                redirectCount:(NSUInteger)redirectCount;

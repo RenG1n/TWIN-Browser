@@ -226,14 +226,19 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("[weakSelf.fileDownloadManager cancelCurrentDownload]", menu)
         self.assertIn("!self.privateBrowsingEnabled", menu)
 
-    def test_attachment_content_disposition_uses_the_same_safe_file_flow(self):
+    def test_attachment_content_disposition_uses_ios12_compatible_header_lookup(self):
         controller = CONTROLLER.split("decidePolicyForNavigationResponse:", 1)[1].split(
             "- (void)presentDownloadedFileAtURL:", 1
         )[0]
-        self.assertIn('valueForHTTPHeaderField:@"Content-Disposition"', controller)
-        self.assertIn('caseInsensitiveCompare:@"attachment"', controller)
-        self.assertIn("dispositionType.length > 0", controller)
-        self.assertIn('componentsSeparatedByString:@";"', controller)
+        manager = (ROOT / "UI" / "TBFileDownloadManager.m").read_text(encoding="utf-8")
+        header = (ROOT / "UI" / "TBFileDownloadManager.h").read_text(encoding="utf-8")
+        self.assertIn("responseRequiresAttachmentHandling:httpResponse", controller)
+        self.assertNotIn("valueForHTTPHeaderField", controller)
+        self.assertIn("response.allHeaderFields", manager)
+        self.assertIn('caseInsensitiveCompare:@"Content-Disposition"', manager)
+        self.assertIn('caseInsensitiveCompare:@"attachment"', manager)
+        self.assertIn("dispositionType.length > 0", manager)
+        self.assertIn("responseRequiresAttachmentHandling:(nullable NSHTTPURLResponse *)response", header)
         self.assertIn("navigationResponse.canShowMIMEType && !serverRequestsAttachment", controller)
         self.assertIn("navigationResponse.isForMainFrame && !responseCanBePresentedInline", controller)
         self.assertIn("self.pendingSafeUnsupportedResponseHandoff", controller)

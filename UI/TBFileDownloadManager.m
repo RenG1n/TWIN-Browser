@@ -29,6 +29,30 @@ static const NSUInteger TBFileDownloadMaximumRedirects = 5;
     return byteCount <= TBFileDownloadMaximumBytes;
 }
 
++ (BOOL)responseRequiresAttachmentHandling:(NSHTTPURLResponse *)response {
+    if (!response) return NO;
+
+    // allHeaderFields is available on the iOS 12 deployment target.
+    // Avoid valueForHTTPHeaderField:, which is only available from iOS 13.
+    NSDictionary *headers = response.allHeaderFields;
+    NSString *contentDisposition = nil;
+    for (id headerName in headers) {
+        if (![headerName isKindOfClass:[NSString class]]) continue;
+        if ([(NSString *)headerName caseInsensitiveCompare:@"Content-Disposition"] != NSOrderedSame) continue;
+
+        id headerValue = headers[headerName];
+        if ([headerValue isKindOfClass:[NSString class]]) {
+            contentDisposition = (NSString *)headerValue;
+        }
+        break;
+    }
+
+    NSString *dispositionType = [[contentDisposition componentsSeparatedByString:@";"].firstObject
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return dispositionType.length > 0 &&
+        [dispositionType caseInsensitiveCompare:@"attachment"] == NSOrderedSame;
+}
+
 + (BOOL)isAllowedRedirectURL:(NSURL *)url
                       method:(NSString *)method
                redirectCount:(NSUInteger)redirectCount {

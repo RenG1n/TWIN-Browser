@@ -515,6 +515,29 @@ int main(void) {
 
         Check([TBFileDownloadManager maximumDownloadBytes] == 25ULL * 1024ULL * 1024ULL,
               @"file download manager enforces a 25 MB size limit");
+        NSURL *attachmentTestURL = [NSURL URLWithString:@"https://files.example/report.pdf"];
+        NSHTTPURLResponse *attachmentResponse = [[NSHTTPURLResponse alloc]
+            initWithURL:attachmentTestURL
+            statusCode:200
+            HTTPVersion:@"HTTP/1.1"
+            headerFields:@{@"content-disposition": @"ATTACHMENT; filename=report.pdf"}];
+        NSHTTPURLResponse *inlineResponse = [[NSHTTPURLResponse alloc]
+            initWithURL:attachmentTestURL
+            statusCode:200
+            HTTPVersion:@"HTTP/1.1"
+            headerFields:@{@"Content-Disposition": @"inline; filename=attachment.txt"}];
+        NSHTTPURLResponse *ordinaryResponse = [[NSHTTPURLResponse alloc]
+            initWithURL:attachmentTestURL
+            statusCode:200
+            HTTPVersion:@"HTTP/1.1"
+            headerFields:@{@"Content-Type": @"text/html"}];
+        Check([TBFileDownloadManager responseRequiresAttachmentHandling:attachmentResponse],
+              @"attachment handling reads Content-Disposition case-insensitively on iOS 12");
+        Check(![TBFileDownloadManager responseRequiresAttachmentHandling:inlineResponse],
+              @"inline filename containing attachment does not trigger a download");
+        Check(![TBFileDownloadManager responseRequiresAttachmentHandling:ordinaryResponse] &&
+              ![TBFileDownloadManager responseRequiresAttachmentHandling:nil],
+              @"ordinary and missing Content-Disposition headers do not trigger downloads");
         Check([TBFileDownloadManager maximumRedirectCount] == 5,
               @"file download manager limits redirects to five");
         Check([TBFileDownloadManager isWithinDownloadSizeLimit:25ULL * 1024ULL * 1024ULL] &&
