@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate site compatibility profiles
+        run: python3 scripts/validate_site_profiles.py
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Build unsigned app
