@@ -1,4 +1,5 @@
 #import "TBBrowserViewController.h"
+#import "TBCompatibilityManager.h"
 
 @interface TBBrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
@@ -11,6 +12,7 @@
 @property (nonatomic, strong) UIButton *reloadButton;
 @property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, copy) NSString *searchEngine;
+@property (nonatomic, strong) TBCompatibilityManager *compatibilityManager;
 @property (nonatomic, assign) BOOL observingProgress;
 @end
 
@@ -21,6 +23,7 @@
     self.view.backgroundColor = [UIColor whiteColor];
     NSString *savedEngine = [[NSUserDefaults standardUserDefaults] stringForKey:@"TBSearchEngine"];
     self.searchEngine = ([savedEngine isEqualToString:@"Yandex"] || [savedEngine isEqualToString:@"Google"]) ? savedEngine : @"Google";
+    self.compatibilityManager = [[TBCompatibilityManager alloc] init];
     [self buildInterface];
     [self loadAddressOrSearch:@"https://www.google.com"];
 }
@@ -204,6 +207,7 @@
         self.statusLabel.text = @"Invalid address";
         return;
     }
+    [self.compatibilityManager prepareWebView:self.webView forURL:url];
     [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 }
 
@@ -239,7 +243,9 @@
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     self.addressField.text = webView.URL.absoluteString;
-    self.statusLabel.text = webView.title.length ? webView.title : @"Loaded";
+    TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
+    NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
+    self.statusLabel.text = [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
     self.progressView.hidden = YES;
     [self updateNavigationButtons];
 }
