@@ -14,12 +14,19 @@ targets:
     platform: iOS
     sources:
       - TWINBrowser
+    preBuildScripts:
+      - name: Generate TWIN App Icon
+        script: |
+          swift "${SRCROOT}/scripts/generate_app_icon.swift" "${SRCROOT}/TWINBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+        outputFiles:
+          - ${SRCROOT}/TWINBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
     settings:
       base:
         INFOPLIST_FILE: TWINBrowser/Info.plist
         PRODUCT_NAME: TWINBrowser
         IPHONEOS_DEPLOYMENT_TARGET: "12.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   TWINBrowserTests:
     type: bundle.unit-test
     platform: iOS
