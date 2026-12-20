@@ -188,6 +188,9 @@ int main(void) {
         Check(![historyStore recordTitle:@"Unsafe" URL:[NSURL URLWithString:@"javascript:alert(1)"]] &&
               ![historyStore recordTitle:@"Credentials" URL:[NSURL URLWithString:@"https://user:pass@example.com"]],
               @"history rejects unsafe schemes and credential-bearing URLs");
+        Check(![historyStore recordTitle:@"OAuth callback" URL:[NSURL URLWithString:@"https://example.com/callback?code=one-time-secret"]] &&
+              ![historyStore recordTitle:@"Session URL" URL:[NSURL URLWithString:@"https://example.com/?access_token=secret"]],
+              @"history does not persist common authentication or one-time secret query parameters");
         for (NSUInteger index = 0; index < 105; index++) {
             NSURL *historyURL = [NSURL URLWithString:[NSString stringWithFormat:@"https://history-%lu.example", (unsigned long)index]];
             Check([historyStore recordTitle:@"History item" URL:historyURL], @"valid history entry is accepted");

@@ -24,7 +24,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - A dedicated address parser distinguishes HTTP/HTTPS addresses from search text, supports host/port input, and rejects non-web URI schemes.
 - The address/search field uses the iOS WebSearch keyboard and accessible labels; the loading control switches between Stop and Reload. The bottom navigation toolbar moves above a docked iOS keyboard with the system keyboard animation; floating keyboards do not move it.
 - A local bookmark menu can save, open, and remove up to 30 HTTP/HTTPS pages. Bookmark URLs containing credentials or non-web schemes are rejected; entries remain on the device in `NSUserDefaults`.
-- Browsing history records completed HTTP/HTTPS pages locally, keeps up to 100 unique URLs, and can be cleared separately without changing bookmarks, cookies, website storage, or Safari history.
+- Browsing history records completed HTTP/HTTPS pages locally, keeps up to 100 unique URLs, and can be cleared separately without changing bookmarks, cookies, website storage, or Safari history. URLs containing common authentication or one-time secret query parameters are excluded from history.
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected. URLs containing embedded usernames or passwords are rejected so credentials are not placed in the address bar or navigation history.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`; colon-based operators such as `site:example.com` are preserved as search text.
 - Versioned site metadata is loaded once from `Compatibility/SiteProfiles.json` and cached for subsequent navigations.

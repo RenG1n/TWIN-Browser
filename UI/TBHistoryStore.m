@@ -28,6 +28,22 @@ static const NSUInteger TBHistoryMaximumURLLength = 4096;
     BOOL isWeb = [scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"];
     if (!components || !isWeb || components.host.length == 0 ||
         components.user.length > 0 || components.password.length > 0) return nil;
+
+    // Avoid persisting common authentication and one-time secret parameters in local history.
+    static NSSet<NSString *> *sensitiveQueryNames;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        sensitiveQueryNames = [NSSet setWithArray:@[
+            @"access_token", @"refresh_token", @"id_token", @"token", @"auth",
+            @"authorization", @"code", @"state", @"session", @"sessionid",
+            @"password", @"passwd", @"secret", @"api_key", @"apikey",
+            @"signature", @"sig", @"ticket", @"jwt", @"sso"
+        ]];
+    });
+    for (NSURLQueryItem *item in components.queryItems) {
+        NSString *name = item.name.lowercaseString;
+        if ([sensitiveQueryNames containsObject:name]) return nil;
+    }
     return components;
 }
 

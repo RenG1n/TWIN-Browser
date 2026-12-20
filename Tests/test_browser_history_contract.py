@@ -40,6 +40,13 @@ class BrowserHistoryContractTests(unittest.TestCase):
         self.assertIn("components.user.length > 0", STORE)
         self.assertIn("components.password.length > 0", STORE)
 
+    def test_store_does_not_persist_sensitive_query_parameters(self):
+        self.assertIn('@"access_token"', STORE)
+        self.assertIn('@"refresh_token"', STORE)
+        self.assertIn('@"code"', STORE)
+        self.assertIn("components.queryItems", STORE)
+        self.assertIn("[sensitiveQueryNames containsObject:name]", STORE)
+
     def test_store_is_bounded_and_deduplicates_urls(self):
         self.assertIn("TBHistoryMaximumCount = 100", STORE)
         self.assertIn("indexesOfObjectsPassingTest", STORE)
