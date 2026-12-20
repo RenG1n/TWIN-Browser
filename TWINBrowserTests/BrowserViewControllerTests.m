@@ -5,6 +5,7 @@
 
 @interface BrowserViewController (SmokeTestSupport)
 - (void)loadInitialPage;
+- (void)loadAddress:(NSString *)input;
 - (void)openNewTab;
 - (void)closeTabAtIndex:(NSUInteger)index;
 - (void)switchToTabAtIndex:(NSUInteger)index;
