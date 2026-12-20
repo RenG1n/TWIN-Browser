@@ -17,7 +17,7 @@
         <!-- Allow local hostnames and .local development/router interfaces. -->
         <key>NSAllowsLocalNetworking</key><true/>
     </dict>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>UILaunchStoryboardName</key><string>LaunchScreen</string>
