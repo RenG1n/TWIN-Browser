@@ -302,6 +302,18 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [self presentViewController:sheet animated:YES completion:nil];
 }
 
+- (NSURL *)siteCompatibleURL:(NSURL *)URL {
+    if (@available(iOS 13.0, *)) return URL;
+
+    NSString *host = URL.host.lowercaseString;
+    if ([host isEqualToString:@"youtube.com"] || [host isEqualToString:@"www.youtube.com"]) {
+        NSURLComponents *components = [NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO];
+        components.host = @"m.youtube.com";
+        return components.URL ?: URL;
+    }
+    return URL;
+}
+
 - (NSURL *)searchURLForQuery:(NSString *)query {
     NSDictionary<NSString *, NSString *> *templates = @{
         @"Google": @"https://www.google.com/search?q=",
@@ -337,6 +349,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
         [self showNavigationError:@"Enter a valid HTTP or HTTPS address."];
         return;
     }
+    url = [self siteCompatibleURL:url];
     self.addressField.text = url.absoluteString;
     [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
     [self.addressField resignFirstResponder];
@@ -456,6 +469,12 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     NSURL *URL = navigationAction.request.URL;
     NSString *scheme = URL.scheme.lowercaseString;
     if ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]) {
+        NSURL *compatibleURL = [self siteCompatibleURL:URL];
+        if (![compatibleURL.absoluteString isEqualToString:URL.absoluteString]) {
+            decisionHandler(WKNavigationActionPolicyCancel);
+            [webView loadRequest:[NSURLRequest requestWithURL:compatibleURL]];
+            return;
+        }
         decisionHandler(WKNavigationActionPolicyAllow);
         return;
     }
