@@ -127,7 +127,7 @@
         [self.webView.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor constant:3],
         [self.webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.webView.bottomAnchor constraintEqualToAnchor:toolbar.topAnchor],
+        [self.webView.bottomAnchor constraintEqualToAnchor:self.statusLabel.topAnchor constant:-3],
         [toolbar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [toolbar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [toolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
