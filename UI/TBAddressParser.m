@@ -60,7 +60,8 @@
 
 - (BOOL)isSupportedWebNavigationURL:(NSURL *)url {
     NSString *scheme = url.scheme.lowercaseString;
-    return url.host.length > 0 && ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]);
+    return url.host.length > 0 && url.user.length == 0 && url.password.length == 0 &&
+        ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]);
 }
 
 - (NSURL *)searchURLForText:(NSString *)text searchEngine:(NSString *)searchEngine {
