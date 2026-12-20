@@ -20,6 +20,20 @@ int main(void) {
         TBAddressParser *parser = [[TBAddressParser alloc] init];
         TBAddressInputKind kind = TBAddressInputKindInvalid;
 
+        Check([parser isSupportedWebNavigationURL:[NSURL URLWithString:@"https://example.com"]] &&
+              [parser isSupportedWebNavigationURL:[NSURL URLWithString:@"http://localhost:8080"]],
+              @"HTTP and HTTPS navigation are allowed");
+        NSArray<NSString *> *blockedNavigationURLs = @[
+            @"javascript:alert(1)", @"file:///etc/passwd", @"ftp://example.com",
+            @"mailto:test@example.com", @"customapp://open"
+        ];
+        for (NSString *value in blockedNavigationURLs) {
+            Check(![parser isSupportedWebNavigationURL:[NSURL URLWithString:value]],
+                  [NSString stringWithFormat:@"non-web navigation is blocked: %@", value]);
+        }
+        Check(![parser isSupportedWebNavigationURL:[NSURL URLWithString:@"https:example.com"]],
+              @"HTTPS URL without a host is rejected");
+
         NSURL *url = Parse(parser, @"example.com", @"Google", &kind);
         Check(url && [url.scheme isEqualToString:@"https"] && [url.host isEqualToString:@"example.com"] && kind == TBAddressInputKindURL,
               @"bare domain defaults to HTTPS");
