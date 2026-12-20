@@ -1,5 +1,6 @@
 #import "TBBrowserViewController.h"
 #import "TBCompatibilityManager.h"
+#import "TBAddressParser.h"
 
 @interface TBBrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
@@ -13,6 +14,7 @@
 @property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, copy) NSString *searchEngine;
 @property (nonatomic, strong) TBCompatibilityManager *compatibilityManager;
+@property (nonatomic, strong) TBAddressParser *addressParser;
 @property (nonatomic, assign) BOOL observingProgress;
 @end
 
@@ -24,6 +26,7 @@
     NSString *savedEngine = [[NSUserDefaults standardUserDefaults] stringForKey:@"TBSearchEngine"];
     self.searchEngine = ([savedEngine isEqualToString:@"Yandex"] || [savedEngine isEqualToString:@"Google"]) ? savedEngine : @"Google";
     self.compatibilityManager = [[TBCompatibilityManager alloc] init];
+    self.addressParser = [[TBAddressParser alloc] init];
     [self buildInterface];
     [self loadAddressOrSearch:@"https://www.google.com"];
 }
@@ -180,33 +183,15 @@
 }
 
 - (void)loadAddressOrSearch:(NSString *)input {
-    NSString *value = [input stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if (value.length == 0) return;
+    TBAddressInputKind inputKind = TBAddressInputKindInvalid;
+    NSURL *url = [self.addressParser URLForInput:input searchEngine:self.searchEngine kind:&inputKind];
 
-    NSURL *url = nil;
-    BOOL looksLikeSearch = [value containsString:@" "] ||
-        (![value containsString:@"."] && ![value hasPrefix:@"localhost"]);
-    if (looksLikeSearch) {
-        NSMutableCharacterSet *allowed = [[NSCharacterSet alphanumericCharacterSet] mutableCopy];
-        [allowed addCharactersInString:@"-._~"];
-        NSString *query = [value stringByAddingPercentEncodingWithAllowedCharacters:allowed];
-        NSString *searchURL = [self.searchEngine isEqualToString:@"Yandex"]
-            ? [NSString stringWithFormat:@"https://yandex.com/search/?text=%@", query]
-            : [NSString stringWithFormat:@"https://www.google.com/search?q=%@", query];
-        url = [NSURL URLWithString:searchURL];
-    } else {
-        NSString *candidate = value;
-        NSString *lowercaseCandidate = candidate.lowercaseString;
-        if (![lowercaseCandidate hasPrefix:@"http://"] && ![lowercaseCandidate hasPrefix:@"https://"]) {
-            candidate = [@"https://" stringByAppendingString:candidate];
-        }
-        url = [NSURL URLWithString:candidate];
-    }
-
-    if (!url || !url.host.length) {
-        self.statusLabel.text = @"Invalid address";
+    if (!url || inputKind == TBAddressInputKindInvalid) {
+        self.statusLabel.text = @"Invalid or unsupported address";
+        self.statusLabel.accessibilityHint = @"Enter a website using HTTP or HTTPS, or enter search text.";
         return;
     }
+
     [self.compatibilityManager prepareWebView:self.webView forURL:url];
     [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 }
@@ -236,6 +221,7 @@
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
     self.statusLabel.text = @"Loading…";
+    self.statusLabel.accessibilityHint = nil;
     self.progressView.hidden = NO;
     self.progressView.progress = 0;
     [self updateNavigationButtons];
@@ -248,6 +234,18 @@
     self.statusLabel.text = [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
     self.progressView.hidden = YES;
     [self updateNavigationButtons];
+
+    __weak typeof(self) weakSelf = self;
+    [self.compatibilityManager diagnoseWebView:webView completion:^(NSDictionary *capabilities) {
+        if (!capabilities || !weakSelf) return;
+        NSString *hls = [capabilities[@"hls"] isKindOfClass:[NSString class]] ? capabilities[@"hls"] : @"no";
+        NSString *hint = [NSString stringWithFormat:@"Local WebKit report: MediaSource %@, HLS %@, WebAssembly %@, ResizeObserver %@.",
+                          [capabilities[@"mediaSource"] boolValue] ? @"available" : @"unavailable",
+                          hls.length ? hls : @"not reported",
+                          [capabilities[@"webAssembly"] boolValue] ? @"available" : @"unavailable",
+                          [capabilities[@"resizeObserver"] boolValue] ? @"available" : @"unavailable"];
+        weakSelf.statusLabel.accessibilityHint = hint;
+    }];
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
@@ -267,6 +265,7 @@
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
     self.statusLabel.text = @"Page process stopped. Reload to continue.";
+    self.statusLabel.accessibilityHint = @"The local WebKit content process was terminated, possibly due to memory pressure. Tap Reload to try again.";
     [self updateNavigationButtons];
 }
 
