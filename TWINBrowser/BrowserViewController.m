@@ -1,4 +1,5 @@
 #import "BrowserViewController.h"
+#import "BrowserLibraryStore.h"
 
 static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
@@ -9,6 +10,9 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 @property (nonatomic, strong) UIButton *backButton;
 @property (nonatomic, strong) UIButton *forwardButton;
 @property (nonatomic, strong) UIButton *reloadButton;
+@property (nonatomic, strong) UIButton *bookmarkButton;
+@property (nonatomic, strong) UIButton *bookmarksButton;
+@property (nonatomic, strong) UIButton *historyButton;
 @property (nonatomic, strong) id progressObserver;
 @end
 
@@ -58,16 +62,22 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     toolbar.axis = UILayoutConstraintAxisHorizontal;
     toolbar.distribution = UIStackViewDistributionEqualSpacing;
     toolbar.alignment = UIStackViewAlignmentCenter;
-    toolbar.layoutMargins = UIEdgeInsetsMake(6, 18, 6, 18);
+    toolbar.layoutMargins = UIEdgeInsetsMake(6, 12, 6, 12);
     toolbar.layoutMarginsRelativeArrangement = YES;
     [self.view addSubview:toolbar];
 
-    self.backButton = [self buttonWithTitle:@"‹" action:@selector(goBack)];
-    self.forwardButton = [self buttonWithTitle:@"›" action:@selector(goForward)];
-    self.reloadButton = [self buttonWithTitle:@"↻" action:@selector(reloadPage)];
+    self.backButton = [self buttonWithTitle:@"‹" accessibilityLabel:@"Back" action:@selector(goBack)];
+    self.forwardButton = [self buttonWithTitle:@"›" accessibilityLabel:@"Forward" action:@selector(goForward)];
+    self.reloadButton = [self buttonWithTitle:@"↻" accessibilityLabel:@"Reload" action:@selector(reloadPage)];
+    self.bookmarkButton = [self buttonWithTitle:@"☆" accessibilityLabel:@"Add bookmark" action:@selector(addBookmark)];
+    self.bookmarksButton = [self buttonWithTitle:@"★" accessibilityLabel:@"Show bookmarks" action:@selector(showBookmarks)];
+    self.historyButton = [self buttonWithTitle:@"◷" accessibilityLabel:@"Show history" action:@selector(showHistory)];
     [toolbar addArrangedSubview:self.backButton];
     [toolbar addArrangedSubview:self.forwardButton];
     [toolbar addArrangedSubview:self.reloadButton];
+    [toolbar addArrangedSubview:self.bookmarkButton];
+    [toolbar addArrangedSubview:self.bookmarksButton];
+    [toolbar addArrangedSubview:self.historyButton];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
@@ -90,10 +100,11 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     [self updateNavigationButtons];
 }
 
-- (UIButton *)buttonWithTitle:(NSString *)title action:(SEL)action {
+- (UIButton *)buttonWithTitle:(NSString *)title accessibilityLabel:(NSString *)accessibilityLabel action:(SEL)action {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     [button setTitle:title forState:UIControlStateNormal];
-    button.titleLabel.font = [UIFont systemFontOfSize:27 weight:UIFontWeightRegular];
+    button.titleLabel.font = [UIFont systemFontOfSize:25 weight:UIFontWeightRegular];
+    button.accessibilityLabel = accessibilityLabel;
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
     return button;
 }
@@ -129,16 +140,88 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     return YES;
 }
 
-- (void)goBack { if (self.webView.canGoBack) [self.webView goBack]; }
-- (void)goForward { if (self.webView.canGoForward) [self.webView goForward]; }
-- (void)reloadPage { if (self.webView.URL) [self.webView reload]; }
+- (void)goBack {
+    if (self.webView.canGoBack) [self.webView goBack];
+}
+
+- (void)goForward {
+    if (self.webView.canGoForward) [self.webView goForward];
+}
+
+- (void)reloadPage {
+    if (self.webView.URL) [self.webView reload];
+}
+
+- (void)addBookmark {
+    NSString *URL = self.webView.URL.absoluteString;
+    if (URL.length == 0) return;
+
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Add Bookmark" message:URL preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"Bookmark name";
+        field.text = self.webView.title.length > 0 ? self.webView.title : URL;
+        field.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSString *title = alert.textFields.firstObject.text;
+        BOOL saved = [[BrowserLibraryStore sharedStore] addBookmarkURL:URL title:title];
+        if (!saved) [self showNavigationError:@"This page could not be saved as a bookmark."];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)showBookmarks {
+    [self showLibraryItems:[[BrowserLibraryStore sharedStore] bookmarkItems] title:@"Bookmarks" isHistory:NO];
+}
+
+- (void)showHistory {
+    [self showLibraryItems:[[BrowserLibraryStore sharedStore] historyItems] title:@"History" isHistory:YES];
+}
+
+- (void)showLibraryItems:(NSArray<NSDictionary<NSString *, id> *> *)items title:(NSString *)title isHistory:(BOOL)isHistory {
+    if (items.count == 0) {
+        UIAlertController *empty = [UIAlertController alertControllerWithTitle:title message:isHistory ? @"Your browsing history is empty." : @"You have no bookmarks yet." preferredStyle:UIAlertControllerStyleAlert];
+        [empty addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:empty animated:YES completion:nil];
+        return;
+    }
+
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    NSUInteger visibleCount = MIN(items.count, 12);
+    for (NSUInteger index = 0; index < visibleCount; index++) {
+        NSDictionary *item = items[index];
+        NSString *itemTitle = item[@"title"] ?: item[@"url"];
+        if (itemTitle.length > 42) itemTitle = [[itemTitle substringToIndex:39] stringByAppendingString:@"…"];
+        NSString *host = [NSURL URLWithString:item[@"url"] ?: @""] .host ?: @"";
+        NSString *buttonTitle = host.length > 0 ? [NSString stringWithFormat:@"%@  ·  %@", itemTitle, host] : itemTitle;
+        [sheet addAction:[UIAlertAction actionWithTitle:buttonTitle style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            [self loadAddress:item[@"url"]];
+        }]];
+    }
+    if (isHistory) {
+        [sheet addAction:[UIAlertAction actionWithTitle:@"Clear History" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+            [[BrowserLibraryStore sharedStore] clearHistory];
+        }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+
+    UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+    if (popover) {
+        popover.sourceView = self.view;
+        popover.sourceRect = CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1);
+        popover.permittedArrowDirections = 0;
+    }
+    [self presentViewController:sheet animated:YES completion:nil];
+}
 
 - (void)updateNavigationButtons {
     self.backButton.enabled = self.webView.canGoBack;
     self.forwardButton.enabled = self.webView.canGoForward;
+    self.bookmarkButton.enabled = self.webView.URL != nil;
 }
 
-- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context {
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey, id> *)change context:(void *)context {
     if (context == TWINEstimatedProgressContext && object == self.webView && [keyPath isEqualToString:@"estimatedProgress"]) {
         self.progressView.progress = self.webView.estimatedProgress;
         self.progressView.hidden = self.webView.estimatedProgress >= 1.0;
@@ -161,6 +244,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     self.addressField.text = webView.URL.absoluteString;
     self.progressView.hidden = YES;
+    [[BrowserLibraryStore sharedStore] recordVisitToURL:webView.URL.absoluteString title:webView.title];
     [self updateNavigationButtons];
 }
 
@@ -172,7 +256,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     self.progressView.hidden = YES;
-    [self showNavigationError:error.localizedDescription];
+    if (error.code != NSURLErrorCancelled) [self showNavigationError:error.localizedDescription];
     [self updateNavigationButtons];
 }
 
