@@ -9,6 +9,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 static NSUInteger const TWINMaximumOpenTabs = 8;
 
 @interface BrowserViewController ()
+- (void)loadInitialPage;
 @property (nonatomic, strong) UITextField *addressField;
 @property (nonatomic, strong) UIButton *homeButton;
 @property (nonatomic, strong) UIButton *searchEngineButton;
