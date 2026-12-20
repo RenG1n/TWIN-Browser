@@ -36,7 +36,10 @@ class WebKitCapabilityProbeTests(unittest.TestCase):
     def test_report_displays_the_new_capability_fields(self):
         for label in (
             "MutationObserver:", "requestAnimationFrame:", "CSS.supports:",
-            "History API:", "WebGL:", "localStorage:", "sessionStorage:",
+            "History API:", "WebGL 1:", "WebGL 2:", "Video element:",
+            "Inline playback:", "Picture in Picture:", "WebRTC:",
+            "HLS alternate MIME:", "MP4 H.264 high:", "MSE VP9 in WebM:",
+            "These are browser capability declarations only.",
         ):
             self.assertIn(label, CONTROLLER)
 
