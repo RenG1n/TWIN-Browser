@@ -48,7 +48,7 @@ def test_tabs_button_opens_a_real_tab_list_with_create_switch_and_close_actions(
 
 def test_switching_tabs_replaces_the_only_live_webview_and_suppresses_duplicate_history():
     loader = CONTROLLER.split("- (void)loadSelectedTab {", 1)[1].split(
-        "\\n- (void)", 1
+        "\n- (void)", 1
     )[0]
     assert "[self replaceActiveWebView]" in loader
     assert "self.historySuppressedNavigation = [self.webView loadRequest:" in loader
@@ -57,7 +57,7 @@ def test_switching_tabs_replaces_the_only_live_webview_and_suppresses_duplicate_
 
 def test_private_tabs_are_volatile_and_normal_tabs_are_restored_on_exit():
     transition = CONTROLLER.split("- (void)applyPrivateBrowsingMode:(BOOL)enabled {", 1)[1].split(
-        "\\n- (TBBrowserTabStore *)", 1
+        "\n- (TBBrowserTabStore *)", 1
     )[0]
     assert "initWithUserDefaults:nil allowsSensitiveURLs:YES" in transition
     assert "self.privateTabStore = nil" in transition
@@ -68,5 +68,5 @@ def test_private_tabs_are_volatile_and_normal_tabs_are_restored_on_exit():
 def test_tab_store_updates_after_successful_web_navigation():
     finish = CONTROLLER.split(
         "- (void)webView:(WKWebView *)webView didFinishNavigation:", 1
-    )[1].split("\\n- (", 1)[0]
+    )[1].split("\n- (", 1)[0]
     assert "[self.activeTabStore updateActiveTabWithTitle:pageTitle URL:webView.URL]" in finish
