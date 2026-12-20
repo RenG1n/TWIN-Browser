@@ -6,4 +6,7 @@
 /// into inline playback on iPhone. It never starts playback automatically.
 + (NSString *)inlinePlaybackUserScript;
 
+/// JavaScript expression returning a JSON capability snapshot for the current WebKit engine.
++ (NSString *)capabilityReportScript;
+
 @end
