@@ -4,6 +4,9 @@
  classes = {};
  objectVersion = 56;
  objects = {
+  A00000000000000501 = { isa = PBXBuildFile; fileRef = A00000000000000503; };
+  A00000000000000502 = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc.h; path = TBWebsitePreferencesStore.h; sourceTree = "<group>"; };
+  A00000000000000503 = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = TBWebsitePreferencesStore.m; sourceTree = "<group>"; };
   A00000000000000401 = { isa = PBXBuildFile; fileRef = A00000000000000402; };
   A00000000000000000000001 = { isa = PBXBuildFile; fileRef = A00000000000000000000011; };
   A00000000000000201 = { isa = PBXBuildFile; fileRef = A00000000000000212; };
