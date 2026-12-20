@@ -193,7 +193,8 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
         NSDictionary *item = items[index];
         NSString *itemTitle = item[@"title"] ?: item[@"url"];
         if (itemTitle.length > 42) itemTitle = [[itemTitle substringToIndex:39] stringByAppendingString:@"…"];
-        NSString *host = [NSURL URLWithString:item[@"url"] ?: @""] .host ?: @"";
+        NSURL *itemURL = [NSURL URLWithString:item[@"url"] ?: @""];
+        NSString *host = itemURL.host ?: @"";
         NSString *buttonTitle = host.length > 0 ? [NSString stringWithFormat:@"%@  ·  %@", itemTitle, host] : itemTitle;
         [sheet addAction:[UIAlertAction actionWithTitle:buttonTitle style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             [self loadAddress:item[@"url"]];
