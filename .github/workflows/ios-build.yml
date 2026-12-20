@@ -37,4 +37,7 @@ jobs:
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/TWINBrowser.app"
           test -d "$APP_PATH"
           test -f "$APP_PATH/SiteProfiles.json"
+          test -f "$APP_PATH/Assets.car"
+          ICON_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$APP_PATH/Info.plist")
+          test "$ICON_NAME" = "AppIcon"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist"
