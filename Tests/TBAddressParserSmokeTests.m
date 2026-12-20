@@ -1,0 +1,71 @@
+#import <Foundation/Foundation.h>
+#import "TBAddressParser.h"
+
+static void Check(BOOL condition, NSString *name) {
+    if (!condition) {
+        NSLog(@"FAIL: %@", name);
+        exit(1);
+    }
+    NSLog(@"PASS: %@", name);
+}
+
+static NSURL *Parse(TBAddressParser *parser, NSString *input, NSString *engine, TBAddressInputKind *kind) {
+    return [parser URLForInput:input searchEngine:engine kind:kind];
+}
+
+int main(void) {
+    @autoreleasepool {
+        TBAddressParser *parser = [[TBAddressParser alloc] init];
+        TBAddressInputKind kind = TBAddressInputKindInvalid;
+
+        NSURL *url = Parse(parser, @"example.com", @"Google", &kind);
+        Check(url && [url.scheme isEqualToString:@"https"] && [url.host isEqualToString:@"example.com"] && kind == TBAddressInputKindURL,
+              @"bare domain defaults to HTTPS");
+
+        url = Parse(parser, @"http://example.com/path", @"Google", &kind);
+        Check(url && [url.scheme isEqualToString:@"http"] && [url.path isEqualToString:@"/path"] && kind == TBAddressInputKindURL,
+              @"explicit HTTP URL is preserved");
+
+        url = Parse(parser, @"localhost:8080", @"Google", &kind);
+        Check(url && [url.host isEqualToString:@"localhost"] && url.port.integerValue == 8080 && kind == TBAddressInputKindURL,
+              @"localhost with port");
+
+        url = Parse(parser, @"192.168.1.10:3000", @"Google", &kind);
+        Check(url && [url.host isEqualToString:@"192.168.1.10"] && url.port.integerValue == 3000,
+              @"IPv4 address with port");
+
+        url = Parse(parser, @"example.com:65536", @"Google", &kind);
+        Check(url == nil && kind == TBAddressInputKindInvalid, @"out-of-range port is rejected");
+
+        url = Parse(parser, @"find old browser support", @"Google", &kind);
+        NSURLComponents *googleSearch = url ? [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO] : nil;
+        Check(url && [url.host isEqualToString:@"www.google.com"] && [googleSearch.queryItems.firstObject.name isEqualToString:@"q"] &&
+              [googleSearch.queryItems.firstObject.value isEqualToString:@"find old browser support"] && kind == TBAddressInputKindSearch,
+              @"Google search preserves query text");
+
+        url = Parse(parser, @"тест совместимости", @"Yandex", &kind);
+        NSURLComponents *yandexSearch = url ? [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO] : nil;
+        Check(url && [url.host isEqualToString:@"yandex.com"] && [yandexSearch.queryItems.firstObject.name isEqualToString:@"text"] &&
+              [yandexSearch.queryItems.firstObject.value isEqualToString:@"тест совместимости"] && kind == TBAddressInputKindSearch,
+              @"Yandex search supports Unicode text");
+
+        NSArray<NSString *> *blocked = @[@"javascript:alert(1)", @"javascript:123", @"file:///etc/passwd",
+                                         @"ftp://example.com", @"data:text/html,test", @"mailto:test@example.com"];
+        for (NSString *input in blocked) {
+            kind = TBAddressInputKindInvalid;
+            url = Parse(parser, input, @"Google", &kind);
+            Check(url == nil && kind == TBAddressInputKindInvalid,
+                  [NSString stringWithFormat:@"blocked URI scheme: %@", input]);
+        }
+
+        url = Parse(parser, @"", @"Google", &kind);
+        Check(url == nil && kind == TBAddressInputKindInvalid, @"empty input is rejected");
+
+        NSString *controlInput = [@"example.com" stringByAppendingString:@"\n"];
+        url = Parse(parser, controlInput, @"Google", &kind);
+        Check(url == nil && kind == TBAddressInputKindInvalid, @"control characters are rejected");
+
+        NSLog(@"All address parser smoke tests passed.");
+    }
+    return 0;
+}
