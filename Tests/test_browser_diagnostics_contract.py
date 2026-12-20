@@ -53,16 +53,22 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
     def test_report_contains_site_aware_potential_limitation_analysis(self):
         manager_header = (ROOT / "Compatibility" / "TBCompatibilityManager.h").read_text(encoding="utf-8")
         manager = (ROOT / "Compatibility" / "TBCompatibilityManager.m").read_text(encoding="utf-8")
+        analyzer = (ROOT / "Compatibility" / "TBCompatibilitySignalAnalyzer.m").read_text(encoding="utf-8")
+        project = (ROOT / "TWINBrowser.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
+        smoke_script = (ROOT / "scripts" / "test_address_parser.sh").read_text(encoding="utf-8")
         self.assertIn("potentialLimitationsForReport", manager_header)
-        self.assertIn("TBSiteKindYouTube", manager)
-        self.assertIn("TBSiteKindTwitch", manager)
+        self.assertIn("TBCompatibilitySignalAnalyzer", manager)
+        self.assertIn("TBSiteKindYouTube", analyzer)
+        self.assertIn("TBSiteKindTwitch", analyzer)
+        self.assertIn("TBCompatibilitySignalAnalyzer.m", project)
+        self.assertIn("Compatibility/TBCompatibilitySignalAnalyzer.m", smoke_script)
         self.assertIn('@"fetch"', manager)
         self.assertIn('@"promise"', manager)
         self.assertIn('@"urlSearchParams"', manager)
         self.assertIn('@"hls"', manager)
         self.assertIn('@"mp4"', manager)
         self.assertIn('@"mseH264"', manager)
-        self.assertIn("No obvious blocker was found by this limited API check", manager)
+        self.assertIn("No obvious blocker was found by this limited API check", analyzer)
 
     def test_potential_limitations_are_shown_as_signals_not_a_verdict(self):
         report = CONTROLLER.split("- (void)presentDiagnosticsForURL:", 1)[1].split(
