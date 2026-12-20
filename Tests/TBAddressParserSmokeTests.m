@@ -61,7 +61,7 @@ int main(void) {
         url = Parse(parser, @"", @"Google", &kind);
         Check(url == nil && kind == TBAddressInputKindInvalid, @"empty input is rejected");
 
-        NSString *controlInput = [@"example.com" stringByAppendingString:@"\n"];
+        NSString *controlInput = [@"example." stringByAppendingFormat:@"%C%@", (unichar)0x0001, @"com"];
         url = Parse(parser, controlInput, @"Google", &kind);
         Check(url == nil && kind == TBAddressInputKindInvalid, @"control characters are rejected");
 
