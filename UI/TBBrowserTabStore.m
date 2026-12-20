@@ -136,7 +136,7 @@ static const double TBBrowserMaximumStoredScrollOffset = 10000000.0;
 
     double boundedOffset = MIN(TBBrowserMaximumStoredScrollOffset, MAX(0.0, offsetY));
     NSMutableDictionary<NSString *, NSString *> *updated = [self.tabs[index] mutableCopy];
-    updated[@"scrollY"] = [NSString stringWithFormat:@"%.2f", boundedOffset];
+    updated[@"scrollY"] = [[NSNumber numberWithDouble:boundedOffset] stringValue];
     self.tabs[index] = [updated copy];
     [self persist];
     return YES;
@@ -149,6 +149,7 @@ static const double TBBrowserMaximumStoredScrollOffset = 10000000.0;
     if (![storedValue isKindOfClass:[NSString class]]) return 0.0;
 
     NSScanner *scanner = [NSScanner scannerWithString:storedValue];
+    scanner.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     double parsedOffset = 0.0;
     if (![scanner scanDouble:&parsedOffset] || !scanner.isAtEnd || !isfinite(parsedOffset)) return 0.0;
     return MIN(TBBrowserMaximumStoredScrollOffset, MAX(0.0, parsedOffset));
@@ -157,10 +158,11 @@ static const double TBBrowserMaximumStoredScrollOffset = 10000000.0;
 - (NSString *)validatedScrollOffsetString:(id)value {
     if (![value isKindOfClass:[NSString class]]) return @"0";
     NSScanner *scanner = [NSScanner scannerWithString:value];
+    scanner.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     double parsedOffset = 0.0;
     if (![scanner scanDouble:&parsedOffset] || !scanner.isAtEnd || !isfinite(parsedOffset)) return @"0";
     double boundedOffset = MIN(TBBrowserMaximumStoredScrollOffset, MAX(0.0, parsedOffset));
-    return [NSString stringWithFormat:@"%.2f", boundedOffset];
+    return [[NSNumber numberWithDouble:boundedOffset] stringValue];
 }
 
 - (void)loadStoredTabs {
