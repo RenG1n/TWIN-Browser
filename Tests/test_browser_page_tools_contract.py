@@ -54,8 +54,10 @@ class PageToolsContractTests(unittest.TestCase):
         delegate = CONTROLLER.split(
             "decidePolicyForNavigationResponse:", 1
         )[1].split("#pragma mark - WKUIDelegate", 1)[0]
-        self.assertIn("navigationResponse.isForMainFrame", delegate)
-        self.assertIn("!navigationResponse.canShowMIMEType", delegate)
+        self.assertIn("navigationResponse.isForMainFrame && !responseCanBePresentedInline", delegate)
+        self.assertIn("navigationResponse.canShowMIMEType && !serverRequestsAttachment", delegate)
+        self.assertIn('valueForHTTPHeaderField:@"Content-Disposition"', delegate)
+        self.assertIn('rangeOfString:@"attachment"', delegate)
         self.assertIn("WKNavigationResponsePolicyCancel", delegate)
         self.assertIn("[self presentUnsupportedResponseForURL:responseURL mayOfferSafari:mayOfferSafari]", delegate)
         self.assertIn("[self.progressView setProgress:0.0 animated:NO]", delegate)
