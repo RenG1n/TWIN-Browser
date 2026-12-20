@@ -14,8 +14,12 @@ class WebKitCapabilityProbeTests(unittest.TestCase):
             "fetch", "promise", "urlSearchParams", "webAssembly",
             "intersectionObserver", "resizeObserver", "mutationObserver",
             "requestAnimationFrame", "cssSupports", "historyPushState",
-            "webgl", "localStorage", "sessionStorage", "serviceWorker",
-            "indexedDB", "mediaSource", "mseH264",
+            "webgl", "webgl2", "localStorage", "sessionStorage", "serviceWorker",
+            "indexedDB", "mediaSource", "mseH264", "mseH264High", "mseAAC",
+            "mseVP9", "mseWebMVP9", "videoElement", "playsInline",
+            "webkitEnterFullscreen", "pictureInPicture", "requestVideoFrameCallback",
+            "mediaRecorder", "webRTC", "mediaSession", "hlsXmpegurl",
+            "mp4H264High", "aac", "webmVP8", "webmVP9",
         ):
             self.assertIn('"%s:' % key, MANAGER)
 
