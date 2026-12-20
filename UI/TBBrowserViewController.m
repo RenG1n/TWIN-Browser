@@ -369,7 +369,15 @@
         return;
     }
 
-    if (navigationAction.navigationType == WKNavigationTypeLinkActivated) {
+    BOOL isMainFrameNavigation = !navigationAction.targetFrame || navigationAction.targetFrame.isMainFrame;
+    BOOL isUserNavigation = navigationAction.navigationType == WKNavigationTypeLinkActivated ||
+        navigationAction.navigationType == WKNavigationTypeFormSubmitted ||
+        navigationAction.navigationType == WKNavigationTypeFormResubmitted ||
+        navigationAction.navigationType == WKNavigationTypeBackForward;
+    BOOL targetChanged = navigationAction.request.URL &&
+        ![navigationAction.request.URL isEqual:webView.URL];
+
+    if (isMainFrameNavigation && (isUserNavigation || targetChanged)) {
         self.recoveryAttemptedURL = nil;
     }
     decisionHandler(WKNavigationActionPolicyAllow);
