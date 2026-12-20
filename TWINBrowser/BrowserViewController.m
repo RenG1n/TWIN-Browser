@@ -14,7 +14,7 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = UIColor.systemBackgroundColor;
+    self.view.backgroundColor = UIColor.whiteColor;
     [self buildInterface];
     [self loadAddress:@"https://www.google.com"];
 }
@@ -164,6 +164,11 @@
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
     self.progressView.hidden = YES;
     [self showNavigationError:error.localizedDescription];
+    [self updateNavigationButtons];
+}
+
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    [self showNavigationError:@"The page process stopped unexpectedly. Reload the page to continue."];
     [self updateNavigationButtons];
 }
 
