@@ -2,6 +2,26 @@
 #import "../TWINBrowser/BrowserAddressResolver.h"
 
 @interface BrowserAddressResolverTests : XCTestCase
+- (void)testUnknownSearchEngineFallsBackToGoogle {
+    NSURL *home = [BrowserAddressResolver homeURLForSearchEngine:@"NotARealEngine"];
+    NSURL *search = [BrowserAddressResolver URLForAddress:@"twin" searchEngine:@"NotARealEngine"];
+    XCTAssertEqualObjects(home.host, @"www.google.com");
+    XCTAssertEqualObjects(search.host, @"www.google.com");
+}
+
+- (void)testScriptLikeTextIsSearchedRatherThanExecuted {
+    NSURL *URL = [BrowserAddressResolver URLForAddress:@"javascript:alert(1)" searchEngine:@"Google"];
+    XCTAssertEqualObjects(URL.scheme, @"https");
+    XCTAssertEqualObjects(URL.host, @"www.google.com");
+    XCTAssertEqualObjects([NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO].queryItems.firstObject.value,
+                          @"javascript:alert(1)");
+}
+
+- (void)testHTTPSAndPathQueryArePreservedForExplicitAddress {
+    NSURL *URL = [BrowserAddressResolver URLForAddress:@"https://example.com/watch?v=abc#player" searchEngine:@"Google"];
+    XCTAssertEqualObjects(URL.absoluteString, @"https://example.com/watch?v=abc#player");
+}
+
 @end
 
 @implementation BrowserAddressResolverTests
