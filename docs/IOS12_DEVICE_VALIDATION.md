@@ -112,6 +112,15 @@ The current tab implementation intentionally keeps only one live WKWebView. Swit
 
 - [ ] Open a second tab and confirm it starts as a blank page without replacing the first tab's saved URL.
 - [ ] Switch back and forth between two normal tabs; confirm each restores its saved URL, title, Back/Forward history, and vertical scroll offset.
+- [ ] In tab A, visit three safe pages; confirm Back and Forward move through that tab's sequence.
+- [ ] In tab B, visit two different pages; confirm tab B's Back/Forward sequence is independent of tab A.
+- [ ] Switch between tabs repeatedly; confirm each tab restores its own current history index and Back/Forward availability.
+- [ ] In tab A, go Back and then open a new page; confirm the old Forward branch is discarded only for tab A.
+- [ ] Navigate to a dummy URL containing `access_token` or `code`; confirm the token value is not present in the persistent tab history and Back returns to the previous safe page.
+- [ ] After backing away from a protected URL, confirm Forward does not restore that protected URL in normal browsing.
+- [ ] Visit more than 50 distinct safe pages in one tab; confirm the oldest tab-history entries are dropped and Back stops at the oldest retained entry.
+- [ ] Repeat Back/Forward in Private Browsing with a dummy test token; confirm it works within the current private session and that the URL/history disappears after ending the session.
+- [ ] Interrupt a Back/Forward load by starting a new address navigation or switching tabs; confirm the history index remains aligned with the page that is still visible.
 - [ ] Scroll each tab to a different vertical position, switch away and back, and confirm the approximate scroll position is restored.
 - [ ] Relaunch after scrolling a normal tab and confirm the position is restored or safely clamped if the page height changed.
 - [ ] Repeat scroll restoration with a private tab; confirm the position exists only during that private session.
