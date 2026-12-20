@@ -14,6 +14,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSString *)createTab;
 - (BOOL)selectTabWithIdentifier:(NSString *)identifier;
 - (BOOL)updateActiveTabWithTitle:(NSString *)title URL:(nullable NSURL *)url;
+- (BOOL)setActiveTabScrollOffsetY:(double)offsetY;
+- (double)scrollOffsetYForIdentifier:(NSString *)identifier;
 - (BOOL)closeTabWithIdentifier:(NSString *)identifier;
 
 @end
