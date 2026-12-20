@@ -14,6 +14,8 @@ typedef NS_ENUM(NSInteger, TBAddressInputKind) {
                    searchEngine:(NSString *)searchEngine
                            kind:(TBAddressInputKind * _Nullable)kind;
 
+- (BOOL)isSupportedWebNavigationURL:(nullable NSURL *)url;
+
 @end
 
 NS_ASSUME_NONNULL_END
