@@ -78,7 +78,7 @@ class BrowserPrivacyContractTests(unittest.TestCase):
 
     def test_private_mode_clearing_describes_the_temporary_session(self):
         confirmation = CONTROLLER.split("- (void)confirmClearWebsiteDataTapped", 1)[1].split(
-            "\\n- (void)clearAllWebsiteData", 1
+            "\n- (void)clearAllWebsiteData", 1
         )[0]
         self.assertIn("current Private Browsing session", confirmation)
         self.assertIn("Normal browsing data", confirmation)
@@ -86,7 +86,7 @@ class BrowserPrivacyContractTests(unittest.TestCase):
 
     def test_switching_private_mode_discards_the_old_webview_and_observer(self):
         method = CONTROLLER.split("- (void)applyPrivateBrowsingMode:(BOOL)enabled", 1)[1].split(
-            "\\n- (void)", 1
+            "\n- (void)", 1
         )[0]
         self.assertIn("[oldWebView stopLoading]", method)
         self.assertIn("oldWebView.navigationDelegate = nil", method)
