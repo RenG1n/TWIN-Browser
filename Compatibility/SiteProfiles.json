@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "profiles": {
+    "google": {
+      "name": "Google",
+      "version": "0.1.0",
+      "strategy": "system-webkit",
+      "testedAdaptation": false,
+      "limitations": "Uses Google's responsive site where available. No JavaScript compatibility patches are enabled."
+    },
+    "yandex": {
+      "name": "Yandex",
+      "version": "0.1.0",
+      "strategy": "system-webkit",
+      "testedAdaptation": false,
+      "limitations": "Uses Yandex's responsive site. No JavaScript compatibility patches are enabled."
+    },
+    "youtube": {
+      "name": "YouTube",
+      "version": "0.1.0",
+      "strategy": "system-webkit",
+      "testedAdaptation": false,
+      "limitations": "Modern player features and codecs may be unavailable in iOS 12 WebKit."
+    },
+    "twitch": {
+      "name": "Twitch",
+      "version": "0.1.0",
+      "strategy": "system-webkit",
+      "testedAdaptation": false,
+      "limitations": "Modern Twitch web playback may be unsupported by iOS 12 WebKit."
+    },
+    "unknown": {
+      "name": "Other site",
+      "version": "0.1.0",
+      "strategy": "system-webkit",
+      "testedAdaptation": false,
+      "limitations": "No site-specific profile is available; using unmodified system WebKit."
+    }
+  }
+}

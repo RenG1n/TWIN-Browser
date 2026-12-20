@@ -1,0 +1,43 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main, feature/**]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate site compatibility profiles
+        run: python3 scripts/validate_site_profiles.py
+      - name: Test site profile validator
+        run: python3 -m unittest discover -s Tests -p 'test_*.py'
+      - name: Run address parser smoke tests
+        run: bash scripts/test_address_parser.sh
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project TWINBrowser.xcodeproj \
+            -scheme TWINBrowser \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Verify app bundle and bundled profiles
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/TWINBrowser.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/SiteProfiles.json"
+          test -f "$APP_PATH/Assets.car"
+          ICON_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName" "$APP_PATH/Info.plist")
+          test "$ICON_NAME" = "AppIcon"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist"
