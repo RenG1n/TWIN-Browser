@@ -5,15 +5,6 @@
 @interface BrowserMediaCompatibilityTests : XCTestCase <WKNavigationDelegate>
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) XCTestExpectation *navigationExpectation;
-- (void)testCapabilityReportReturnsExpectedWebKitDiagnostics {
-    self.navigationExpectation = [self expectationWithDescription:@"HTML page finishes loading for capability probe"];
-    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
-    self.webView = [[WKWebView alloc] initWithFrame:CGRectMake(0, 0, 320, 480) configuration:configuration];
-    self.webView.navigationDelegate = self;
-    [self.webView loadHTMLString:@"<!doctype html><html><body></body></html>" baseURL:nil];
-    [self waitForExpectationsWithTimeout:10.0 handler:nil];
-}
-
 - (void)testCapabilityReportScriptHasRequiredFields {
     NSString *script = [BrowserMediaCompatibility capabilityReportScript];
     XCTAssertTrue([script containsString:@"MediaSource"]);
@@ -55,7 +46,18 @@
                 [webView evaluateJavaScript:dynamicCheck completionHandler:^(id dynamicResult, NSError *dynamicError) {
                     XCTAssertNil(dynamicError);
                     XCTAssertEqualObjects(dynamicResult, @YES);
-                    [self.navigationExpectation fulfill];
+
+                    [webView evaluateJavaScript:[BrowserMediaCompatibility capabilityReportScript] completionHandler:^(id reportResult, NSError *reportError) {
+                        XCTAssertNil(reportError);
+                        XCTAssertTrue([reportResult isKindOfClass:NSString.class]);
+                        NSData *data = [(NSString *)reportResult dataUsingEncoding:NSUTF8StringEncoding];
+                        NSDictionary *report = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+                        XCTAssertTrue([report[@"mediaSource"] isKindOfClass:NSNumber.class]);
+                        XCTAssertTrue([report[@"managedMediaSource"] isKindOfClass:NSNumber.class]);
+                        XCTAssertTrue([report[@"nativeHLS"] isKindOfClass:NSString.class]);
+                        XCTAssertTrue([report[@"mp4"] isKindOfClass:NSString.class]);
+                        [self.navigationExpectation fulfill];
+                    }];
                 }];
             });
         }];
