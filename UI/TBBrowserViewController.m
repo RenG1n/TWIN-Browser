@@ -28,6 +28,7 @@
 @property (nonatomic, assign) BOOL memoryWarningSinceLastNavigation;
 @property (nonatomic, assign) BOOL diagnosticsInProgress;
 @property (nonatomic, assign) NSUInteger diagnosticsGeneration;
+@property (nonatomic, strong) NSLayoutConstraint *toolbarBottomConstraint;
 @end
 
 @implementation TBBrowserViewController
@@ -44,6 +45,7 @@
     NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
     [notificationCenter addObserver:self selector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
     [notificationCenter addObserver:self selector:@selector(applicationDidBecomeActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [notificationCenter addObserver:self selector:@selector(keyboardFrameWillChange:) name:UIKeyboardWillChangeFrameNotification object:nil];
     [self buildInterface];
     [self loadAddressOrSearch:@"https://www.google.com"];
 }
@@ -146,6 +148,7 @@
     [self.view addSubview:self.statusLabel];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    self.toolbarBottomConstraint = [toolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor];
     [NSLayoutConstraint activateConstraints:@[
         [self.addressField.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12],
         [self.addressField.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
@@ -166,7 +169,7 @@
         [self.webView.bottomAnchor constraintEqualToAnchor:self.statusLabel.topAnchor constant:-3],
         [toolbar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [toolbar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [toolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
+        self.toolbarBottomConstraint,
         [toolbar.heightAnchor constraintEqualToConstant:48],
         [self.backButton.leadingAnchor constraintEqualToAnchor:toolbar.leadingAnchor constant:20],
         [self.backButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
@@ -231,6 +234,45 @@
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {
     [self goTapped];
     return YES;
+}
+
+- (void)keyboardFrameWillChange:(NSNotification *)notification {
+    if (!self.toolbarBottomConstraint || !self.view.window) return;
+
+    NSDictionary *userInfo = notification.userInfo;
+    NSValue *frameValue = userInfo[UIKeyboardFrameEndUserInfoKey];
+    CGRect keyboardFrameInView = CGRectNull;
+    if ([frameValue respondsToSelector:@selector(CGRectValue)]) {
+        keyboardFrameInView = [self.view convertRect:[frameValue CGRectValue] fromView:nil];
+    }
+
+    CGRect intersection = CGRectIsNull(keyboardFrameInView)
+        ? CGRectNull
+        : CGRectIntersection(self.view.bounds, keyboardFrameInView);
+    BOOL keyboardIsDocked = !CGRectIsNull(intersection) &&
+        CGRectGetHeight(intersection) > 0.0 &&
+        CGRectGetWidth(intersection) >= CGRectGetWidth(self.view.bounds) * 0.8 &&
+        CGRectGetMaxY(intersection) >= CGRectGetMaxY(self.view.bounds) - 1.0;
+
+    CGFloat bottomOffset = 0.0;
+    if (keyboardIsDocked) {
+        CGFloat safeBottomY = CGRectGetMaxY(self.view.bounds) - self.view.safeAreaInsets.bottom;
+        bottomOffset = MIN(0.0, CGRectGetMinY(intersection) - safeBottomY);
+    }
+
+    self.toolbarBottomConstraint.constant = bottomOffset;
+    NSTimeInterval duration = [userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
+    if (duration <= 0.0) duration = 0.25;
+    UIViewAnimationCurve curve = [userInfo[UIKeyboardAnimationCurveUserInfoKey] integerValue];
+    UIViewAnimationOptions options = (UIViewAnimationOptions)(curve << 16);
+    options |= UIViewAnimationOptionBeginFromCurrentState;
+
+    [UIView animateWithDuration:duration
+                          delay:0.0
+                        options:options
+                     animations:^{
+        [self.view layoutIfNeeded];
+    } completion:nil];
 }
 
 - (void)applicationDidEnterBackground:(NSNotification *)notification {

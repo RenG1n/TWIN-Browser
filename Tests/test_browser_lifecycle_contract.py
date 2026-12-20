@@ -69,6 +69,28 @@ class BrowserLifecycleContractTests(unittest.TestCase):
         self.assertIn("self.recoveryAttemptedURL = failedURL", recovery)
         self.assertIn("[webView reload]", recovery)
 
+
+    def test_keyboard_notifications_move_the_toolbar_above_a_docked_keyboard(self):
+        self.assertIn("UIKeyboardWillChangeFrameNotification", CONTROLLER)
+        self.assertIn("self.toolbarBottomConstraint = [toolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor]", CONTROLLER)
+        handler = CONTROLLER.split("- (void)keyboardFrameWillChange:", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("UIKeyboardFrameEndUserInfoKey", handler)
+        self.assertIn("convertRect:", handler)
+        self.assertIn("CGRectIntersection", handler)
+        self.assertIn("CGRectGetWidth(intersection) >= CGRectGetWidth(self.view.bounds) * 0.8", handler)
+        self.assertIn("self.toolbarBottomConstraint.constant = bottomOffset", handler)
+        self.assertIn("[self.view layoutIfNeeded]", handler)
+
+    def test_floating_keyboard_does_not_push_the_browser_toolbar(self):
+        handler = CONTROLLER.split("- (void)keyboardFrameWillChange:", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("BOOL keyboardIsDocked", handler)
+        self.assertIn("CGFloat bottomOffset = 0.0", handler)
+        self.assertIn("if (keyboardIsDocked)", handler)
+
     def test_manual_navigation_clears_pending_recovery(self):
         self.assertIn("self.pendingWebContentRecovery = NO;\n    self.recoveryAttemptedURL = nil;", CONTROLLER)
         self.assertIn("self.pendingWebContentRecovery = NO;\n    self.memoryWarningSinceLastNavigation = NO;\n    [self.compatibilityManager prepareWebView", CONTROLLER)

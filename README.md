@@ -22,7 +22,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 ## Current implementation
 
 - A dedicated address parser distinguishes HTTP/HTTPS addresses from search text, supports host/port input, and rejects non-web URI schemes.
-- The address/search field uses the iOS WebSearch keyboard and accessible labels; the loading control switches between Stop and Reload.
+- The address/search field uses the iOS WebSearch keyboard and accessible labels; the loading control switches between Stop and Reload. The bottom navigation toolbar moves above a docked iOS keyboard with the system keyboard animation; floating keyboards do not move it.
 - A local bookmark menu can save, open, and remove up to 30 HTTP/HTTPS pages. Bookmark URLs containing credentials or non-web schemes are rejected; entries remain on the device in `NSUserDefaults`.
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected. URLs containing embedded usernames or passwords are rejected so credentials are not placed in the address bar or navigation history.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`; colon-based operators such as `site:example.com` are preserved as search text.
@@ -53,6 +53,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Add address parsing and Foundation smoke tests.
 - [x] Add a local bookmark store with URL validation, duplicate detection, and bounded storage.
 - [x] Pause automatic WebKit recovery after iOS memory warnings and add lifecycle contract tests.
+- [x] Keep the bottom navigation toolbar accessible above the docked iOS keyboard; ignore floating keyboards.
 - [ ] Review lifecycle, layout, and memory behavior on a physical iPhone 6.
 
 ### Beta 0.1 goals
