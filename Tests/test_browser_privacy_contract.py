@@ -141,13 +141,18 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         method = CONTROLLER.split("- (void)applyPrivateBrowsingMode:(BOOL)enabled {", 1)[1].split(
             "\n- (void)", 1
         )[0]
-        self.assertIn("[oldWebView stopLoading]", method)
-        self.assertIn("oldWebView.navigationDelegate = nil", method)
-        self.assertIn("oldWebView.UIDelegate = nil", method)
-        self.assertIn("deactivateConstraints", method)
-        self.assertIn('removeObserver:self forKeyPath:@"estimatedProgress"', method)
-        self.assertIn("[oldWebView removeFromSuperview]", method)
-        self.assertIn("[self installWebView:self.webView]", method)
+        self.assertIn("[self replaceActiveWebView]", method)
+
+        replacement = CONTROLLER.split("- (void)replaceActiveWebView {", 1)[1].split(
+            "\\n- (", 1
+        )[0]
+        self.assertIn("[oldWebView stopLoading]", replacement)
+        self.assertIn("oldWebView.navigationDelegate = nil", replacement)
+        self.assertIn("oldWebView.UIDelegate = nil", replacement)
+        self.assertIn("deactivateConstraints", replacement)
+        self.assertIn('removeObserver:self forKeyPath:@"estimatedProgress"', replacement)
+        self.assertIn("[oldWebView removeFromSuperview]", replacement)
+        self.assertIn("[self installWebView:self.webView]", replacement)
 
     def test_site_and_global_clear_target_the_active_webkit_session(self):
         for selector in ("- (void)clearWebsiteDataForHost:", "- (void)clearAllWebsiteData"):
