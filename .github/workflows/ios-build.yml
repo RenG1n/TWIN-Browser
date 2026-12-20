@@ -1,0 +1,68 @@
+name: iOS Build
+on:
+  push:
+    branches: [main, "feature/**"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: twinbrowser-ios-ci-${{ github.ref }}
+  # Preserve an in-progress build/test run so its result remains useful.
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build for simulator
+        run: xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Build for physical iOS device SDK
+        run: xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphoneos -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Build Release for simulator
+        run: xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphonesimulator -configuration Release CODE_SIGNING_ALLOWED=NO build
+      - name: Build Release for physical iOS device SDK
+        run: xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build
+      - name: Select an available iPhone simulator
+        id: simulator
+        timeout-minutes: 3
+        run: |
+          DEVICE_ID="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; data=json.load(sys.stdin); devices=[device for group in data.get("devices", {}).values() for device in group if device.get("isAvailable") and "iPhone" in device.get("name", "")]; print(devices[0]["udid"] if devices else "")')"
+          if [ -z "$DEVICE_ID" ]; then
+            echo "No available iPhone simulator was found."
+            exit 1
+          fi
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+      - name: Run unit tests
+        timeout-minutes: 15
+        run: xcodebuild test -project TWINBrowser.xcodeproj -scheme TWINBrowser -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" CODE_SIGNING_ALLOWED=NO
+      - name: Build unsigned device app for jailbreak IPA
+        run: |
+          xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphoneos -configuration Release -derivedDataPath "$RUNNER_TEMP/twin-derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          APP_PATH="$(find "$RUNNER_TEMP/twin-derived/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -n "$APP_PATH"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/TWINBrowser.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$GITHUB_WORKSPACE/TWIN-Browser-1.0.0-unsigned.ipa" Payload
+          unzip -l "$GITHUB_WORKSPACE/TWIN-Browser-1.0.0-unsigned.ipa" | grep 'Payload/TWINBrowser.app/Info.plist'
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TWIN-Browser-1.0.0-unsigned-IPA
+          path: TWIN-Browser-1.0.0-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 90
+      - name: Publish GitHub release with unsigned IPA
+        if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/feature/ios-browser-foundation' && contains(github.event.head_commit.message, '[publish-v1.0.0]'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
+        run: gh release create "$RELEASE_TAG" "$GITHUB_WORKSPACE/TWIN-Browser-1.0.0-unsigned.ipa" --target "$GITHUB_SHA" --title "TWIN Browser $RELEASE_TAG" --generate-notes

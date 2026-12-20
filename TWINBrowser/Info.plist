@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleDisplayName</key><string>TWIN Browser</string>
+    <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>TWIN Browser uses local network access when you open a local website or device interface, such as a .local address, router, or development server.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <!-- A general-purpose browser must be able to navigate to HTTP sites.
+             This exception is limited to WebKit web content; HTTPS trust evaluation remains system-managed. -->
+        <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
+        <!-- Allow local hostnames and .local development/router interfaces. -->
+        <key>NSAllowsLocalNetworking</key><true/>
+    </dict>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSRequiresIPhoneOS</key><true/>
+    <key>UILaunchStoryboardName</key><string>LaunchScreen</string>
+    <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+    <key>UISupportedInterfaceOrientations</key>
+    <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string><string>UIInterfaceOrientationPortraitUpsideDown</string></array>
+</dict>
+</plist>

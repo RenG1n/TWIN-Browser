@@ -1,0 +1,50 @@
+name: TWINBrowser
+options:
+  deploymentTarget:
+    iOS: "12.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: com.ren.g1n.twinbrowser
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  TWINBrowser:
+    type: application
+    platform: iOS
+    sources:
+      - TWINBrowser
+    preBuildScripts:
+      - name: Generate TWIN App Icon
+        script: |
+          env -u SDKROOT swift "${SRCROOT}/scripts/generate_app_icon.swift" "${SRCROOT}/TWINBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+        outputFiles:
+          - ${SRCROOT}/TWINBrowser/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+    settings:
+      base:
+        INFOPLIST_FILE: TWINBrowser/Info.plist
+        PRODUCT_NAME: TWINBrowser
+        IPHONEOS_DEPLOYMENT_TARGET: "12.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  TWINBrowserTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - TWINBrowserTests
+    dependencies:
+      - target: TWINBrowser
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ren.g1n.twinbrowser.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  TWINBrowser:
+    build:
+      targets:
+        TWINBrowser: all
+        TWINBrowserTests: [test]
+    test:
+      config: Debug
+      targets:
+        - TWINBrowserTests
