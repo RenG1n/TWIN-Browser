@@ -137,6 +137,18 @@ class BrowserTabsContractTests(unittest.TestCase):
         self.assertIn('isEqualToString:@"forward"', helper)
         self.assertIn('[self.activeTabStore goBackURL]', helper)
         self.assertIn("[self rollbackPendingTabHistoryTraversal]", CONTROLLER)
+ 
+    def test_protected_urls_leave_only_a_non_restorable_marker_in_normal_history(self):
+        self.assertIn('TBBrowserUnrestorableHistoryMarker = @"__TWIN_UNRESTORABLE_ENTRY__"', TAB_STORE)
+        self.assertIn("isRestorable ? url.absoluteString : TBBrowserUnrestorableHistoryMarker", TAB_STORE)
+        self.assertIn("previousRestorableHistoryIndex", TAB_STORE)
+        self.assertIn("nextRestorableHistoryIndex", TAB_STORE)
+
+    def test_history_traversal_is_rolled_back_when_a_load_is_interrupted(self):
+        self.assertIn("- (void)rollbackPendingTabHistoryTraversal", CONTROLLER)
+        self.assertIn('[self.activeTabStore goForwardURL]', CONTROLLER)
+        self.assertIn('[self.activeTabStore goBackURL]', CONTROLLER)
+        self.assertIn("[self rollbackPendingTabHistoryTraversal]", CONTROLLER)
 
 
 if __name__ == "__main__":
