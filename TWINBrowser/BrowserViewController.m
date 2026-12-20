@@ -649,7 +649,10 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
     BrowserNavigationPolicyDisposition disposition = [BrowserNavigationPolicy dispositionForURL:URL];
 
     if (disposition == BrowserNavigationPolicyDispositionAllowInWebView) {
-        NSURL *compatibleURL = [self siteCompatibleURL:URL];
+        // Apply site-specific URL adaptation only to top-level navigations.
+        // Rewriting embedded frames can break third-party players and sign-in widgets.
+        BOOL isMainFrameNavigation = navigationAction.targetFrame.isMainFrame;
+        NSURL *compatibleURL = isMainFrameNavigation ? [self siteCompatibleURL:URL] : URL;
         if (![compatibleURL.absoluteString isEqualToString:URL.absoluteString]) {
             decisionHandler(WKNavigationActionPolicyCancel);
             [webView loadRequest:[NSURLRequest requestWithURL:compatibleURL]];
