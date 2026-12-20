@@ -5,6 +5,9 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 
 @interface BrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
+@property (nonatomic, strong) UIButton *homeButton;
+@property (nonatomic, strong) UIButton *searchEngineButton;
+@property (nonatomic, copy) NSString *searchEngine;
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) UIView *webViewContainer;
 @property (nonatomic, strong) NSMutableArray<WKWebView *> *webViews;
@@ -56,6 +59,20 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     self.addressField.returnKeyType = UIReturnKeyGo;
     self.addressField.clearButtonMode = UITextFieldViewModeWhileEditing;
     self.addressField.delegate = self;
+    self.homeButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.homeButton setTitle:@"⌂" forState:UIControlStateNormal];
+    self.homeButton.titleLabel.font = [UIFont systemFontOfSize:22 weight:UIFontWeightMedium];
+    self.homeButton.accessibilityLabel = @"Home";
+    [self.homeButton addTarget:self action:@selector(goHome) forControlEvents:UIControlEventTouchUpInside];
+    self.addressField.leftView = self.homeButton;
+    self.addressField.leftViewMode = UITextFieldViewModeAlways;
+    self.searchEngine = [[NSUserDefaults standardUserDefaults] stringForKey:@"TWINBrowser.SearchEngine"] ?: @"Google";
+    self.searchEngineButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.searchEngineButton setTitle:[NSString stringWithFormat:@"%@ ▾", self.searchEngine] forState:UIControlStateNormal];
+    self.searchEngineButton.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
+    [self.searchEngineButton addTarget:self action:@selector(showSearchEnginePicker) forControlEvents:UIControlEventTouchUpInside];
+    self.addressField.rightView = self.searchEngineButton;
+    self.addressField.rightViewMode = UITextFieldViewModeAlways;
     [self.view addSubview:self.addressField];
 
     self.progressView = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
@@ -213,6 +230,46 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     return button;
 }
 
+- (void)goHome {
+    [self loadAddress:@"https://www.google.com"];
+}
+
+- (void)showSearchEnginePicker {
+    NSArray<NSString *> *engines = @[@"Google", @"Bing", @"DuckDuckGo", @"Brave", @"Ecosia", @"Yandex"];
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Search Engine" message:@"Choose the search engine used for address-bar searches." preferredStyle:UIAlertControllerStyleActionSheet];
+    for (NSString *engine in engines) {
+        NSString *title = [engine isEqualToString:self.searchEngine] ? [@"✓ " stringByAppendingString:engine] : engine;
+        [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            self.searchEngine = engine;
+            [[NSUserDefaults standardUserDefaults] setObject:engine forKey:@"TWINBrowser.SearchEngine"];
+            [self.searchEngineButton setTitle:[NSString stringWithFormat:@"%@ ▾", engine] forState:UIControlStateNormal];
+        }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+    if (popover) {
+        popover.sourceView = self.searchEngineButton;
+        popover.sourceRect = self.searchEngineButton.bounds;
+    }
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
+- (NSURL *)searchURLForQuery:(NSString *)query {
+    NSDictionary<NSString *, NSString *> *templates = @{
+        @"Google": @"https://www.google.com/search?q=",
+        @"Bing": @"https://www.bing.com/search?q=",
+        @"DuckDuckGo": @"https://duckduckgo.com/?q=",
+        @"Brave": @"https://search.brave.com/search?q=",
+        @"Ecosia": @"https://www.ecosia.org/search?q=",
+        @"Yandex": @"https://yandex.com/search/?text="
+    };
+    NSString *base = templates[self.searchEngine] ?: templates[@"Google"];
+    NSURLComponents *components = [NSURLComponents componentsWithString:base];
+    NSString *parameter = [self.searchEngine isEqualToString:@"Yandex"] ? @"text" : @"q";
+    components.queryItems = @[[NSURLQueryItem queryItemWithName:parameter value:query]];
+    return components.URL;
+}
+
 - (void)loadAddress:(NSString *)input {
     NSString *value = [input stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (value.length == 0) return;
@@ -226,9 +283,7 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     } else if (looksLikeHost) {
         url = [NSURL URLWithString:[@"https://" stringByAppendingString:value]];
     } else {
-        NSURLComponents *search = [NSURLComponents componentsWithString:@"https://www.google.com/search"];
-        search.queryItems = @[[NSURLQueryItem queryItemWithName:@"q" value:value]];
-        url = search.URL;
+        url = [self searchURLForQuery:value];
     }
     if (!url || !url.host.length || ![@[@"http", @"https"] containsObject:url.scheme.lowercaseString]) {
         [self showNavigationError:@"Enter a valid HTTP or HTTPS address."];
