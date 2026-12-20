@@ -29,7 +29,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - The capability report is diagnostic only. A present API does not prove a specific site works, and an absent API does not by itself prove that the page needs remote rendering.
 - Links that request a separate window are opened in the existing WebView to preserve the single-tab, low-memory design.
 - JavaScript alert, confirm, and prompt dialogs are presented through native UIKit alerts.
-- Web-content process termination is reported; the user can manually reload the page.
+- Web-content process termination triggers one guarded automatic reload per page URL; repeated failure stops retrying and leaves a manual Reload action.
 - CI runs macOS Foundation smoke tests against the actual Objective-C address parser and verifies that `SiteProfiles.json` is copied into the built app bundle.
 
 ## Development stages
