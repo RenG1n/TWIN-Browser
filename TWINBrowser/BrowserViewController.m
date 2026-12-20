@@ -10,6 +10,7 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
 
 @interface BrowserViewController ()
 - (void)loadInitialPage;
+- (void)selectSearchEngine:(NSString *)engine;
 @property (nonatomic, strong) UITextField *addressField;
 @property (nonatomic, strong) UIButton *homeButton;
 @property (nonatomic, strong) UIButton *searchEngineButton;
@@ -90,6 +91,7 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
     self.searchEngineButton.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
     self.searchEngineButton.contentEdgeInsets = UIEdgeInsetsMake(0, 5, 0, 5);
     self.searchEngineButton.accessibilityLabel = @"Search engine";
+    self.searchEngineButton.accessibilityValue = self.searchEngine;
     self.searchEngineButton.accessibilityHint = @"Choose which search engine handles address-bar searches";
     [self.searchEngineButton addTarget:self action:@selector(showSearchEnginePicker) forControlEvents:UIControlEventTouchUpInside];
     [self updateSearchEngineButtonSize];
@@ -445,16 +447,23 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
     [self loadAddress:[self homeURLForSearchEngine]];
 }
 
+- (void)selectSearchEngine:(NSString *)engine {
+    if (![[BrowserAddressResolver supportedSearchEngines] containsObject:engine]) return;
+
+    self.searchEngine = engine;
+    [[NSUserDefaults standardUserDefaults] setObject:engine forKey:@"TWINBrowser.SearchEngine"];
+    [self.searchEngineButton setTitle:[NSString stringWithFormat:@"%@ ▾", engine] forState:UIControlStateNormal];
+    self.searchEngineButton.accessibilityValue = engine;
+    [self updateSearchEngineButtonSize];
+}
+
 - (void)showSearchEnginePicker {
     NSArray<NSString *> *engines = [BrowserAddressResolver supportedSearchEngines];
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Search Engine" message:@"Choose the search engine used for address-bar searches." preferredStyle:UIAlertControllerStyleActionSheet];
     for (NSString *engine in engines) {
         NSString *title = [engine isEqualToString:self.searchEngine] ? [@"✓ " stringByAppendingString:engine] : engine;
         [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-            self.searchEngine = engine;
-            [[NSUserDefaults standardUserDefaults] setObject:engine forKey:@"TWINBrowser.SearchEngine"];
-            [self.searchEngineButton setTitle:[NSString stringWithFormat:@"%@ ▾", engine] forState:UIControlStateNormal];
-            [self updateSearchEngineButtonSize];
+            [self selectSearchEngine:engine];
         }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];

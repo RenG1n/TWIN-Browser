@@ -8,6 +8,7 @@
 - (void)loadInitialPage;
 - (void)loadAddress:(NSString *)input;
 - (void)goHome;
+- (void)selectSearchEngine:(NSString *)engine;
 - (void)openNewTab;
 - (void)closeTabAtIndex:(NSUInteger)index;
 - (void)switchToTabAtIndex:(NSUInteger)index;
@@ -101,6 +102,31 @@
     XCTAssertEqualObjects(controller.lastResolvedURL.host, @"www.startpage.com");
     XCTAssertEqual([[controller valueForKey:@"webViews"] count], 2u,
                    @"A new tab must use the currently selected search engine without starting a network request.");
+}
+
+- (void)testSelectingSearchEngineUpdatesUIPersistenceAndNextSearch {
+    TWINBrowserViewControllerSmokeTestController *controller =
+        (TWINBrowserViewControllerSmokeTestController *)[self newLaidOutBrowserController];
+
+    [controller selectSearchEngine:@"Qwant"];
+
+    XCTAssertEqualObjects([self.defaults stringForKey:@"TWINBrowser.SearchEngine"], @"Qwant");
+    UIButton *engineButton = (UIButton *)[self viewOfClass:UIButton.class inView:controller.view];
+    XCTAssertNotNil(engineButton);
+    XCTAssertEqualObjects(engineButton.accessibilityValue, @"Qwant");
+    XCTAssertTrue([[engineButton titleForState:UIControlStateNormal] containsString:@"Qwant"]);
+
+    UITextField *addressField = (UITextField *)[self viewOfClass:UITextField.class inView:controller.view];
+    addressField.text = @"open source browser";
+    [controller textFieldShouldReturn:addressField];
+    XCTAssertEqualObjects(controller.lastResolvedURL.host, @"www.qwant.com");
+    NSURLComponents *components = [NSURLComponents componentsWithURL:controller.lastResolvedURL resolvingAgainstBaseURL:NO];
+    XCTAssertEqualObjects(components.queryItems.firstObject.name, @"q");
+    XCTAssertEqualObjects(components.queryItems.firstObject.value, @"open source browser");
+
+    [controller selectSearchEngine:@"NotARealSearchEngine"];
+    XCTAssertEqualObjects([self.defaults stringForKey:@"TWINBrowser.SearchEngine"], @"Qwant");
+    XCTAssertEqualObjects(engineButton.accessibilityValue, @"Qwant");
 }
 
 - (void)testBrowserBuildsCoreInterfaceAndEightPrimaryControls {
