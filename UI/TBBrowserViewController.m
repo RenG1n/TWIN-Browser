@@ -546,6 +546,14 @@
                                            handler:^(UIAlertAction *action) {
         [weakSelf shareCurrentPageTapped];
     }]];
+    if (!self.privateBrowsingEnabled &&
+        [self.addressParser isSafeToShareURL:currentURL]) {
+        [menu addAction:[UIAlertAction actionWithTitle:@"Open in Safari"
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf openCurrentPageInSafariTapped];
+        }]];
+    }
     if (!self.privateBrowsingEnabled) {
         [menu addAction:[UIAlertAction actionWithTitle:@"Bookmark this page"
                                                  style:UIAlertActionStyleDefault
@@ -738,6 +746,31 @@
             } else {
                 weakSelf.statusLabel.text = [NSString stringWithFormat:@"No match for: %@", cleanQuery];
             }
+        });
+    }];
+}
+
+- (void)openCurrentPageInSafariTapped {
+    NSURL *url = self.webView.URL;
+    if (![self.addressParser isSupportedWebNavigationURL:url]) {
+        self.statusLabel.text = @"Open a website before switching to Safari.";
+        return;
+    }
+    if (![self.addressParser isSafeToShareURL:url]) {
+        self.statusLabel.text = @"This page URL contains sensitive sign-in data.";
+        self.statusLabel.accessibilityHint = @"The external browser was not opened to avoid exposing authentication or session values.";
+        return;
+    }
+
+    __weak typeof(self) weakSelf = self;
+    [[UIApplication sharedApplication] openURL:url
+                                       options:@{}
+                             completionHandler:^(BOOL success) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!weakSelf) return;
+            weakSelf.statusLabel.text = success
+                ? @"Page opened outside TWIN Browser."
+                : @"Could not open this page in Safari.";
         });
     }];
 }
