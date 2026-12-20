@@ -3,6 +3,11 @@
 
 @interface BrowserLibraryStoreTests : XCTestCase
 @property (nonatomic, strong) NSUserDefaults *defaults;
+
+@end
+
+@implementation BrowserLibraryStoreTests
+
 - (void)testHistoryIsCappedAtOneHundredEntries {
     BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
     for (NSUInteger index = 0; index < 125; index++) {
@@ -22,9 +27,6 @@
     XCTAssertEqualObjects(store.bookmarkItems.firstObject[@"title"], @"https://example.com");
 }
 
-@end
-
-@implementation BrowserLibraryStoreTests
 
 - (void)setUp {
     [super setUp];
