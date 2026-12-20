@@ -1496,6 +1496,13 @@
         profile.siteName, profile.strategy, profile.profileVersion, [UIDevice currentDevice].systemVersion];
     if (pageURL.host.length) [message appendFormat:@"\nHost: %@", pageURL.host];
 
+    NSArray<NSString *> *potentialLimitations =
+        [self.compatibilityManager potentialLimitationsForReport:report profile:profile];
+    [message appendString:@"\n\nPotential compatibility limitations (API signals only)"];
+    for (NSString *limitation in potentialLimitations) {
+        [message appendFormat:@"\n• %@", limitation];
+    }
+
     [message appendFormat:
         @"\n\nJavaScript / APIs\nFetch: %@\nPromise: %@\nURLSearchParams: %@\nWebAssembly: %@\nIntersectionObserver: %@\nResizeObserver: %@\nMutationObserver: %@\nrequestAnimationFrame: %@\nCSS.supports: %@\nHistory API: %@\nWebGL 1: %@\nWebGL 2: %@\nlocalStorage: %@\nsessionStorage: %@\nService Worker: %@\nIndexedDB: %@"
         @"\n\nVideo / streaming signals\nVideo element: %@\nInline playback: %@\nNative fullscreen API: %@\nPicture in Picture: %@\nVideo frame callback: %@\nMediaRecorder: %@\nWebRTC: %@\nMedia Session: %@"
