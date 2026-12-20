@@ -29,7 +29,8 @@
         NSURLComponents *components = [NSURLComponents componentsWithString:value];
         NSString *scheme = components.scheme.lowercaseString;
         if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"]) return nil;
-        if (components.host.length == 0 || ![self hasValidPort:components.port] || !components.URL) return nil;
+        if (components.host.length == 0 || components.user.length > 0 || components.password.length > 0 ||
+            ![self hasValidPort:components.port] || !components.URL) return nil;
         if (kind) *kind = TBAddressInputKindURL;
         return components.URL;
     }
@@ -50,7 +51,8 @@
     }
 
     NSURLComponents *components = [NSURLComponents componentsWithString:[@"https://" stringByAppendingString:value]];
-    if (!components || components.host.length == 0 || ![self hasValidPort:components.port] || !components.URL) return nil;
+    if (!components || components.host.length == 0 || components.user.length > 0 || components.password.length > 0 ||
+        ![self hasValidPort:components.port] || !components.URL) return nil;
 
     if (kind) *kind = TBAddressInputKindURL;
     return components.URL;
