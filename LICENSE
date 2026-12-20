@@ -1,0 +1,45 @@
+TWIN-BROWSER PROPRIETARY LICENSE
+Copyright (c) 2026 RenG1n. All rights reserved.
+
+1. Ownership
+The TWIN-Browser project, including its original source code, documentation,
+designs, and original assets (the "Software"), is proprietary and is owned by
+RenG1n, except for third-party materials identified in THIRD_PARTY_NOTICES.md.
+
+2. Limited permission
+You may view the Software as made available on GitHub for evaluation and
+personal reference. This limited permission does not grant a right to copy,
+modify, merge, publish, distribute, sublicense, sell, commercially exploit,
+or create derivative works from the Software.
+
+3. Restrictions
+Unless you have prior written permission from the copyright holder, you may not:
+- reproduce or redistribute the Software or substantial portions of it;
+- publish modified versions or derivative works;
+- use the Software or its components in another product or service;
+- remove or alter copyright, attribution, or proprietary notices;
+- use the Software for commercial purposes.
+
+4. Third-party materials
+Third-party libraries, tools, fonts, and assets are governed by their own
+licenses. This license does not replace, limit, or relicense those materials.
+Where a third-party license grants rights that cannot be restricted by this
+document, that third-party license controls for the relevant material.
+
+5. No warranty
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. TO THE MAXIMUM EXTENT
+PERMITTED BY APPLICABLE LAW, THE COPYRIGHT HOLDER SHALL NOT BE LIABLE FOR ANY
+CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+6. Permission requests
+For permission beyond the limited permission above, contact the repository
+owner through the official GitHub profile associated with this repository
+and obtain written authorization before using the Software.
+
+7. Governing law
+This license is subject to applicable law. If any provision is unenforceable,
+the remaining provisions remain in effect to the maximum extent permitted.
+
+No rights are granted except those expressly stated in this license.
