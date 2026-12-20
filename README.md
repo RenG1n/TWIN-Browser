@@ -35,7 +35,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - The capability report is diagnostic only. A present API does not prove a specific site works, and an absent API does not by itself prove that the page needs remote rendering. A separately saved text-size preference may apply one bounded CSS text-size adjustment after a page loads; no capability probing or general script rewriting occurs automatically.
 - The supplied purple compass artwork is installed as the app's `AppIcon` asset catalog with iPhone 2x icons and the 1024×1024 App Store icon. CI checks the catalog wiring, compiled `Assets.car`, and primary icon name.
 - The bottom-toolbar info button starts local WebKit capability detection only on demand and opens the current page's compatibility report and can copy it for troubleshooting. The report includes the page host, profile, iOS version, selected Web APIs, and media capability declarations; it does not include cookies, page text, or the full URL.
-- Links that request a separate window are opened in the current WebView. The browser now offers up to five lightweight tabs, but keeps only the selected tab's WKWebView alive; switching tabs tears down the old WebView and restores the selected tab by reloading its last safe URL. Page JavaScript state, form state, scroll position, and per-tab back/forward stacks are not preserved yet.
+- Links that request a separate window are opened in the current WebView. The browser offers up to five lightweight tabs but keeps only the selected tab's WKWebView alive. Switching tabs tears down the old WebView and reloads the last safe URL; the tab's vertical scroll offset is saved and best-effort restored after the reload, clamped to the new page height. JavaScript state, form state, horizontal scroll position, and each tab's back/forward stack are not preserved yet.
 - JavaScript alert, confirm, and prompt dialogs are presented through native UIKit alerts that identify the requesting frame's host.
 - User-clicked `mailto:`, `tel:`, and `sms:` links are handed to the corresponding iOS app; script-triggered handoffs are blocked.
 - Browser navigations are restricted to HTTP and HTTPS. Other custom URI schemes are blocked, except for explicit user-clicked `mailto:`, `tel`, and `sms` handoffs.
@@ -81,7 +81,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 
 ### Later stages
 - Site-specific compatibility adaptations backed by reproducible failures and tests.
-- Full tab/session behavior, including scroll/form restoration, per-tab navigation history, and memory-pressure validation on a 1 GB device.
+- Full tab/session behavior, including JavaScript/form state restoration and per-tab back/forward history, plus memory-pressure validation on a 1 GB device.
 - Privacy and permission controls.
 - Isolated remote Chromium fallback service, including explicit privacy controls and a clear indication when remote browsing is active.
 
