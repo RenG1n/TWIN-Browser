@@ -125,4 +125,5 @@ A public GitHub repository is still publicly readable and can be downloaded. The
 - Starting or ending Private Browsing requires confirmation because it recreates the active WebView and may discard unsaved form state.
 - The private session uses `WKWebsiteDataStore nonPersistentDataStore`; local browsing history is not written and bookmark creation is disabled. Ending the session releases the temporary WebView and opens the current page in the normal persistent WebKit store.
 - The browser menu also hides normal bookmarks and history actions while Private Browsing is active, preventing accidental edits to persistent browser data from a temporary session.
+- The browser can hand the current page off to Safari from an explicit menu action. The action is hidden in Private Browsing and applies the same authentication/session URL checks as sharing, so secret-bearing URLs are not sent outside TWIN.
 - Website-data clearing targets the active WebView's data store, so the clear actions operate on the temporary store while Private Browsing is active instead of accidentally clearing the normal browser store.
