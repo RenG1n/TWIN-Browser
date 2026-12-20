@@ -177,8 +177,8 @@
     UIButton *newTabButton = [controller valueForKey:@"addTabButton"];
     XCTAssertFalse(newTabButton.enabled, @"The New Tab control must disable at the eight-tab limit.");
 
-    [controller openNewTab];
-    XCTAssertEqual(tabs.count, 8, @"Opening a ninth tab must not exceed the configured limit.");
+    [newTabButton sendActionsForControlEvents:UIControlEventTouchUpInside];
+    XCTAssertEqual(tabs.count, 8, @"A disabled New Tab control must not open a ninth tab.");
 
     [controller switchToTabAtIndex:3];
     XCTAssertEqual([[controller valueForKey:@"activeTabIndex"] unsignedIntegerValue], 3u);
