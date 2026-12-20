@@ -398,6 +398,7 @@
 }
 
 - (void)loadAddressOrSearch:(NSString *)input {
+    self.historySuppressedNavigation = nil;
     TBAddressInputKind inputKind = TBAddressInputKindInvalid;
     NSURL *url = [self.addressParser URLForInput:input searchEngine:self.searchEngine kind:&inputKind];
 
@@ -417,6 +418,7 @@
 
 - (void)backTapped {
     if (self.webView.canGoBack) {
+        self.historySuppressedNavigation = nil;
         self.recoveryAttemptedURL = nil;
         self.memoryWarningSinceLastNavigation = NO;
         [self.webView goBack];
@@ -425,6 +427,7 @@
 
 - (void)forwardTapped {
     if (self.webView.canGoForward) {
+        self.historySuppressedNavigation = nil;
         self.recoveryAttemptedURL = nil;
         self.memoryWarningSinceLastNavigation = NO;
         [self.webView goForward];
@@ -432,6 +435,7 @@
 }
 
 - (void)reloadTapped {
+    self.historySuppressedNavigation = nil;
     self.pendingWebContentRecovery = NO;
     self.recoveryAttemptedURL = nil;
     if (self.webView.loading) {
@@ -469,6 +473,7 @@
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+    if (navigation != self.historySuppressedNavigation) self.historySuppressedNavigation = nil;
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
