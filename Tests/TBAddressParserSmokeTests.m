@@ -191,6 +191,9 @@ int main(void) {
         Check(![bookmarkStore addBookmarkWithTitle:@"Unsafe" URL:[NSURL URLWithString:@"javascript:alert(1)"]] &&
               ![bookmarkStore addBookmarkWithTitle:@"Credential URL" URL:[NSURL URLWithString:@"https://user:pass@example.com"]],
               @"unsafe schemes and credential-bearing bookmark URLs are rejected");
+        Check(![bookmarkStore addBookmarkWithTitle:@"OAuth fragment" URL:[NSURL URLWithString:@"https://example.com/#/callback?refresh_token=secret?view=compact"]] &&
+              ![bookmarkStore addBookmarkWithTitle:@"Encoded fragment" URL:[NSURL URLWithString:@"https://example.com/#/callback?%61ccess_token=secret"]],
+              @"bookmark storage rejects secrets inside hash-router fragments, including encoded names");
         Check([bookmarkStore addBookmarkWithTitle:@"" URL:secondBookmarkURL] &&
               [[bookmarkStore allBookmarks].firstObject[@"title"] isEqualToString:@"example.org"],
               @"empty bookmark title falls back to the host");
@@ -227,6 +230,9 @@ int main(void) {
         Check(![historyStore recordTitle:@"OAuth callback" URL:[NSURL URLWithString:@"https://example.com/callback?code=one-time-secret"]] &&
               ![historyStore recordTitle:@"Session URL" URL:[NSURL URLWithString:@"https://example.com/?access_token=secret"]],
               @"history does not persist common authentication or one-time secret query parameters");
+        Check(![historyStore recordTitle:@"OAuth fragment" URL:[NSURL URLWithString:@"https://example.com/#/callback?refresh_token=secret?view=compact"]] &&
+              ![historyStore recordTitle:@"Encoded fragment" URL:[NSURL URLWithString:@"https://example.com/#/callback?%61ccess_token=secret"]],
+              @"history rejects secrets inside hash-router fragments, including encoded names");
         for (NSUInteger index = 0; index < 105; index++) {
             NSURL *historyURL = [NSURL URLWithString:[NSString stringWithFormat:@"https://history-%lu.example", (unsigned long)index]];
             Check([historyStore recordTitle:@"History item" URL:historyURL], @"valid history entry is accepted");
