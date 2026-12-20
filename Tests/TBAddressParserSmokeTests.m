@@ -62,6 +62,18 @@ int main(void) {
         url = Parse(parser, @"example.com:65536", @"Google", &kind);
         Check(url == nil && kind == TBAddressInputKindInvalid, @"out-of-range port is rejected");
 
+        NSArray<NSString *> *credentialURLs = @[
+            @"https://user@example.com",
+            @"https://user:password@example.com",
+            @"http://:password@example.com"
+        ];
+        for (NSString *input in credentialURLs) {
+            kind = TBAddressInputKindInvalid;
+            url = Parse(parser, input, @"Google", &kind);
+            Check(url == nil && kind == TBAddressInputKindInvalid,
+                  [NSString stringWithFormat:@"embedded URL credentials are rejected: %@", input]);
+        }
+
         url = Parse(parser, @"find old browser support", @"Google", &kind);
         NSURLComponents *googleSearch = url ? [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO] : nil;
         Check(url && [url.host isEqualToString:@"www.google.com"] && [googleSearch.queryItems.firstObject.name isEqualToString:@"q"] &&
