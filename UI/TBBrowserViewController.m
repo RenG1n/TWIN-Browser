@@ -2,6 +2,7 @@
 #import "TBCompatibilityManager.h"
 #import "TBAddressParser.h"
 #import "TBBookmarkStore.h"
+#import "TBHistoryStore.h"
 
 @interface TBBrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
@@ -17,6 +18,7 @@
 @property (nonatomic, strong) TBCompatibilityManager *compatibilityManager;
 @property (nonatomic, strong) TBAddressParser *addressParser;
 @property (nonatomic, strong) TBBookmarkStore *bookmarkStore;
+@property (nonatomic, strong) TBHistoryStore *historyStore;
 @property (nonatomic, assign) BOOL observingProgress;
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
@@ -41,6 +43,7 @@
     self.compatibilityManager = [[TBCompatibilityManager alloc] init];
     self.addressParser = [[TBAddressParser alloc] init];
     self.bookmarkStore = [[TBBookmarkStore alloc] init];
+    self.historyStore = [[TBHistoryStore alloc] init];
     self.applicationInBackground = UIApplication.sharedApplication.applicationState == UIApplicationStateBackground;
     NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
     [notificationCenter addObserver:self selector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
@@ -384,6 +387,7 @@
     }
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
+    [self.historyStore recordTitle:pageTitle URL:webView.URL];
     self.statusLabel.text = [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
     self.progressView.hidden = YES;
     [self updateNavigationButtons];
@@ -413,6 +417,16 @@
                                              style:UIAlertActionStyleDefault
                                            handler:^(UIAlertAction *action) {
         [weakSelf showBookmarksTapped];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Show history"
+                                             style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *action) {
+        [weakSelf showHistoryTapped];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Clear browsing history…"
+                                             style:UIAlertActionStyleDestructive
+                                           handler:^(UIAlertAction *action) {
+        [weakSelf confirmClearHistoryTapped];
     }]];
     [menu addAction:[UIAlertAction actionWithTitle:@"Clear website data…"
                                              style:UIAlertActionStyleDestructive
@@ -507,6 +521,57 @@
         menu.popoverPresentationController.sourceRect = self.privacyButton.bounds;
     }
     [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)showHistoryTapped {
+    NSArray<NSDictionary<NSString *, id> *> *entries = [self.historyStore allHistory];
+    if (entries.count == 0) {
+        UIAlertController *empty = [UIAlertController alertControllerWithTitle:@"History"
+                                                                         message:@"No browsing history yet."
+                                                                  preferredStyle:UIAlertControllerStyleAlert];
+        [empty addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:empty animated:YES completion:nil];
+        return;
+    }
+
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"History"
+                                                                  message:@"Recent pages saved on this device."
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    NSUInteger count = MIN(entries.count, 20);
+    for (NSUInteger index = 0; index < count; index++) {
+        NSDictionary<NSString *, id> *entry = entries[index];
+        NSString *title = entry[@"title"] ?: @"Website";
+        NSString *url = entry[@"url"];
+        if (![url isKindOfClass:[NSString class]]) continue;
+        [menu addAction:[UIAlertAction actionWithTitle:title
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf loadAddressOrSearch:url];
+        }]];
+    }
+    [menu addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (menu.popoverPresentationController) {
+        menu.popoverPresentationController.sourceView = self.privacyButton;
+        menu.popoverPresentationController.sourceRect = self.privacyButton.bounds;
+    }
+    [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)confirmClearHistoryTapped {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Clear browsing history?"
+                                                                   message:@"This removes TWIN Browser's locally saved list of visited pages. Cookies, website storage, bookmarks, and Safari history are not changed."
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    __weak typeof(self) weakSelf = self;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Clear history"
+                                              style:UIAlertActionStyleDestructive
+                                            handler:^(UIAlertAction *action) {
+        [weakSelf.historyStore clearHistory];
+        weakSelf.statusLabel.text = @"Browsing history cleared.";
+        weakSelf.statusLabel.accessibilityHint = @"Website data and saved bookmarks were not changed.";
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)confirmClearWebsiteDataTapped {

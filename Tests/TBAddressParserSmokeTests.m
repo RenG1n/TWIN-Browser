@@ -3,6 +3,7 @@
 #import "TBAddressParser.h"
 #import "TBSiteDetector.h"
 #import "TBBookmarkStore.h"
+#import "TBHistoryStore.h"
 
 static void Check(BOOL condition, NSString *name) {
     if (!condition) {
@@ -170,7 +171,33 @@ int main(void) {
               @"bookmark storage enforces its 30-item limit");
         [bookmarkDefaults removePersistentDomainForName:suiteName];
 
-        NSLog(@"All address parser, site detector, and bookmark store smoke tests passed.");
+
+        NSString *historySuite = [NSString stringWithFormat:@"TWINBrowserHistoryTests.%@", [NSUUID UUID].UUIDString];
+        NSUserDefaults *historyDefaults = [[NSUserDefaults alloc] initWithSuiteName:historySuite];
+        TBHistoryStore *historyStore = [[TBHistoryStore alloc] initWithUserDefaults:historyDefaults];
+        NSURL *historyURL1 = [NSURL URLWithString:@"https://example.com/one"];
+        NSURL *historyURL2 = [NSURL URLWithString:@"https://example.org/two"];
+        Check([historyStore recordTitle:@"Example one" URL:historyURL1], @"valid page is recorded in history");
+        Check([historyStore recordTitle:@"Example two" URL:historyURL2] &&
+              [[historyStore allHistory].firstObject[@"url"] isEqualToString:historyURL2.absoluteString],
+              @"newest history entry appears first");
+        Check([historyStore recordTitle:@"Updated title" URL:historyURL1] &&
+              [historyStore allHistory].count == 2 &&
+              [[historyStore allHistory].firstObject[@"title"] isEqualToString:@"Updated title"],
+              @"revisits move to top and do not duplicate URLs");
+        Check(![historyStore recordTitle:@"Unsafe" URL:[NSURL URLWithString:@"javascript:alert(1)"]] &&
+              ![historyStore recordTitle:@"Credentials" URL:[NSURL URLWithString:@"https://user:pass@example.com"]],
+              @"history rejects unsafe schemes and credential-bearing URLs");
+        for (NSUInteger index = 0; index < 105; index++) {
+            NSURL *historyURL = [NSURL URLWithString:[NSString stringWithFormat:@"https://history-%lu.example", (unsigned long)index]];
+            Check([historyStore recordTitle:@"History item" URL:historyURL], @"valid history entry is accepted");
+        }
+        Check([historyStore allHistory].count == 100, @"history is limited to 100 entries");
+        [historyStore clearHistory];
+        Check([historyStore allHistory].count == 0, @"history clear removes only history entries");
+        [historyDefaults removePersistentDomainForName:historySuite];
+
+        NSLog(@"All address parser, site detector, bookmark, and history store smoke tests passed.");
     }
     return 0;
 }
