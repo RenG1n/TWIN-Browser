@@ -103,6 +103,7 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
 
     self.progressView = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
     self.progressView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.progressView.hidden = YES;
     [self.view addSubview:self.progressView];
 
     self.webViewContainer = [[UIView alloc] initWithFrame:CGRectZero];
@@ -282,7 +283,9 @@ static NSUInteger const TWINMaximumOpenTabs = 8;
     if (needsReload) [self.webViewsNeedingReload removeObject:self.webView];
     self.addressField.text = self.webView.URL.absoluteString ?: @"";
     self.progressView.progress = self.webView.estimatedProgress;
-    self.progressView.hidden = self.webView.estimatedProgress >= 1.0;
+    // A completed or failed background navigation can leave estimatedProgress
+    // below 1.0. Only show progress while this active tab is actually loading.
+    self.progressView.hidden = !self.webView.isLoading || self.webView.estimatedProgress >= 1.0;
     [self updateNavigationButtons];
     if (needsReload && self.webView.URL) {
         [self.webView reload];

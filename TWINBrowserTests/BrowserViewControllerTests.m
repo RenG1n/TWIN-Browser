@@ -167,6 +167,19 @@
     }
 }
 
+- (void)testProgressIndicatorStaysHiddenForIdleTabs {
+    BrowserViewController *controller = [self newLaidOutBrowserController];
+    UIProgressView *progressView = [controller valueForKey:@"progressView"];
+
+    XCTAssertTrue(progressView.hidden, @"The progress bar must start hidden before the first navigation.");
+
+    [controller openNewTab];
+    XCTAssertTrue(progressView.hidden, @"An idle new tab must not display a loading indicator.");
+
+    [controller switchToTabAtIndex:0];
+    XCTAssertTrue(progressView.hidden, @"Switching to an idle tab must not leave a stale progress indicator visible.");
+}
+
 - (void)testTabLifecycleKeepsActiveIndexValidAndEnforcesEightTabLimit {
     BrowserViewController *controller = [self newLaidOutBrowserController];
 
