@@ -22,16 +22,20 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - One active WKWebView.
 - Address entry with URL detection and Google search fallback.
 - Back, forward, reload, loading progress, and basic navigation error alerts.
+- Persistent local bookmarks and a 100-entry browsing history.
+- History clearing and URL credential stripping before entries are saved.
+- Unit tests for history ordering, bookmark updates, unsupported schemes, and credential removal.
 - XcodeGen project specification and GitHub Actions simulator build workflow.
 
 ## Planned Beta 0.1
 
-1. Stabilize the project and automated build.
+1. Stabilize the project and automated build/test workflow.
 2. Complete address/search behavior and navigation state handling.
-3. Add WebKit diagnostics and web-content process monitoring.
-4. Add a conservative site detector and profile-loader foundation.
-5. Verify Google and Yandex on a physical iPhone 6 running iOS 12.5.8.
-6. Verify memory use, navigation reliability, and older-device layout behavior.
+3. Add multiple tabs and session restoration.
+4. Add WebKit diagnostics and web-content process monitoring.
+5. Add a conservative site detector and profile-loader foundation.
+6. Verify Google and Yandex on a physical iPhone 6 running iOS 12.5.8.
+7. Verify memory use, navigation reliability, and older-device layout behavior.
 
 ## Build
 
@@ -43,7 +47,7 @@ xcodegen generate
 xcodebuild -project TWINBrowser.xcodeproj -scheme TWINBrowser -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
 
-The GitHub Actions workflow runs the same simulator build on pushes and pull requests. A successful CI build is not proof of correct operation on a physical iPhone 6.
+The GitHub Actions workflow builds the app and runs the browser-library unit tests on an iOS simulator. A successful CI run is not proof of correct operation on a physical iPhone 6.
 
 ## Compatibility limits
 
