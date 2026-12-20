@@ -85,7 +85,7 @@ class BrowserPrivacyContractTests(unittest.TestCase):
         self.assertIn("Safari data are not changed", confirmation)
 
     def test_switching_private_mode_discards_the_old_webview_and_observer(self):
-        method = CONTROLLER.split("- (void)applyPrivateBrowsingMode:(BOOL)enabled", 1)[1].split(
+        method = CONTROLLER.split("- (void)applyPrivateBrowsingMode:(BOOL)enabled {", 1)[1].split(
             "\n- (void)", 1
         )[0]
         self.assertIn("[oldWebView stopLoading]", method)
