@@ -397,6 +397,32 @@ int main(void) {
               [[reopenedTabStore allTabs].firstObject[@"url"] length] == 0,
               @"closing the final tab creates one clean blank tab");
 
+        NSString *historyLimitSuite = [NSString stringWithFormat:@"TWINBrowserTabHistoryLimitTests.%@", [NSUUID UUID].UUIDString];
+        NSUserDefaults *historyLimitDefaults = [[NSUserDefaults alloc] initWithSuiteName:historyLimitSuite];
+        TBBrowserTabStore *historyLimitStore = [[TBBrowserTabStore alloc] initWithUserDefaults:historyLimitDefaults allowsSensitiveURLs:NO];
+        BOOL allHistoryLimitEntriesRecorded = YES;
+        for (NSUInteger index = 0; index < 55; index++) {
+            NSURL *historyURL = [NSURL URLWithString:[NSString stringWithFormat:@"https://limit-%lu.example/", (unsigned long)index]];
+            allHistoryLimitEntriesRecorded = allHistoryLimitEntriesRecorded &&
+                [historyLimitStore recordNavigationURL:historyURL];
+        }
+        NSDictionary *limitedTab = [historyLimitStore allTabs].firstObject;
+        NSData *limitedHistoryData = [limitedTab[@"history"] dataUsingEncoding:NSUTF8StringEncoding];
+        NSArray *limitedHistory = limitedHistoryData
+            ? [NSJSONSerialization JSONObjectWithData:limitedHistoryData options:0 error:nil]
+            : nil;
+        Check(allHistoryLimitEntriesRecorded && [limitedHistory isKindOfClass:[NSArray class]] &&
+              [limitedHistory count] == 50,
+              @"per-tab navigation history is bounded to 50 entries");
+        NSUInteger backSteps = 0;
+        while ([historyLimitStore canGoBack] && backSteps < 60) {
+            if (![historyLimitStore goBackURL]) break;
+            backSteps += 1;
+        }
+        Check(backSteps == 49 && ![historyLimitStore canGoBack],
+              @"bounded tab history cannot navigate before its oldest retained entry");
+        [historyLimitDefaults removePersistentDomainForName:historyLimitSuite];
+
         TBBrowserTabStore *privateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
         Check([privateTabStore updateActiveTabWithTitle:@"Private OAuth" URL:
               [NSURL URLWithString:@"https://example.com/callback#access_token=temporary"]],
