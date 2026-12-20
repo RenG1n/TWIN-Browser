@@ -62,12 +62,12 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         self.assertIn("TBSiteKindTwitch", analyzer)
         self.assertIn("TBCompatibilitySignalAnalyzer.m", project)
         self.assertIn("Compatibility/TBCompatibilitySignalAnalyzer.m", smoke_script)
-        self.assertIn('@"fetch"', manager)
-        self.assertIn('@"promise"', manager)
-        self.assertIn('@"urlSearchParams"', manager)
-        self.assertIn('@"hls"', manager)
-        self.assertIn('@"mp4"', manager)
-        self.assertIn('@"mseH264"', manager)
+        self.assertIn('@"fetch"', analyzer)
+        self.assertIn('@"promise"', analyzer)
+        self.assertIn('@"urlSearchParams"', analyzer)
+        self.assertIn('@"hls"', analyzer)
+        self.assertIn('@"mp4"', analyzer)
+        self.assertIn('@"mseH264"', analyzer)
         self.assertIn("No obvious blocker was found by this limited API check", analyzer)
 
     def test_potential_limitations_are_shown_as_signals_not_a_verdict(self):
