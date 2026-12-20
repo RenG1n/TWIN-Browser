@@ -3,6 +3,7 @@
 #import "TBAddressParser.h"
 #import "TBBookmarkStore.h"
 #import "TBHistoryStore.h"
+#import "TBWebsitePreferencesStore.h"
 
 @interface TBBrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
@@ -19,6 +20,7 @@
 @property (nonatomic, strong) TBAddressParser *addressParser;
 @property (nonatomic, strong) TBBookmarkStore *bookmarkStore;
 @property (nonatomic, strong) TBHistoryStore *historyStore;
+@property (nonatomic, strong) TBWebsitePreferencesStore *websitePreferencesStore;
 @property (nonatomic, assign) BOOL observingProgress;
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
@@ -44,6 +46,7 @@
     self.addressParser = [[TBAddressParser alloc] init];
     self.bookmarkStore = [[TBBookmarkStore alloc] init];
     self.historyStore = [[TBHistoryStore alloc] init];
+    self.websitePreferencesStore = [[TBWebsitePreferencesStore alloc] init];
     self.applicationInBackground = UIApplication.sharedApplication.applicationState == UIApplicationStateBackground;
     NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
     [notificationCenter addObserver:self selector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
@@ -309,6 +312,7 @@
     self.recoveryAttemptedURL = nil;
     self.pendingWebContentRecovery = NO;
     self.memoryWarningSinceLastNavigation = NO;
+    [self applyWebsitePreferencesForURL:url];
     [self.compatibilityManager prepareWebView:self.webView forURL:url];
     [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 }
@@ -408,6 +412,17 @@
                                                                   message:@"Bookmarks and privacy"
                                                            preferredStyle:UIAlertControllerStyleActionSheet];
     __weak typeof(self) weakSelf = self;
+    NSURL *currentURL = self.webView.URL;
+    NSString *currentHost = currentURL.host;
+    if (currentHost.length > 0) {
+        BOOL desktopEnabled = [self.websitePreferencesStore isDesktopSiteEnabledForHost:currentHost];
+        NSString *displayModeTitle = desktopEnabled ? @"Request Mobile Site" : @"Request Desktop Site";
+        [menu addAction:[UIAlertAction actionWithTitle:displayModeTitle
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf toggleCurrentSiteDisplayModeTapped];
+        }]];
+    }
     [menu addAction:[UIAlertAction actionWithTitle:@"Bookmark this page"
                                              style:UIAlertActionStyleDefault
                                            handler:^(UIAlertAction *action) {
@@ -439,6 +454,44 @@
         menu.popoverPresentationController.sourceRect = self.privacyButton.bounds;
     }
     [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)applyWebsitePreferencesForURL:(NSURL *)url {
+    NSString *scheme = url.scheme.lowercaseString;
+    BOOL isWebURL = [scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"];
+    if (!isWebURL || url.host.length == 0) {
+        self.webView.customUserAgent = nil;
+        return;
+    }
+
+    if ([self.websitePreferencesStore isDesktopSiteEnabledForHost:url.host]) {
+        // This is a user-selected desktop request for this exact host only.
+        // The default path leaves WKWebView's native iOS user agent untouched.
+        self.webView.customUserAgent = @"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15";
+    } else {
+        self.webView.customUserAgent = nil;
+    }
+}
+
+- (void)toggleCurrentSiteDisplayModeTapped {
+    NSURL *url = self.webView.URL;
+    if (![self.addressParser isSupportedWebNavigationURL:url] || url.host.length == 0) {
+        self.statusLabel.text = @"Open a website before changing its display mode.";
+        return;
+    }
+
+    BOOL enableDesktop = ![self.websitePreferencesStore isDesktopSiteEnabledForHost:url.host];
+    if (![self.websitePreferencesStore setDesktopSiteEnabled:enableDesktop forHost:url.host]) {
+        self.statusLabel.text = @"Could not save this site's display preference.";
+        return;
+    }
+
+    [self applyWebsitePreferencesForURL:url];
+    self.statusLabel.text = enableDesktop ? @"Requesting desktop site…" : @"Requesting mobile site…";
+    self.statusLabel.accessibilityHint = @"The preference is saved for this hostname only.";
+    self.memoryWarningSinceLastNavigation = NO;
+    self.recoveryAttemptedURL = nil;
+    [self.webView reload];
 }
 
 - (void)bookmarkCurrentPage {
@@ -847,6 +900,9 @@
     }
 
     BOOL isMainFrameNavigation = !navigationAction.targetFrame || navigationAction.targetFrame.isMainFrame;
+    if (isMainFrameNavigation) {
+        [self applyWebsitePreferencesForURL:navigationAction.request.URL];
+    }
     BOOL isUserNavigation = navigationAction.navigationType == WKNavigationTypeLinkActivated ||
         navigationAction.navigationType == WKNavigationTypeFormSubmitted ||
         navigationAction.navigationType == WKNavigationTypeFormResubmitted ||

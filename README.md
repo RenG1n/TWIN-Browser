@@ -27,6 +27,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Browsing history records completed HTTP/HTTPS pages locally, keeps up to 100 unique URLs, and can be cleared separately without changing bookmarks, cookies, website storage, or Safari history. URLs containing common authentication or one-time secret query parameters are excluded from history.
 - Bare domains default to HTTPS; explicit HTTP is preserved. Invalid ports and control characters are rejected. URLs containing embedded usernames or passwords are rejected so credentials are not placed in the address bar or navigation history.
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`; colon-based operators such as `site:example.com` are preserved as search text.
+- Users can request a desktop-style or mobile-style site per exact hostname. The default keeps WKWebView's native iOS user agent; a desktop-style UA is only applied after the user explicitly enables it for that host. Preferences are local and capped at 100 hostnames.
 - Versioned site metadata is loaded once from `Compatibility/SiteProfiles.json` and cached for subsequent navigations.
 - Site detection recognizes common regional Google and Yandex domains, YouTube's privacy-enhanced embed domain, and Twitch player subdomains; domain matching rejects lookalike suffixes.
 - Local WKWebView capability checks run only when the user opens the ⓘ diagnostics panel, not after every page load. It reports Fetch, Promise, URLSearchParams, MutationObserver, requestAnimationFrame, CSS.supports, History API, WebGL, local/session storage availability, IndexedDB, Service Worker, Media Source Extensions, and HLS/MP4 playback declarations. Storage and WebGL probes are guarded against WebKit exceptions.
@@ -52,6 +53,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Add initial WebKit navigation diagnostics.
 - [x] Obtain a clean CI build.
 - [x] Add versioned site profile loading and JSON validation.
+- [x] Add an explicit per-host desktop/mobile display preference with bounded local storage and safe hostname validation.
 - [x] Add address parsing and Foundation smoke tests.
 - [x] Add a local bookmark and history stores with URL validation, duplicate detection, and bounded storage.
 - [x] Add local browsing history with URL validation, a 100-entry limit, and separate clearing.
@@ -82,7 +84,7 @@ TWIN-Browser cannot upgrade Apple's system WebKit or guarantee that every modern
 
 ## Build and testing
 
-The project uses Xcode and GitHub Actions. CI validates JSON profiles, executes Foundation-based tests for the Objective-C address parser, site detector, and local bookmark store, runs Python contract checks, builds the iOS app for a generic iOS device without code signing, and checks that the profile JSON is bundled. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
+The project uses Xcode and GitHub Actions. CI validates JSON profiles, executes Foundation-based tests for the Objective-C address parser, site detector, and local bookmark store, runs Python contract checks and Foundation smoke tests for the per-host display-preference store, builds the iOS app for a generic iOS device without code signing, and checks that the profile JSON is bundled. A successful CI build is not proof of correct operation on a physical iPhone 6. Physical testing on iOS 12.5.8 remains mandatory before any release decision.
 
 Before recording device results, follow the repeatable [iPhone 6 / iOS 12.5.8 validation matrix](docs/IOS12_DEVICE_VALIDATION.md). It separates Safari baseline failures from TWIN-specific failures and records actual device evidence.
 

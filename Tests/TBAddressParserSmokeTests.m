@@ -4,6 +4,7 @@
 #import "TBSiteDetector.h"
 #import "TBBookmarkStore.h"
 #import "TBHistoryStore.h"
+#import "TBWebsitePreferencesStore.h"
 
 static void Check(BOOL condition, NSString *name) {
     if (!condition) {
@@ -208,7 +209,36 @@ int main(void) {
         Check([historyStore allHistory].count == 0, @"history clear removes only history entries");
         [historyDefaults removePersistentDomainForName:historySuite];
 
-        NSLog(@"All address parser, site detector, bookmark, and history store smoke tests passed.");
+        NSString *websitePreferencesSuite = [NSString stringWithFormat:@"TWINBrowserWebsitePreferencesTests.%@", [NSUUID UUID].UUIDString];
+        NSUserDefaults *websitePreferencesDefaults = [[NSUserDefaults alloc] initWithSuiteName:websitePreferencesSuite];
+        TBWebsitePreferencesStore *websitePreferencesStore = [[TBWebsitePreferencesStore alloc] initWithUserDefaults:websitePreferencesDefaults];
+        Check(![websitePreferencesStore isDesktopSiteEnabledForHost:@"google.com"],
+              @"desktop mode is disabled by default");
+        Check([websitePreferencesStore setDesktopSiteEnabled:YES forHost:@"WWW.Google.COM."] &&
+              [websitePreferencesStore isDesktopSiteEnabledForHost:@"www.google.com"],
+              @"desktop preference normalizes case and one terminal DNS dot");
+        Check(![websitePreferencesStore isDesktopSiteEnabledForHost:@"google.com"] &&
+              ![websitePreferencesStore isDesktopSiteEnabledForHost:@"mail.google.com"],
+              @"desktop preference is scoped to the exact hostname");
+        Check([websitePreferencesStore setDesktopSiteEnabled:NO forHost:@"www.google.com."] &&
+              ![websitePreferencesStore isDesktopSiteEnabledForHost:@"www.google.com"],
+              @"mobile preference removes the host-specific desktop override");
+        Check(![websitePreferencesStore setDesktopSiteEnabled:YES forHost:@"-bad.example"] &&
+              ![websitePreferencesStore setDesktopSiteEnabled:YES forHost:@"bad..example"] &&
+              ![websitePreferencesStore setDesktopSiteEnabled:YES forHost:@"bad host.example"],
+              @"invalid hostnames are rejected");
+        BOOL allWebsitePreferencesSaved = YES;
+        for (NSUInteger index = 0; index < 100; index++) {
+            NSString *host = [NSString stringWithFormat:@"host-%lu.example", (unsigned long)index];
+            allWebsitePreferencesSaved = allWebsitePreferencesSaved &&
+                [websitePreferencesStore setDesktopSiteEnabled:YES forHost:host];
+        }
+        Check(allWebsitePreferencesSaved &&
+              ![websitePreferencesStore setDesktopSiteEnabled:YES forHost:@"overflow.example"],
+              @"desktop preferences enforce a 100-host storage limit");
+        [websitePreferencesDefaults removePersistentDomainForName:websitePreferencesSuite];
+
+        NSLog(@"All address parser, site detector, bookmark, history, and website preference smoke tests passed.");
     }
     return 0;
 }
