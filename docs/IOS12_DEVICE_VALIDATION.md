@@ -167,6 +167,11 @@ The current tab implementation intentionally keeps only one live WKWebView. Swit
 - [ ] Copy the report and confirm it contains no full URL, page text, cookies, or credentials.
 - [ ] Navigate to another page while diagnostics are running; confirm stale results are not shown for the new page.
 - [ ] Confirm normal navigation does not run the diagnostic probe automatically.
+- [ ] On a YouTube page, open the player and request diagnostics; record video count, readyState, networkState, error code, dimensions, and playback-advanced state.
+- [ ] Repeat on a Twitch live channel after the player has settled; capture diagnostics once before pressing Play and once after playback has visibly advanced.
+- [ ] If the report finds zero top-level video elements, inspect whether the player is hosted in an iframe or shadow root; do not conclude that the site has no video element.
+- [ ] Confirm the copied report contains no media source URL, src/currentSrc, cookies, page text, or credentials.
+- [ ] Confirm the snapshot is one-time and does not change player state, start, pause, or reload media.
 - [ ] Review the report's potential-limitation section and confirm its wording describes API signals, not a pass/fail compatibility verdict.
 - [ ] Compare any warning with actual site behavior and record whether it was a real blocker, a false positive, or inconclusive.
 

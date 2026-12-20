@@ -47,6 +47,27 @@
         if (!nativeHLS && !nativeMP4H264 && !mseH264) {
             [warnings addObject:@"No HLS or H.264/MP4 playback path is declared by WebKit. Video playback may be blocked."];
         }
+
+        id runtimeVideoCountValue = report[@"runtimeVideoCount"];
+        BOOL hasRuntimeVideoCount = [runtimeVideoCountValue isKindOfClass:[NSString class]] ||
+            [runtimeVideoCountValue isKindOfClass:[NSNumber class]];
+        NSInteger runtimeVideoCount = hasRuntimeVideoCount ? [runtimeVideoCountValue integerValue] : -1;
+        if (hasRuntimeVideoCount && runtimeVideoCount == 0) {
+            [warnings addObject:@"No HTML video element was found in the top-level document at the time of this check. An embedded, cross-origin, or shadow-root player may not be visible to this probe."];
+        } else if (hasRuntimeVideoCount && runtimeVideoCount > 0) {
+            NSString *runtimeReadyState = [report[@"runtimeVideoReadyState"] isKindOfClass:[NSString class]]
+                ? report[@"runtimeVideoReadyState"] : @"";
+            if ([runtimeReadyState isEqualToString:@"HAVE_NOTHING"]) {
+                [warnings addObject:@"A video element was found, but it had no media data available at the time of this snapshot."];
+            }
+
+            NSString *runtimeVideoError = [report[@"runtimeVideoError"] isKindOfClass:[NSString class]]
+                ? report[@"runtimeVideoError"] : @"";
+            if (runtimeVideoError.length > 0 && ![runtimeVideoError isEqualToString:@"None"] &&
+                ![runtimeVideoError isEqualToString:@"Not available"]) {
+                [warnings addObject:[NSString stringWithFormat:@"The selected HTML video element reports %@. This describes the current playback attempt, not every stream supported by WebKit.", runtimeVideoError]];
+            }
+        }
     }
 
     if (warnings.count == 0) {

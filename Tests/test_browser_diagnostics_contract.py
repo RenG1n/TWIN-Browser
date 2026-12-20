@@ -70,6 +70,44 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         self.assertIn('@"mseH264"', analyzer)
         self.assertIn("No obvious blocker was found by this limited API check", analyzer)
 
+    def test_runtime_video_probe_is_read_only_and_never_reads_media_urls(self):
+        manager = (ROOT / "Compatibility" / "TBCompatibilityManager.m").read_text(encoding="utf-8")
+        script = manager.split("NSString *script =", 1)[1].split("[webView evaluateJavaScript:", 1)[0]
+        for field in (
+            "document.getElementsByTagName('video')",
+            "candidateVideo.readyState",
+            "candidateVideo.networkState",
+            "candidateVideo.videoWidth",
+            "candidateVideo.videoHeight",
+            "candidateVideo.currentTime",
+            "candidateVideo.paused",
+            "candidateVideo.ended",
+            "selectedVideo.error.code",
+            "candidateVideo.muted",
+            "candidateVideo.autoplay",
+            "runtimeVideoScope",
+        ):
+            self.assertIn(field, script)
+        for forbidden in ("currentSrc", "document.cookie", "getAttribute('src')", "textContent", "innerText"):
+            self.assertNotIn(forbidden, script)
+        self.assertNotIn("selectedVideo.play(", script)
+        self.assertNotIn("selectedVideo.pause(", script)
+        self.assertNotIn("selectedVideo.load(", script)
+
+    def test_runtime_video_state_is_reported_with_its_visibility_limitations(self):
+        report = CONTROLLER.split("- (void)presentDiagnosticsForURL:", 1)[1].split(
+            "- (void)webView:(WKWebView *)webView didFailNavigation:", 1
+        )[0]
+        self.assertIn("Runtime video snapshot (main document only)", report)
+        self.assertIn("runtimeVideoReadyState", report)
+        self.assertIn("runtimeVideoNetworkState", report)
+        self.assertIn("runtimeVideoError", report)
+        self.assertIn("Players inside iframes or shadow roots may not be visible", report)
+        analyzer = (ROOT / "Compatibility" / "TBCompatibilitySignalAnalyzer.m").read_text(encoding="utf-8")
+        self.assertIn("runtimeVideoCount", analyzer)
+        self.assertIn("MEDIA_ERR_DECODE", analyzer)
+        self.assertIn("top-level document", analyzer)
+
     def test_potential_limitations_are_shown_as_signals_not_a_verdict(self):
         report = CONTROLLER.split("- (void)presentDiagnosticsForURL:", 1)[1].split(
             "- (void)webView:(WKWebView *)webView didFailNavigation:", 1

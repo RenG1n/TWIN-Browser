@@ -1689,7 +1689,9 @@
         @"\n\nVideo / streaming signals\nVideo element: %@\nInline playback: %@\nNative fullscreen API: %@\nPicture in Picture: %@\nVideo frame callback: %@\nMediaRecorder: %@\nWebRTC: %@\nMedia Session: %@"
         @"\n\nNative codec declarations\nHLS: %@\nHLS alternate MIME: %@\nMP4 H.264 baseline: %@\nMP4 H.264 high: %@\nAAC in MP4: %@\nWebM VP8: %@\nWebM VP9: %@"
         @"\n\nMedia Source Extensions\nMSE: %@\nMSE H.264 baseline: %@\nMSE H.264 high: %@\nMSE AAC: %@\nMSE VP9 in MP4: %@\nMSE VP9 in WebM: %@"
-        @"\n\nThese are browser capability declarations only. They do not prove that a website or a particular stream will play.",
+        @"\n\nRuntime video snapshot (main document only)\nVideo elements found: %@\nSelected video readyState: %@\nSelected video networkState: %@\nSelected video error: %@\nPaused: %@\nEnded: %@\nHas decoded dimensions: %@\nPlayback time advanced: %@\nMuted: %@\nAutoplay requested: %@\nProbe scope: %@"
+        @"\n\nRuntime state is a one-time snapshot. It does not inspect media URLs, page text, cookies, or credentials. Players inside iframes or shadow roots may not be visible."
+        @"\nCodec declarations and runtime state are diagnostic signals only; neither proves that a website or a particular stream will play.",
         [self diagnosticTextForReport:report key:@"fetch"],
         [self diagnosticTextForReport:report key:@"promise"],
         [self diagnosticTextForReport:report key:@"urlSearchParams"],
@@ -1726,7 +1728,18 @@
         [self diagnosticTextForReport:report key:@"mseH264High"],
         [self diagnosticTextForReport:report key:@"mseAAC"],
         [self diagnosticTextForReport:report key:@"mseVP9"],
-        [self diagnosticTextForReport:report key:@"mseWebMVP9"]];
+        [self diagnosticTextForReport:report key:@"mseWebMVP9"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoCount"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoReadyState"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoNetworkState"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoError"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoPaused"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoEnded"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoHasDimensions"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoHasAdvanced"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoMuted"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoAutoplay"],
+        [self diagnosticTextForReport:report key:@"runtimeVideoScope"]];
 
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Page compatibility"
                                                                    message:message

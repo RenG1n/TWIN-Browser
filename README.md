@@ -144,3 +144,12 @@ A public GitHub repository is still publicly readable and can be downloaded. The
 - The browser can hand the current page off to Safari from an explicit menu action. The action is hidden in Private Browsing and applies the same authentication/session URL checks as sharing, so secret-bearing URLs are not sent outside TWIN.
 - A user-triggered Copy page address action writes only validated HTTP/HTTPS URLs to the system clipboard. It is hidden in Private Browsing and rechecks the URL before copying, rejecting known authentication/session and one-time secret parameters.
 - Website-data clearing targets the active WebView's data store, so the clear actions operate on the temporary store while Private Browsing is active instead of accidentally clearing the normal browser store.
+
+
+## Runtime video diagnostics — 2026-12-20
+
+- Extend the explicit, opt-in compatibility report with a one-time snapshot of HTML video elements visible in the top-level document: count, selected element ready/network state, media error code, pause/end state, decoded dimensions, whether playback time advanced, muted state, and autoplay attribute.
+- The probe never reads src/currentSrc, media URLs, cookies, page text, or credentials and never calls play, pause, or load.
+- The report explicitly notes that players inside iframes or shadow roots may not be visible. A zero count is not treated as proof that no player exists.
+- Foundation smoke tests cover an absent visible video element, an element with no media data, and an active decode error. Python contract tests enforce the read-only and no-media-URL boundary.
+- Runtime values are a single instant snapshot, not a continuous monitor and not proof of overall site compatibility. Physical iPhone 6 / iOS 12.5.8 playback validation remains required.

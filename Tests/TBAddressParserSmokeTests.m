@@ -518,6 +518,44 @@ int main(void) {
               [googleWarnings.firstObject containsString:@"Fetch API"],
               @"ordinary sites receive core API warnings without streaming-only warnings");
 
+        NSDictionary *runtimeNoVideo = @{
+            @"fetch": @YES, @"promise": @YES, @"urlSearchParams": @YES,
+            @"videoElement": @YES, @"mediaSource": @YES, @"mseH264": @YES,
+            @"hls": @"maybe", @"mp4": @"maybe", @"runtimeVideoCount": @"0"
+        };
+        NSArray<NSString *> *runtimeNoVideoWarnings =
+            [signalAnalyzer potentialLimitationsForReport:runtimeNoVideo siteKind:TBSiteKindYouTube];
+        Check(runtimeNoVideoWarnings.count == 1 &&
+              [runtimeNoVideoWarnings.firstObject containsString:@"top-level document"] &&
+              [runtimeNoVideoWarnings.firstObject containsString:@"shadow-root"],
+              @"runtime diagnostics explain when a video element is not visible in the main document");
+
+        NSDictionary *runtimeDecodeFailure = @{
+            @"fetch": @YES, @"promise": @YES, @"urlSearchParams": @YES,
+            @"videoElement": @YES, @"mediaSource": @YES, @"mseH264": @YES,
+            @"hls": @"maybe", @"mp4": @"maybe", @"runtimeVideoCount": @"1",
+            @"runtimeVideoReadyState": @"HAVE_CURRENT_DATA",
+            @"runtimeVideoError": @"MEDIA_ERR_DECODE"
+        };
+        NSArray<NSString *> *runtimeDecodeWarnings =
+            [signalAnalyzer potentialLimitationsForReport:runtimeDecodeFailure siteKind:TBSiteKindTwitch];
+        Check(runtimeDecodeWarnings.count == 1 &&
+              [runtimeDecodeWarnings.firstObject containsString:@"MEDIA_ERR_DECODE"] &&
+              [runtimeDecodeWarnings.firstObject containsString:@"current playback attempt"],
+              @"runtime diagnostics distinguish a current decode error from general codec declarations");
+
+        NSDictionary *runtimeNotStarted = @{
+            @"fetch": @YES, @"promise": @YES, @"urlSearchParams": @YES,
+            @"videoElement": @YES, @"mediaSource": @YES, @"mseH264": @YES,
+            @"hls": @"maybe", @"mp4": @"maybe", @"runtimeVideoCount": @"1",
+            @"runtimeVideoReadyState": @"HAVE_NOTHING", @"runtimeVideoError": @"None"
+        };
+        NSArray<NSString *> *runtimeNotStartedWarnings =
+            [signalAnalyzer potentialLimitationsForReport:runtimeNotStarted siteKind:TBSiteKindYouTube];
+        Check(runtimeNotStartedWarnings.count == 1 &&
+              [runtimeNotStartedWarnings.firstObject containsString:@"no media data available"],
+              @"runtime diagnostics identify a video element that has not received media data");
+
         Check([[signalAnalyzer potentialLimitationsForReport:nil siteKind:TBSiteKindYouTube] count] == 0,
               @"invalid capability input returns no fabricated compatibility warnings");
 
