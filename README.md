@@ -37,7 +37,8 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Common network and TLS navigation failures receive readable status messages, with detailed error data retained in the diagnostic log. Manually stopping a load also clears the progress indicator immediately.
 - Web-content process termination triggers one guarded automatic reload per page URL while the app is active. If WebKit stops while the app is backgrounded or inactive, recovery is deferred until the app becomes active; repeated failure leaves a manual Reload action.
 - App lifecycle notifications are observed only for recovery coordination; leaving the app does not clear cookies, site data, or browsing state.
-- CI tests the profile validator and the background-aware WebKit recovery contract, runs macOS Foundation smoke tests against the actual Objective-C address parser and site detector (including blocked URI schemes and embedded URL credentials), compiles the unsigned iOS app, and verifies that `SiteProfiles.json` is copied into the app bundle.
+- A dedicated privacy menu lets the user explicitly clear all website data through `WKWebsiteDataStore`; it warns that site sign-ins may be lost, keeps the selected search engine, and does not touch Safari data.
+- CI tests the profile validator and the background-aware WebKit recovery and privacy-menu contracts, runs macOS Foundation smoke tests against the actual Objective-C address parser and site detector (including blocked URI schemes and embedded URL credentials in typed addresses and website navigations), compiles the unsigned iOS app, and verifies that `SiteProfiles.json` is copied into the app bundle.
 
 ## Development stages
 
