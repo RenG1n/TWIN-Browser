@@ -74,6 +74,7 @@
     self.webView = [[WKWebView alloc] initWithFrame:CGRectMake(0.0, 0.0, 0.0, 0.0) configuration:configuration];
     self.webView.translatesAutoresizingMaskIntoConstraints = NO;
     self.webView.navigationDelegate = self;
+    self.webView.UIDelegate = self;
     self.webView.allowsBackForwardNavigationGestures = YES;
     [self.view addSubview:self.webView];
     [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew context:NULL];
@@ -267,6 +268,85 @@
     self.statusLabel.text = @"Page process stopped. Reload to continue.";
     self.statusLabel.accessibilityHint = @"The local WebKit content process was terminated, possibly due to memory pressure. Tap Reload to try again.";
     [self updateNavigationButtons];
+}
+
+#pragma mark - WKUIDelegate
+
+- (WKWebView *)webView:(WKWebView *)webView
+ createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
+ forNavigationAction:(WKNavigationAction *)navigationAction
+      windowFeatures:(WKWindowFeatures *)windowFeatures {
+    // Keep a single active tab in the low-memory iPhone 6 build.
+    // Links that request a new window are loaded in the existing browser view.
+    if (!navigationAction.targetFrame) {
+        [webView loadRequest:navigationAction.request];
+    }
+    return nil;
+}
+
+- (void)webView:(WKWebView *)webView
+ runJavaScriptAlertPanelWithMessage:(NSString *)message
+ initiatedByFrame:(WKFrameInfo *)frame
+ completionHandler:(void (^)(void))completionHandler {
+    if (!self.view.window) {
+        completionHandler();
+        return;
+    }
+
+    NSString *title = webView.URL.host.length ? webView.URL.host : @"Website";
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
+                                                                   message:message
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *action) { completionHandler(); }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)webView:(WKWebView *)webView
+ runJavaScriptConfirmPanelWithMessage:(NSString *)message
+ initiatedByFrame:(WKFrameInfo *)frame
+ completionHandler:(void (^)(BOOL result))completionHandler {
+    if (!self.view.window) {
+        completionHandler(NO);
+        return;
+    }
+
+    NSString *title = webView.URL.host.length ? webView.URL.host : @"Website";
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
+                                                                   message:message
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel
+                                           handler:^(UIAlertAction *action) { completionHandler(NO); }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *action) { completionHandler(YES); }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)webView:(WKWebView *)webView
+ runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt
+ defaultText:(NSString *)defaultText
+ initiatedByFrame:(WKFrameInfo *)frame
+ completionHandler:(void (^)(NSString * _Nullable result))completionHandler {
+    if (!self.view.window) {
+        completionHandler(nil);
+        return;
+    }
+
+    NSString *title = webView.URL.host.length ? webView.URL.host : @"Website";
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
+                                                                   message:prompt
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *textField) {
+        textField.text = defaultText;
+        textField.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel
+                                           handler:^(UIAlertAction *action) { completionHandler(nil); }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault
+                                           handler:^(UIAlertAction *action) {
+        completionHandler(alert.textFields.firstObject.text);
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 @end
