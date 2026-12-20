@@ -81,6 +81,7 @@ Use non-sensitive test pages and accounts.
 - [ ] Clear browsing history and confirm bookmarks remain.
 - [ ] Clear website data after reading the confirmation; verify the page can be reloaded and that the Google/Yandex preference remains.
 - [ ] Start Private Browsing; confirm the page reloads into a fresh session and the status line marks it as Private.
+- [ ] While Private Browsing is active, switch to the app switcher or background TWIN; confirm the private page is covered by the privacy screen and is visible again only after returning.
 - [ ] While Private Browsing is active, tap test `mailto:`, `tel:`, and `sms:` links; confirm TWIN blocks the handoff to other apps.
 - [ ] Visit pages in Private Browsing; confirm they are not added to local history and saving a new bookmark is blocked.
 - [ ] While private mode is active, confirm bookmark/history view, remove, and clear actions are absent from the browser menu.
