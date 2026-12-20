@@ -81,6 +81,17 @@
     XCTAssertEqual(store.historyItems.count, 0);
 }
 
+- (void)testBookmarkCanBeRemovedWithoutAffectingHistory {
+    BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
+    [store addBookmarkURL:@"https://example.com/saved" title:@"Saved"];
+    [store recordVisitToURL:@"https://example.com/saved" title:@"Saved"];
+
+    XCTAssertTrue([store removeBookmarkURL:@"https://example.com/saved"]);
+    XCTAssertFalse([store removeBookmarkURL:@"https://example.com/saved"]);
+    XCTAssertEqual(store.bookmarkItems.count, 0);
+    XCTAssertEqual(store.historyItems.count, 1);
+}
+
 - (void)testClearHistoryDoesNotClearBookmarks {
     BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
     [store recordVisitToURL:@"https://example.com" title:@"Example"];
