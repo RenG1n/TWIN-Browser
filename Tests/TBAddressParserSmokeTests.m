@@ -317,6 +317,8 @@ int main(void) {
         Check([tabStore createTab] != nil && [tabStore allTabs].count == 2,
               @"new tab is created and becomes active");
         NSString *secondTabID = tabStore.activeTabIdentifier;
+        Check(![tabStore canGoBack] && ![tabStore canGoForward],
+              @"new tab has an independent empty navigation history");
         Check(![secondTabID isEqualToString:firstTabID] &&
               [tabStore selectTabWithIdentifier:firstTabID] &&
               [tabStore.activeTabIdentifier isEqualToString:firstTabID],
@@ -327,6 +329,36 @@ int main(void) {
         Check([protectedTab[@"url"] length] == 0 &&
               [protectedTab[@"title"] isEqualToString:@"Protected page"],
               @"sensitive URL values are excluded from persistent tab storage");
+        Check(![tabStore recordNavigationURL:[NSURL URLWithString:@"https://example.com/callback?access_token=secret"]],
+              @"credential-bearing URLs are excluded from normal tab navigation history");
+        NSArray<NSString *> *historyURLs = @[
+            @"https://history-a.example/",
+            @"https://history-b.example/",
+            @"https://history-c.example/"
+        ];
+        BOOL allHistoryRecorded = YES;
+        for (NSString *historyURLString in historyURLs) {
+            allHistoryRecorded = allHistoryRecorded &&
+                [tabStore recordNavigationURL:[NSURL URLWithString:historyURLString]];
+        }
+        Check(allHistoryRecorded && [tabStore canGoBack] && ![tabStore canGoForward],
+              @"per-tab navigation history records sequential web pages");
+        NSURL *backURL = [tabStore goBackURL];
+        Check([backURL.host isEqualToString:@"history-b.example"] &&
+              [tabStore canGoForward],
+              @"per-tab Back moves to the previous entry and enables Forward");
+        NSURL *forwardURL = [tabStore goForwardURL];
+        Check([forwardURL.host isEqualToString:@"history-c.example"] &&
+              ![tabStore canGoForward],
+              @"per-tab Forward returns to the next entry");
+        backURL = [tabStore goBackURL];
+        Check([backURL.host isEqualToString:@"history-b.example"] &&
+              [tabStore recordNavigationURL:[NSURL URLWithString:@"https://history-d.example/"]] &&
+              ![tabStore canGoForward],
+              @"a new navigation after Back discards the old Forward branch");
+        Check([[tabStore goBackURL].host isEqualToString:@"history-b.example"] &&
+              [[tabStore goForwardURL].host isEqualToString:@"history-d.example"],
+              @"branched tab history remains navigable in both directions");
         for (NSUInteger index = 0; index < 3; index++) {
             Check([tabStore createTab] != nil, @"tab can be created before the configured limit");
         }
@@ -337,8 +369,11 @@ int main(void) {
         TBBrowserTabStore *reopenedTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:tabDefaults allowsSensitiveURLs:NO];
         Check(fabs([reopenedTabStore scrollOffsetYForIdentifier:firstTabID] - 123.5) < 0.01,
               @"normal tab scroll position survives store recreation");
+        Check([reopenedTabStore selectTabWithIdentifier:firstTabID] &&
+              [reopenedTabStore canGoBack],
+              @"normal per-tab navigation history survives store recreation");
         Check([reopenedTabStore allTabs].count == 5 &&
-              [reopenedTabStore.activeTabIdentifier isEqualToString:persistedActiveID],
+              [reopenedTabStore.activeTabIdentifier isEqualToString:firstTabID],
               @"normal tab descriptors and active selection survive store recreation");
         Check([reopenedTabStore closeTabWithIdentifier:persistedActiveID] &&
               [reopenedTabStore allTabs].count == 4 &&
@@ -359,6 +394,10 @@ int main(void) {
               @"volatile private tab accepts its in-memory page URL");
         Check([[privateTabStore allTabs].firstObject[@"url"] containsString:@"access_token"],
               @"volatile private tab can retain a sensitive URL only in memory");
+        NSURL *privateHistoryURL = [NSURL URLWithString:@"https://example.com/watch?access_token=temporary"];
+        Check([privateTabStore recordNavigationURL:privateHistoryURL] &&
+              [[privateTabStore allTabs].firstObject[@"history"] containsString:@"access_token"],
+              @"sensitive navigation history is permitted only in the volatile private store");
         TBBrowserTabStore *newPrivateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
         Check([[newPrivateTabStore allTabs].firstObject[@"url"] length] == 0,
               @"a new private tab store starts empty and cannot restore prior private URLs");
