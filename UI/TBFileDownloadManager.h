@@ -9,6 +9,11 @@ typedef void (^TBFileDownloadCompletion)(NSURL * _Nullable fileURL, NSError * _N
 
 @property (nonatomic, assign, readonly, getter=isDownloading) BOOL downloading;
 @property (class, nonatomic, readonly) uint64_t maximumDownloadBytes;
+@property (class, nonatomic, readonly) NSUInteger maximumRedirectCount;
++ (BOOL)isWithinDownloadSizeLimit:(uint64_t)byteCount;
++ (BOOL)isAllowedRedirectURL:(nullable NSURL *)url
+                      method:(nullable NSString *)method
+               redirectCount:(NSUInteger)redirectCount;
 
 - (void)downloadFileAtURL:(NSURL *)url completion:(TBFileDownloadCompletion)completion;
 - (void)cancelCurrentDownload;
