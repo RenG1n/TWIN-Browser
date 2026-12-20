@@ -1784,7 +1784,15 @@
         return;
     }
 
-    if (navigationResponse.isForMainFrame && !navigationResponse.canShowMIMEType) {
+    NSString *contentDisposition = nil;
+    if ([navigationResponse.response isKindOfClass:[NSHTTPURLResponse class]]) {
+        contentDisposition = [(NSHTTPURLResponse *)navigationResponse.response valueForHTTPHeaderField:@"Content-Disposition"];
+    }
+    BOOL serverRequestsAttachment = [contentDisposition rangeOfString:@"attachment"
+                                                              options:NSCaseInsensitiveSearch].location != NSNotFound;
+    BOOL responseCanBePresentedInline = navigationResponse.canShowMIMEType && !serverRequestsAttachment;
+
+    if (navigationResponse.isForMainFrame && !responseCanBePresentedInline) {
         NSURL *responseURL = navigationResponse.response.URL;
         BOOL mayOfferSafari = self.pendingSafeUnsupportedResponseHandoff;
         self.pendingSafeUnsupportedResponseHandoff = NO;
