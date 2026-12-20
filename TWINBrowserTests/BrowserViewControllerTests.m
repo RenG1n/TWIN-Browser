@@ -12,6 +12,22 @@
 - (void)openNewTab;
 - (void)closeTabAtIndex:(NSUInteger)index;
 - (void)switchToTabAtIndex:(NSUInteger)index;
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView;
+@end
+
+@interface TWINRecoveryTestWebView : WKWebView
+@property (nonatomic, strong) NSURL *reportedURL;
+@property (nonatomic, assign) NSUInteger reloadCount;
+@end
+
+@implementation TWINRecoveryTestWebView
+- (NSURL *)URL {
+    return self.reportedURL ?: [super URL];
+}
+- (WKNavigation *)reload {
+    self.reloadCount += 1;
+    return nil;
+}
 @end
 
 @interface TWINBrowserViewControllerSmokeTestController : BrowserViewController
@@ -178,6 +194,40 @@
 
     [controller switchToTabAtIndex:0];
     XCTAssertTrue(progressView.hidden, @"Switching to an idle tab must not leave a stale progress indicator visible.");
+}
+
+- (void)testWebContentProcessTerminationReloadsActiveTabAndDefersBackgroundTabs {
+    BrowserViewController *controller = [self newLaidOutBrowserController];
+    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+
+    TWINRecoveryTestWebView *activeTab =
+        [[TWINRecoveryTestWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+    activeTab.reportedURL = [NSURL URLWithString:@"https://active.example/"];
+
+    TWINRecoveryTestWebView *backgroundTab =
+        [[TWINRecoveryTestWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+    backgroundTab.reportedURL = [NSURL URLWithString:@"https://background.example/"];
+
+    WKWebView *originalWebView = [controller valueForKey:@"webView"];
+    [originalWebView removeFromSuperview];
+    [controller setValue:[NSMutableArray arrayWithObjects:activeTab, backgroundTab, nil] forKey:@"webViews"];
+    [controller setValue:activeTab forKey:@"webView"];
+    [controller setValue:@0 forKey:@"activeTabIndex"];
+    [controller setValue:[NSMutableSet set] forKey:@"webViewsNeedingReload"];
+
+    [controller webViewWebContentProcessDidTerminate:activeTab];
+    XCTAssertEqual(activeTab.reloadCount, 1u,
+                   @"The active page must reload immediately after WebKit terminates its content process.");
+
+    [controller webViewWebContentProcessDidTerminate:backgroundTab];
+    XCTAssertEqual(backgroundTab.reloadCount, 0u,
+                   @"A background page must be deferred to avoid concurrent reloads on memory-constrained devices.");
+    XCTAssertTrue([[controller valueForKey:@"webViewsNeedingReload"] containsObject:backgroundTab]);
+
+    [controller switchToTabAtIndex:1];
+    XCTAssertEqual(backgroundTab.reloadCount, 1u,
+                   @"A deferred page must reload when the user returns to its tab.");
+    XCTAssertEqual([[controller valueForKey:@"activeTabIndex"] unsignedIntegerValue], 1u);
 }
 
 - (void)testTabLifecycleKeepsActiveIndexValidAndEnforcesEightTabLimit {
