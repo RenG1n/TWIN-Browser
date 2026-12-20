@@ -62,6 +62,16 @@ int main(void) {
         }
         Check(![parser isSafeToShareURL:[NSURL URLWithString:@"ftp://example.com/file"]],
               @"non-web URLs are not shareable");
+        NSArray<NSString *> *encodedSecretURLs = @[
+            @"https://example.com/callback?%61ccess_token=secret",
+            @"https://example.com/callback?ACCESS_TOKEN=secret",
+            @"https://example.com/#/callback?%72efresh_token=secret",
+            @"https://example.com/#access_token=secret"
+        ];
+        for (NSString *value in encodedSecretURLs) {
+            Check(![parser isSafeToShareURL:[NSURL URLWithString:value]],
+                  [NSString stringWithFormat:@"encoded or case-varied secret URL is blocked: %@", value]);
+        }
 
         NSURL *url = Parse(parser, @"example.com", @"Google", &kind);
         Check(url && [url.scheme isEqualToString:@"https"] && [url.host isEqualToString:@"example.com"] && kind == TBAddressInputKindURL,
