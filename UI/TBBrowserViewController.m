@@ -26,6 +26,8 @@
 @property (nonatomic, assign) BOOL applicationInBackground;
 @property (nonatomic, assign) BOOL pendingWebContentRecovery;
 @property (nonatomic, assign) BOOL memoryWarningSinceLastNavigation;
+@property (nonatomic, assign) BOOL diagnosticsInProgress;
+@property (nonatomic, assign) NSUInteger diagnosticsGeneration;
 @end
 
 @implementation TBBrowserViewController
@@ -53,6 +55,9 @@
     // after iOS signals memory pressure; explicit user action can retry later.
     self.memoryWarningSinceLastNavigation = YES;
     self.pendingWebContentRecovery = NO;
+    self.diagnosticsGeneration += 1;
+    self.diagnosticsInProgress = NO;
+    self.diagnosticsButton.enabled = YES;
     self.latestCapabilityReport = nil;
     self.latestDiagnosticsURL = nil;
     [self.addressField resignFirstResponder];
@@ -317,6 +322,9 @@
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+    self.diagnosticsGeneration += 1;
+    self.diagnosticsInProgress = NO;
+    self.diagnosticsButton.enabled = YES;
     self.latestCapabilityReport = nil;
     self.latestDiagnosticsURL = nil;
     BOOL isRecoveryReload = self.recoveryAttemptedURL && [self.recoveryAttemptedURL isEqual:webView.URL];
@@ -338,22 +346,8 @@
     self.progressView.hidden = YES;
     [self updateNavigationButtons];
 
-    __weak typeof(self) weakSelf = self;
-    NSURL *diagnosedURL = webView.URL;
-    self.latestCapabilityReport = nil;
-    self.latestDiagnosticsURL = diagnosedURL;
-    [self.compatibilityManager diagnoseWebView:webView completion:^(NSDictionary *capabilities) {
-        if (!capabilities || !weakSelf || ![weakSelf.webView.URL isEqual:diagnosedURL]) return;
-        weakSelf.latestCapabilityReport = capabilities;
-        weakSelf.latestDiagnosticsURL = diagnosedURL;
-        NSString *hls = [capabilities[@"hls"] isKindOfClass:[NSString class]] ? capabilities[@"hls"] : @"no";
-        NSString *hint = [NSString stringWithFormat:@"Local WebKit report: MediaSource %@, HLS %@, WebAssembly %@, ResizeObserver %@.",
-                          [capabilities[@"mediaSource"] boolValue] ? @"available" : @"unavailable",
-                          hls.length ? hls : @"not reported",
-                          [capabilities[@"webAssembly"] boolValue] ? @"available" : @"unavailable",
-                          [capabilities[@"resizeObserver"] boolValue] ? @"available" : @"unavailable"];
-        weakSelf.statusLabel.accessibilityHint = hint;
-    }];
+    // Capability detection is intentionally opt-in from the ⓘ button.
+    // Normal navigation does not run extra page JavaScript.
 }
 
 - (NSString *)diagnosticTextForReport:(NSDictionary *)report key:(NSString *)key {
@@ -507,42 +501,90 @@
 
 - (void)showDiagnosticsTapped {
     NSURL *pageURL = self.webView.URL;
-    TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:pageURL];
-    BOOL reportMatchesPage = pageURL && self.latestDiagnosticsURL && [pageURL isEqual:self.latestDiagnosticsURL] && self.latestCapabilityReport;
+    if (!pageURL) {
+        self.statusLabel.text = @"Open a website before requesting diagnostics.";
+        self.statusLabel.accessibilityHint = @"No page is currently loaded.";
+        return;
+    }
+    if (self.webView.loading) {
+        self.statusLabel.text = @"Wait for the page to finish before checking compatibility.";
+        self.statusLabel.accessibilityHint = @"Diagnostics are not run while a page is loading.";
+        return;
+    }
 
+    BOOL reportMatchesPage = self.latestCapabilityReport &&
+        self.latestDiagnosticsURL && [pageURL isEqual:self.latestDiagnosticsURL];
+    if (reportMatchesPage) {
+        [self presentDiagnosticsForURL:pageURL report:self.latestCapabilityReport];
+        return;
+    }
+
+    if (self.diagnosticsInProgress) return;
+    self.diagnosticsInProgress = YES;
+    self.diagnosticsButton.enabled = NO;
+    self.statusLabel.text = @"Checking local browser capabilities…";
+    self.statusLabel.accessibilityHint = @"The compatibility report runs only after you request it.";
+
+    NSUInteger generation = self.diagnosticsGeneration;
+    __weak typeof(self) weakSelf = self;
+    [self.compatibilityManager diagnoseWebView:self.webView completion:^(NSDictionary *capabilities) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!weakSelf || weakSelf.diagnosticsGeneration != generation) return;
+
+            weakSelf.diagnosticsInProgress = NO;
+            weakSelf.diagnosticsButton.enabled = YES;
+            if (![weakSelf.webView.URL isEqual:pageURL]) return;
+
+            if (!capabilities) {
+                weakSelf.statusLabel.text = @"Could not read browser capabilities.";
+                weakSelf.statusLabel.accessibilityHint = @"Try again after the page is stable.";
+                UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Page compatibility"
+                                                                               message:@"TWIN Browser could not complete the local capability check. The page itself has not been modified."
+                                                                        preferredStyle:UIAlertControllerStyleAlert];
+                [alert addAction:[UIAlertAction actionWithTitle:@"Done" style:UIAlertActionStyleCancel handler:nil]];
+                [weakSelf presentViewController:alert animated:YES completion:nil];
+                return;
+            }
+
+            weakSelf.latestCapabilityReport = capabilities;
+            weakSelf.latestDiagnosticsURL = pageURL;
+            [weakSelf presentDiagnosticsForURL:pageURL report:capabilities];
+        });
+    }];
+}
+
+- (void)presentDiagnosticsForURL:(NSURL *)pageURL report:(NSDictionary *)report {
+    TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:pageURL];
     NSMutableString *message = [NSMutableString stringWithFormat:
         @"Site: %@\nProfile: %@ (%@)\niOS: %@\nEngine: WKWebView / system WebKit",
         profile.siteName, profile.strategy, profile.profileVersion, [UIDevice currentDevice].systemVersion];
     if (pageURL.host.length) [message appendFormat:@"\nHost: %@", pageURL.host];
 
-    if (!reportMatchesPage) {
-        [message appendString:@"\n\nCapability report is not ready. Wait for the page to finish loading, then open this panel again."];
-    } else {
-        NSDictionary *report = self.latestCapabilityReport;
-        [message appendFormat:
-            @"\n\nJavaScript / APIs\nFetch: %@\nPromise: %@\nURLSearchParams: %@\nWebAssembly: %@\nIntersectionObserver: %@\nResizeObserver: %@\nService Worker: %@\nIndexedDB: %@\n\nMedia\nMedia Source Extensions: %@\nMSE H.264: %@\nHLS declaration: %@\nMP4 declaration: %@",
-            [self diagnosticTextForReport:report key:@"fetch"],
-            [self diagnosticTextForReport:report key:@"promise"],
-            [self diagnosticTextForReport:report key:@"urlSearchParams"],
-            [self diagnosticTextForReport:report key:@"webAssembly"],
-            [self diagnosticTextForReport:report key:@"intersectionObserver"],
-            [self diagnosticTextForReport:report key:@"resizeObserver"],
-            [self diagnosticTextForReport:report key:@"serviceWorker"],
-            [self diagnosticTextForReport:report key:@"indexedDB"],
-            [self diagnosticTextForReport:report key:@"mediaSource"],
-            [self diagnosticTextForReport:report key:@"mseH264"],
-            [self diagnosticTextForReport:report key:@"hls"],
-            [self diagnosticTextForReport:report key:@"mp4"]];
-    }
+    [message appendFormat:
+        @"\n\nJavaScript / APIs\nFetch: %@\nPromise: %@\nURLSearchParams: %@\nWebAssembly: %@\nIntersectionObserver: %@\nResizeObserver: %@\nService Worker: %@\nIndexedDB: %@\n\nMedia\nMedia Source Extensions: %@\nMSE H.264: %@\nHLS declaration: %@\nMP4 declaration: %@",
+        [self diagnosticTextForReport:report key:@"fetch"],
+        [self diagnosticTextForReport:report key:@"promise"],
+        [self diagnosticTextForReport:report key:@"urlSearchParams"],
+        [self diagnosticTextForReport:report key:@"webAssembly"],
+        [self diagnosticTextForReport:report key:@"intersectionObserver"],
+        [self diagnosticTextForReport:report key:@"resizeObserver"],
+        [self diagnosticTextForReport:report key:@"serviceWorker"],
+        [self diagnosticTextForReport:report key:@"indexedDB"],
+        [self diagnosticTextForReport:report key:@"mediaSource"],
+        [self diagnosticTextForReport:report key:@"mseH264"],
+        [self diagnosticTextForReport:report key:@"hls"],
+        [self diagnosticTextForReport:report key:@"mp4"]];
 
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Page compatibility" message:message preferredStyle:UIAlertControllerStyleAlert];
-    if (reportMatchesPage) {
-        __weak typeof(self) weakSelf = self;
-        [alert addAction:[UIAlertAction actionWithTitle:@"Copy report" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-            UIPasteboard.generalPasteboard.string = message;
-            weakSelf.statusLabel.text = @"Compatibility report copied.";
-        }]];
-    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Page compatibility"
+                                                                   message:message
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    __weak typeof(self) weakSelf = self;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Copy report"
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+        UIPasteboard.generalPasteboard.string = message;
+        weakSelf.statusLabel.text = @"Compatibility report copied.";
+    }]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Done" style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:alert animated:YES completion:nil];
 }
@@ -628,6 +670,9 @@
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    self.diagnosticsGeneration += 1;
+    self.diagnosticsInProgress = NO;
+    self.diagnosticsButton.enabled = YES;
     self.latestCapabilityReport = nil;
     self.latestDiagnosticsURL = nil;
     [self.progressView setHidden:YES];

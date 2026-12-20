@@ -1,0 +1,45 @@
+"""Contract checks for opt-in WebKit capability diagnostics."""
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTROLLER = (ROOT / "UI" / "TBBrowserViewController.m").read_text(encoding="utf-8")
+
+
+class BrowserDiagnosticsContractTests(unittest.TestCase):
+    def test_normal_navigation_does_not_execute_capability_javascript(self):
+        finish = CONTROLLER.split(
+            "- (void)webView:(WKWebView *)webView didFinishNavigation:", 1
+        )[1].split("- (NSString *)diagnosticTextForReport:", 1)[0]
+        self.assertNotIn("diagnoseWebView", finish)
+        self.assertIn("intentionally opt-in", finish)
+
+    def test_diagnostics_are_started_only_from_explicit_button_action(self):
+        action = CONTROLLER.split("- (void)showDiagnosticsTapped", 1)[1].split(
+            "- (void)presentDiagnosticsForURL:", 1
+        )[0]
+        self.assertIn("diagnoseWebView:self.webView", action)
+        self.assertIn("self.diagnosticsInProgress", action)
+        self.assertIn("self.diagnosticsButton.enabled = NO", action)
+        self.assertIn("self.webView.loading", action)
+
+    def test_stale_diagnostic_callbacks_are_discarded(self):
+        action = CONTROLLER.split("- (void)showDiagnosticsTapped", 1)[1].split(
+            "- (void)presentDiagnosticsForURL:", 1
+        )[0]
+        self.assertIn("NSUInteger generation = self.diagnosticsGeneration", action)
+        self.assertIn("weakSelf.diagnosticsGeneration != generation", action)
+        self.assertIn("[weakSelf.webView.URL isEqual:pageURL]", action)
+
+    def test_report_contains_site_metadata_and_local_capabilities(self):
+        report = CONTROLLER.split("- (void)presentDiagnosticsForURL:", 1)[1].split(
+            "- (void)webView:(WKWebView *)webView didFailNavigation:", 1
+        )[0]
+        self.assertIn("profile.siteName", report)
+        self.assertIn("pageURL.host", report)
+        self.assertIn("Engine: WKWebView / system WebKit", report)
+
+
+if __name__ == "__main__":
+    unittest.main()
