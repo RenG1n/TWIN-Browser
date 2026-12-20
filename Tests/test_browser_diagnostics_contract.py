@@ -50,6 +50,27 @@ class BrowserDiagnosticsContractTests(unittest.TestCase):
         )[0]
         self.assertIn('return text.length > 0 ? text : @"Not declared";', helper)
 
+    def test_report_contains_site_aware_potential_limitation_analysis(self):
+        manager_header = (ROOT / "Compatibility" / "TBCompatibilityManager.h").read_text(encoding="utf-8")
+        manager = (ROOT / "Compatibility" / "TBCompatibilityManager.m").read_text(encoding="utf-8")
+        self.assertIn("potentialLimitationsForReport", manager_header)
+        self.assertIn("TBSiteKindYouTube", manager)
+        self.assertIn("TBSiteKindTwitch", manager)
+        self.assertIn('@"fetch"', manager)
+        self.assertIn('@"promise"', manager)
+        self.assertIn('@"urlSearchParams"', manager)
+        self.assertIn('@"hls"', manager)
+        self.assertIn('@"mp4"', manager)
+        self.assertIn('@"mseH264"', manager)
+        self.assertIn("No obvious blocker was found by this limited API check", manager)
+
+    def test_potential_limitations_are_shown_as_signals_not_a_verdict(self):
+        report = CONTROLLER.split("- (void)presentDiagnosticsForURL:", 1)[1].split(
+            "- (void)webView:(WKWebView *)webView didFailNavigation:", 1
+        )[0]
+        self.assertIn("Potential compatibility limitations (API signals only)", report)
+        self.assertIn("potentialLimitationsForReport:report profile:profile", report)
+
 
 if __name__ == "__main__":
     unittest.main()
