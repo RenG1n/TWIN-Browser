@@ -18,7 +18,6 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 @property (nonatomic, strong) UIButton *historyButton;
 @property (nonatomic, strong) UIButton *newTabButton;
 @property (nonatomic, strong) UIButton *tabsButton;
-@property (nonatomic, strong) id progressObserver;
 @end
 
 @implementation BrowserViewController
