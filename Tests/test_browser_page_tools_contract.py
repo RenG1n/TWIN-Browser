@@ -57,7 +57,7 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("navigationResponse.isForMainFrame", delegate)
         self.assertIn("!navigationResponse.canShowMIMEType", delegate)
         self.assertIn("WKNavigationResponsePolicyCancel", delegate)
-        self.assertIn("[self presentUnsupportedResponseForURL:responseURL]", delegate)
+        self.assertIn("[self presentUnsupportedResponseForURL:responseURL mayOfferSafari:mayOfferSafari]", delegate)
 
     def test_unsupported_response_never_hands_private_or_sensitive_url_to_safari(self):
         method = CONTROLLER.split("- (void)presentUnsupportedResponseForURL:", 1)[1].split(
