@@ -79,6 +79,26 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("self.progressView.hidden = YES", method)
         self.assertIn("[self updateNavigationButtons]", method)
 
+    def test_unsupported_response_safari_handoff_is_limited_to_direct_get_link_taps(self):
+        action = CONTROLLER.split(
+            "decidePolicyForNavigationAction:", 1
+        )[1].split("#pragma mark - WKUIDelegate", 1)[0]
+        self.assertIn("navigationAction.navigationType == WKNavigationTypeLinkActivated", action)
+        self.assertIn("httpMethod caseInsensitiveCompare:@\"GET\"", action)
+        self.assertIn("pendingSafeUnsupportedResponseHandoff", action)
+
+        response = CONTROLLER.split(
+            "decidePolicyForNavigationResponse:", 1
+        )[1].split("#pragma mark - WKUIDelegate", 1)[0]
+        self.assertIn("mayOfferSafari = self.pendingSafeUnsupportedResponseHandoff", response)
+        self.assertIn("mayOfferSafari:mayOfferSafari", response)
+
+        helper = CONTROLLER.split("- (void)presentUnsupportedResponseForURL:", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("if (!mayOfferSafari)", helper)
+        self.assertIn("direct, user-tapped GET link", helper)
+
     def test_find_on_page_is_user_triggered_from_browser_menu(self):
         self.assertIn('"Find on this page…"', CONTROLLER)
         self.assertIn("[weakSelf findOnCurrentPageTapped]", CONTROLLER)
