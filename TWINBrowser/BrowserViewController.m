@@ -140,13 +140,34 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
     WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
     configuration.websiteDataStore = [WKWebsiteDataStore defaultDataStore];
     configuration.allowsInlineMediaPlayback = YES;
-    configuration.mediaPlaybackRequiresUserAction = NO;
+    configuration.mediaPlaybackRequiresUserAction = YES;
     WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
     webView.allowsBackForwardNavigationGestures = YES;
+    webView.allowsAirPlayForMediaPlayback = YES;
+    webView.allowsPictureInPictureMediaPlayback = YES;
     webView.translatesAutoresizingMaskIntoConstraints = NO;
     webView.navigationDelegate = self;
+    webView.UIDelegate = self;
     [webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionNew context:TWINEstimatedProgressContext];
     return webView;
+}
+
+- (WKWebView *)webView:(WKWebView *)webView createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration forNavigationAction:(WKNavigationAction *)navigationAction windowFeatures:(WKWindowFeatures *)windowFeatures {
+    if (navigationAction.targetFrame != nil) return nil;
+
+    WKWebView *newWebView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+    newWebView.allowsBackForwardNavigationGestures = YES;
+    newWebView.allowsAirPlayForMediaPlayback = YES;
+    newWebView.allowsPictureInPictureMediaPlayback = YES;
+    newWebView.translatesAutoresizingMaskIntoConstraints = NO;
+    newWebView.navigationDelegate = self;
+    newWebView.UIDelegate = self;
+    [newWebView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionNew context:TWINEstimatedProgressContext];
+
+    [self.webViews addObject:newWebView];
+    [self switchToTabAtIndex:self.webViews.count - 1];
+    [self updateNavigationButtons];
+    return newWebView;
 }
 
 - (void)attachWebViewToContainer:(WKWebView *)webView {
