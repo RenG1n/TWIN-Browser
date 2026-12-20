@@ -276,7 +276,6 @@
 
     [self saveCurrentTabSnapshot];
     NSURL *currentURL = self.webView.URL;
-    BOOL leavingPrivateBrowsing = self.privateBrowsingEnabled && !enabled;
     if (enabled) {
         self.privateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
         [self.privateTabStore updateActiveTabWithTitle:(self.webView.title ?: @"Private Tab") URL:currentURL];
