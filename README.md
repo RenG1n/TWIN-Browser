@@ -28,6 +28,7 @@ A lightweight, compatibility-aware native browser for iPhone 6 and newer devices
 - Inline video playback configuration, Picture in Picture, and AirPlay support through WebKit.
 - A document-start compatibility script marks video elements `playsinline` and `webkit-playsinline`, including videos created later by single-page apps and videos inside embedded frames. It does not force autoplay or bypass the browser's user-gesture requirements.
 - A reusable WebKit media-capability probe reports Media Source Extensions, Managed Media Source, native HLS, and MP4 support. This is diagnostic information only; it does not rewrite streaming URLs or claim that a site is compatible.
+- The tab menu exposes **Check Media Support** so a tester can inspect the current device's WebKit capabilities directly on-device. This helps distinguish a site/player limitation from an unsupported media API.
 - Links opened with `target="_blank"` create browser tabs; telephone, SMS, FaceTime, and email links are handed to iOS.
 - On iOS 12, YouTube URLs are routed to `m.youtube.com` as a legacy-WebKit compatibility path.
 - Multiple in-memory tabs with tab switching, creation, and closing.
