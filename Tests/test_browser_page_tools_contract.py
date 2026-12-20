@@ -50,6 +50,26 @@ class PageToolsContractTests(unittest.TestCase):
         self.assertIn("if (!self.privateBrowsingEnabled)", share_block[-500:])
         self.assertIn("[weakSelf shareCurrentPageTapped]", menu)
 
+    def test_unsupported_main_frame_response_is_canceled_and_explained(self):
+        delegate = CONTROLLER.split(
+            "decidePolicyForNavigationResponse:", 1
+        )[1].split("#pragma mark - WKUIDelegate", 1)[0]
+        self.assertIn("navigationResponse.isForMainFrame", delegate)
+        self.assertIn("!navigationResponse.canShowMIMEType", delegate)
+        self.assertIn("WKNavigationResponsePolicyCancel", delegate)
+        self.assertIn("[self presentUnsupportedResponseForURL:responseURL]", delegate)
+
+    def test_unsupported_response_never_hands_private_or_sensitive_url_to_safari(self):
+        method = CONTROLLER.split("- (void)presentUnsupportedResponseForURL:", 1)[1].split(
+            "\n- (void)", 1
+        )[0]
+        self.assertIn("self.privateBrowsingEnabled", method)
+        self.assertIn("isSupportedWebNavigationURL:url", method)
+        self.assertIn("isSafeToShareURL:url", method)
+        self.assertIn("strongSelf.privateBrowsingEnabled", method)
+        self.assertIn("isSafeToShareURL:safeURL", method)
+        self.assertIn('actionWithTitle:@"Open in Safari"', method)
+
     def test_find_on_page_is_user_triggered_from_browser_menu(self):
         self.assertIn('"Find on this page…"', CONTROLLER)
         self.assertIn("[weakSelf findOnCurrentPageTapped]", CONTROLLER)
