@@ -125,6 +125,7 @@
 }
 
 - (void)dealloc {
+    [self.fileDownloadManager invalidate];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     if (self.observingProgress && self.webView) {
         [self.webView removeObserver:self forKeyPath:@"estimatedProgress"];
@@ -1800,8 +1801,9 @@
     UIActivityViewController *activity = [[UIActivityViewController alloc] initWithActivityItems:@[fileURL]
                                                                            applicationActivities:nil];
     __weak typeof(self) weakSelf = self;
+    __weak TBFileDownloadManager *weakDownloadManager = self.fileDownloadManager;
     activity.completionWithItemsHandler = ^(UIActivityType activityType, BOOL completed, NSArray *returnedItems, NSError *activityError) {
-        [weakSelf.fileDownloadManager removeDownloadedFileAtURL:fileURL];
+        [weakDownloadManager removeDownloadedFileAtURL:fileURL];
         if (!weakSelf) return;
         weakSelf.statusLabel.text = activityError
             ? @"The file could not be shared."
@@ -1861,10 +1863,11 @@
         }
 
         strongSelf.statusLabel.text = @"Downloading file (25 MB maximum)…";
+        __weak TBFileDownloadManager *weakDownloadManager = strongSelf.fileDownloadManager;
         [strongSelf.fileDownloadManager downloadFileAtURL:safeURL completion:^(NSURL *fileURL, NSError *error) {
             TBBrowserViewController *currentSelf = weakSelf;
             if (!currentSelf) {
-                if (fileURL) [self.fileDownloadManager removeDownloadedFileAtURL:fileURL];
+                [weakDownloadManager removeDownloadedFileAtURL:fileURL];
                 return;
             }
             if (currentSelf.privateBrowsingEnabled) {
