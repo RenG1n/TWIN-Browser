@@ -29,7 +29,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - Google and Yandex search URLs are constructed with `NSURLComponents` and `NSURLQueryItem`; colon-based operators such as `site:example.com` are preserved as search text.
 - Versioned site metadata is loaded once from `Compatibility/SiteProfiles.json` and cached for subsequent navigations.
 - Site detection recognizes common regional Google and Yandex domains, YouTube's privacy-enhanced embed domain, and Twitch player subdomains; domain matching rejects lookalike suffixes.
-- Local WKWebView capability checks run only when the user opens the ⓘ diagnostics panel, not after every page load. It reports feature availability such as Media Source Extensions, HLS/MP4 playback declarations, WebAssembly, and selected Web APIs.
+- Local WKWebView capability checks run only when the user opens the ⓘ diagnostics panel, not after every page load. It reports Fetch, Promise, URLSearchParams, MutationObserver, requestAnimationFrame, CSS.supports, History API, WebGL, local/session storage availability, IndexedDB, Service Worker, Media Source Extensions, and HLS/MP4 playback declarations. Storage and WebGL probes are guarded against WebKit exceptions.
 - The capability report is diagnostic only. A present API does not prove a specific site works, and an absent API does not by itself prove that the page needs remote rendering.
 - The bottom-toolbar info button starts local WebKit capability detection only on demand and opens the current page's compatibility report and can copy it for troubleshooting. The report includes the page host, profile, iOS version, selected Web APIs, and media capability declarations; it does not include cookies, page text, or the full URL.
 - Links that request a separate window are opened in the existing WebView to preserve the single-tab, low-memory design.
@@ -56,6 +56,7 @@ No IPA will be published in GitHub Releases until the project meets its agreed q
 - [x] Add local browsing history with URL validation, a 100-entry limit, and separate clearing.
 - [x] Add Python contract tests ensuring history is recorded only after successful navigation and cleared independently from website data and bookmarks.
 - [x] Add navigation contract tests for user-initiated external app handoffs, blocked custom schemes, and single-WebView handling of new-window requests.
+- [x] Expand opt-in, read-only WebKit diagnostics with guarded storage and WebGL checks plus modern API availability reporting.
 - [x] Pause automatic WebKit recovery after iOS memory warnings and add lifecycle contract tests.
 - [x] Keep the bottom navigation toolbar accessible above the docked iOS keyboard; ignore floating keyboards.
 - [ ] Review lifecycle, layout, and memory behavior on a physical iPhone 6.

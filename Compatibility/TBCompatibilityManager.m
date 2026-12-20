@@ -117,6 +117,13 @@
          "var mediaSource = window.MediaSource;"
          "var supportsMSEH264 = !!(mediaSource && typeof mediaSource.isTypeSupported === 'function' && "
              "mediaSource.isTypeSupported('video/mp4; codecs=\"avc1.42E01E\"'));"
+         "var webgl = false;"
+         "var localStorageAvailable = false;"
+         "var sessionStorageAvailable = false;"
+         "try { var canvas = document.createElement('canvas'); webgl = !!(canvas.getContext && "
+             "(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))); } catch (e) { webgl = false; }"
+         "try { localStorageAvailable = !!window.localStorage; } catch (e) { localStorageAvailable = false; }"
+         "try { sessionStorageAvailable = !!window.sessionStorage; } catch (e) { sessionStorageAvailable = false; }"
          "return {"
              "fetch: typeof window.fetch === 'function',"
              "promise: typeof window.Promise === 'function',"
@@ -124,6 +131,13 @@
              "webAssembly: typeof window.WebAssembly !== 'undefined',"
              "intersectionObserver: typeof window.IntersectionObserver === 'function',"
              "resizeObserver: typeof window.ResizeObserver === 'function',"
+             "mutationObserver: typeof window.MutationObserver === 'function',"
+             "requestAnimationFrame: typeof window.requestAnimationFrame === 'function',"
+             "cssSupports: !!(window.CSS && typeof window.CSS.supports === 'function'),"
+             "historyPushState: !!(window.history && typeof window.history.pushState === 'function'),"
+             "webgl: webgl,"
+             "localStorage: localStorageAvailable,"
+             "sessionStorage: sessionStorageAvailable,"
              "serviceWorker: !!(navigator.serviceWorker),"
              "indexedDB: typeof window.indexedDB !== 'undefined',"
              "mediaSource: typeof mediaSource !== 'undefined',"
@@ -143,14 +157,15 @@
         NSDictionary *report = (NSDictionary *)result;
         NSString *hls = [report[@"hls"] isKindOfClass:[NSString class]] ? report[@"hls"] : @"";
         NSString *mp4 = [report[@"mp4"] isKindOfClass:[NSString class]] ? report[@"mp4"] : @"";
-        NSLog(@"[TWIN WebKit] fetch:%@ | MSE:%@ | MSE H.264:%@ | HLS:%@ | MP4:%@ | ResizeObserver:%@ | WebAssembly:%@",
+        NSLog(@"[TWIN WebKit] fetch:%@ | MutationObserver:%@ | ResizeObserver:%@ | WebGL:%@ | MSE:%@ | MSE H.264:%@ | HLS:%@ | MP4:%@",
               [report[@"fetch"] boolValue] ? @"yes" : @"no",
+              [report[@"mutationObserver"] boolValue] ? @"yes" : @"no",
+              [report[@"resizeObserver"] boolValue] ? @"yes" : @"no",
+              [report[@"webgl"] boolValue] ? @"yes" : @"no",
               [report[@"mediaSource"] boolValue] ? @"yes" : @"no",
               [report[@"mseH264"] boolValue] ? @"yes" : @"no",
               hls.length ? hls : @"no",
-              mp4.length ? mp4 : @"no",
-              [report[@"resizeObserver"] boolValue] ? @"yes" : @"no",
-              [report[@"webAssembly"] boolValue] ? @"yes" : @"no");
+              mp4.length ? mp4 : @"no");
 
         if (completion) completion(report);
     }];

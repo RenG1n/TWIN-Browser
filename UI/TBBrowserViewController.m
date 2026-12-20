@@ -668,19 +668,26 @@
     if (pageURL.host.length) [message appendFormat:@"\nHost: %@", pageURL.host];
 
     [message appendFormat:
-        @"\n\nJavaScript / APIs\nFetch: %@\nPromise: %@\nURLSearchParams: %@\nWebAssembly: %@\nIntersectionObserver: %@\nResizeObserver: %@\nService Worker: %@\nIndexedDB: %@\n\nMedia\nMedia Source Extensions: %@\nMSE H.264: %@\nHLS declaration: %@\nMP4 declaration: %@",
+        @"\n\nJavaScript / APIs\nFetch: %@\nPromise: %@\nURLSearchParams: %@\nWebAssembly: %@\nIntersectionObserver: %@\nResizeObserver: %@\nMutationObserver: %@\nrequestAnimationFrame: %@\nCSS.supports: %@\nHistory API: %@\nWebGL: %@\nlocalStorage: %@\nsessionStorage: %@\nService Worker: %@\nIndexedDB: %@\n\nMedia\nMedia Source Extensions: %@\nMSE H.264: %@\nHLS declaration: %@\nMP4 declaration: %@",
         [self diagnosticTextForReport:report key:@"fetch"],
         [self diagnosticTextForReport:report key:@"promise"],
         [self diagnosticTextForReport:report key:@"urlSearchParams"],
         [self diagnosticTextForReport:report key:@"webAssembly"],
         [self diagnosticTextForReport:report key:@"intersectionObserver"],
         [self diagnosticTextForReport:report key:@"resizeObserver"],
+        [self diagnosticTextForReport:report key:@"mutationObserver"],
+        [self diagnosticTextForReport:report key:@"requestAnimationFrame"],
+        [self diagnosticTextForReport:report key:@"cssSupports"],
+        [self diagnosticTextForReport:report key:@"historyPushState"],
+        [self diagnosticTextForReport:report key:@"webgl"],
+        [self diagnosticTextForReport:report key:@"localStorage"],
+        [self diagnosticTextForReport:report key:@"sessionStorage"],
         [self diagnosticTextForReport:report key:@"serviceWorker"],
         [self diagnosticTextForReport:report key:@"indexedDB"],
         [self diagnosticTextForReport:report key:@"mediaSource"],
         [self diagnosticTextForReport:report key:@"mseH264"],
         [self diagnosticTextForReport:report key:@"hls"],
-        [self diagnosticTextForReport:report key:@"mp4"]];
+        [self diagnosticTextForReport:report key:@"mp4"]]
 
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Page compatibility"
                                                                    message:message

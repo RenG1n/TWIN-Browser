@@ -1,0 +1,45 @@
+"""Contract checks for the opt-in, read-only WebKit capability probe."""
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MANAGER = (ROOT / "Compatibility" / "TBCompatibilityManager.m").read_text(encoding="utf-8")
+CONTROLLER = (ROOT / "UI" / "TBBrowserViewController.m").read_text(encoding="utf-8")
+
+
+class WebKitCapabilityProbeTests(unittest.TestCase):
+    def test_probe_includes_core_modern_site_apis(self):
+        for key in (
+            "fetch", "promise", "urlSearchParams", "webAssembly",
+            "intersectionObserver", "resizeObserver", "mutationObserver",
+            "requestAnimationFrame", "cssSupports", "historyPushState",
+            "webgl", "localStorage", "sessionStorage", "serviceWorker",
+            "indexedDB", "mediaSource", "mseH264",
+        ):
+            self.assertIn('"%s:' % key, MANAGER)
+
+    def test_storage_and_webgl_checks_are_guarded(self):
+        self.assertIn("try { var canvas", MANAGER)
+        self.assertIn("catch (e) { webgl = false; }", MANAGER)
+        self.assertIn("try { localStorageAvailable = !!window.localStorage; }", MANAGER)
+        self.assertIn("try { sessionStorageAvailable = !!window.sessionStorage; }", MANAGER)
+
+    def test_probe_runs_only_after_explicit_diagnostics_request(self):
+        self.assertIn("diagnoseWebView:self.webView completion:", CONTROLLER)
+        self.assertIn("Capability detection is intentionally opt-in", CONTROLLER)
+
+    def test_report_displays_the_new_capability_fields(self):
+        for label in (
+            "MutationObserver:", "requestAnimationFrame:", "CSS.supports:",
+            "History API:", "WebGL:", "localStorage:", "sessionStorage:",
+        ):
+            self.assertIn(label, CONTROLLER)
+
+    def test_probe_is_not_a_compatibility_verdict_or_page_patch(self):
+        self.assertIn("it does not inspect page content or alter the page", MANAGER)
+        self.assertIn("Do not rewrite page JavaScript or the user agent globally", MANAGER)
+
+
+if __name__ == "__main__":
+    unittest.main()
