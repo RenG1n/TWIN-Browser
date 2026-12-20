@@ -69,6 +69,10 @@
     // after iOS signals memory pressure; explicit user action can retry later.
     self.memoryWarningSinceLastNavigation = YES;
     self.pendingWebContentRecovery = NO;
+    // Stop active navigation during memory pressure; do not immediately reload.
+    if (self.webView.loading) [self.webView stopLoading];
+    self.progressView.hidden = YES;
+    [self updateNavigationButtons];
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
@@ -1216,6 +1220,9 @@
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    // A callback from a replaced WebView must not recover or mutate the active one.
+    if (webView != self.webView) return;
+
     self.diagnosticsGeneration += 1;
     self.diagnosticsInProgress = NO;
     self.diagnosticsButton.enabled = YES;
