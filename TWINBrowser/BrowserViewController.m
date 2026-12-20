@@ -447,7 +447,15 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
             [bookmarkActions addAction:[UIAlertAction actionWithTitle:@"Remove Bookmark" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *removeAction) {
                 if (![[BrowserLibraryStore sharedStore] removeBookmarkURL:item[@"url"]]) {
                     [self showNavigationError:@"This bookmark could not be removed."];
+                    return;
                 }
+
+                NSArray<NSDictionary<NSString *, id> *> *updatedBookmarks = [[BrowserLibraryStore sharedStore] bookmarkItems];
+                NSUInteger updatedOffset = safeOffset - (safeOffset % pageSize);
+                if (updatedOffset >= updatedBookmarks.count && updatedOffset > 0) {
+                    updatedOffset = ((updatedBookmarks.count - 1) / pageSize) * pageSize;
+                }
+                [self showLibraryItems:updatedBookmarks title:title isHistory:NO offset:updatedOffset];
             }]];
             [bookmarkActions addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
             UIPopoverPresentationController *bookmarkPopover = bookmarkActions.popoverPresentationController;
