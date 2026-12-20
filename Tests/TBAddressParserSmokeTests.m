@@ -306,6 +306,11 @@ int main(void) {
         Check(initialTabs.count == 1 && [initialTabs.firstObject[@"title"] isEqualToString:@"New Tab"],
               @"tab store starts with one blank tab");
         NSString *firstTabID = tabStore.activeTabIdentifier;
+        Check([tabStore setActiveTabScrollOffsetY:123.5] &&
+              fabs([tabStore scrollOffsetYForIdentifier:firstTabID] - 123.5) < 0.01,
+              @"active tab scroll position is saved and returned");
+        Check(![tabStore setActiveTabScrollOffsetY:NAN],
+              @"non-finite scroll offsets are rejected");
         Check([tabStore updateActiveTabWithTitle:@"Example" URL:[NSURL URLWithString:@"https://example.com"]],
               @"active tab metadata can be updated");
         Check([tabStore createTab] != nil && [tabStore allTabs].count == 2,
@@ -329,6 +334,8 @@ int main(void) {
               @"tab store enforces a five-tab limit");
         NSString *persistedActiveID = tabStore.activeTabIdentifier;
         TBBrowserTabStore *reopenedTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:tabDefaults allowsSensitiveURLs:NO];
+        Check(fabs([reopenedTabStore scrollOffsetYForIdentifier:firstTabID] - 123.5) < 0.01,
+              @"normal tab scroll position survives store recreation");
         Check([reopenedTabStore allTabs].count == 5 &&
               [reopenedTabStore.activeTabIdentifier isEqualToString:persistedActiveID],
               @"normal tab descriptors and active selection survive store recreation");
@@ -356,7 +363,7 @@ int main(void) {
               @"a new private tab store starts empty and cannot restore prior private URLs");
         [tabDefaults removePersistentDomainForName:tabSuite];
 
-        NSLog(@"All address parser, site detector, bookmark, history, website preference, and tab store smoke tests passed.");
+        NSLog(@"All address parser, site detector, bookmark, history, website preference, and tab/scroll store smoke tests passed.");
     }
     return 0;
 }
