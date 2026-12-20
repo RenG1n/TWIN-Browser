@@ -137,6 +137,14 @@ int main(void) {
               @"lookalike suffix domain is not misclassified");
         Check([detector siteKindForURL:[NSURL URLWithString:@"https://notgoogle.com"]] == TBSiteKindUnknown,
               @"unrelated lookalike domain is not misclassified");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://www.google.com./search?q=test"]] == TBSiteKindGoogle,
+              @"Google absolute DNS name with one terminal dot is detected");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://mail.yandex.ru./"]] == TBSiteKindYandex,
+              @"Yandex absolute DNS name with one terminal dot is detected");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://google.com.."]] == TBSiteKindUnknown,
+              @"malformed multiple terminal dots are not normalized into a trusted domain");
+        Check([detector siteKindForURL:nil] == TBSiteKindUnknown,
+              @"missing URL safely resolves to the unknown site profile");
 
 
         NSString *suiteName = [NSString stringWithFormat:@"TWINBrowserBookmarkTests.%@", [NSUUID UUID].UUIDString];
