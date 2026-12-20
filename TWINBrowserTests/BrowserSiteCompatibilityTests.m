@@ -2,6 +2,20 @@
 #import "../TWINBrowser/BrowserSiteCompatibility.h"
 
 @interface BrowserSiteCompatibilityTests : XCTestCase
+- (void)testTwitchSubdomainsAreIdentifiedWithoutMatchingLookalikeDomains {
+    NSURL *twitchURL = [NSURL URLWithString:@"https://clips.twitch.tv/example"];
+    NSURL *lookalikeURL = [NSURL URLWithString:@"https://twitch.tv.example.org/"];
+
+    XCTAssertEqual([BrowserSiteCompatibility siteKindForURL:twitchURL], BrowserSiteKindTwitch);
+    XCTAssertEqual([BrowserSiteCompatibility siteKindForURL:lookalikeURL], BrowserSiteKindOther);
+}
+
+- (void)testTwitchClassificationIsCaseInsensitive {
+    NSURL *URL = [NSURL URLWithString:@"https://WWW.TWITCH.TV/examplechannel"];
+
+    XCTAssertEqual([BrowserSiteCompatibility siteKindForURL:URL], BrowserSiteKindTwitch);
+}
+
 @end
 
 @implementation BrowserSiteCompatibilityTests
