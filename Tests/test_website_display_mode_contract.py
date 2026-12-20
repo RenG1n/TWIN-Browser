@@ -29,7 +29,7 @@ class WebsiteDisplayModeContractTests(unittest.TestCase):
         self.assertIn("TBWebsitePreferencesMaximumHosts = 100", STORE)
         self.assertIn("character >= 'a' && character <= 'z'", STORE)
         self.assertIn("label.length > 63", STORE)
-        self.assertIn("containsString:@\"..\";", STORE)
+        self.assertIn('containsString:@".."', STORE)
 
     def test_store_is_compiled_into_the_ios_app(self):
         self.assertIn("TBWebsitePreferencesStore.m", PROJECT)
