@@ -88,20 +88,22 @@ static NSUInteger const TWINMaximumBookmarkItems = 100;
     if (safeURL.length == 0) return;
 
     NSMutableArray *items = [[self itemsForKey:TWINHistoryDefaultsKey] mutableCopy];
-    NSDictionary *first = items.firstObject;
-    if ([first[@"url"] isEqualToString:safeURL]) {
-        NSMutableDictionary *updated = [first mutableCopy];
-        updated[@"title"] = [self normalizedTitle:title fallback:safeURL];
-        updated[@"visitedAt"] = [NSDate date];
-        [items replaceObjectAtIndex:0 withObject:updated];
-    } else {
-        NSDictionary *entry = @{
-            @"url": safeURL,
-            @"title": [self normalizedTitle:title fallback:safeURL],
-            @"visitedAt": [NSDate date]
-        };
-        [items insertObject:entry atIndex:0];
+
+    // A revisit should update the existing history row and move it to the top,
+    // rather than leaving multiple stale entries for the same URL.
+    NSUInteger existingIndex = [items indexOfObjectPassingTest:^BOOL(NSDictionary *item, NSUInteger idx, BOOL *stop) {
+        return [item[@"url"] isEqualToString:safeURL];
+    }];
+    if (existingIndex != NSNotFound) {
+        [items removeObjectAtIndex:existingIndex];
     }
+
+    NSDictionary *entry = @{
+        @"url": safeURL,
+        @"title": [self normalizedTitle:title fallback:safeURL],
+        @"visitedAt": [NSDate date]
+    };
+    [items insertObject:entry atIndex:0];
 
     if (items.count > TWINMaximumHistoryItems) {
         [items removeObjectsInRange:NSMakeRange(TWINMaximumHistoryItems, items.count - TWINMaximumHistoryItems)];

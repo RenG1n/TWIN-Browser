@@ -63,6 +63,21 @@
     XCTAssertEqualObjects(items[1][@"url"], @"https://example.com/first");
 }
 
+- (void)testRevisitingOlderHistoryEntryMovesItToTopWithoutDuplicating {
+    BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
+    [store recordVisitToURL:@"https://example.com/first" title:@"First"];
+    [store recordVisitToURL:@"https://example.com/second" title:@"Second"];
+    [store recordVisitToURL:@"https://example.com/third" title:@"Third"];
+    [store recordVisitToURL:@"https://example.com/first" title:@"First updated"];
+
+    NSArray *items = store.historyItems;
+    XCTAssertEqual(items.count, 3);
+    XCTAssertEqualObjects(items[0][@"url"], @"https://example.com/first");
+    XCTAssertEqualObjects(items[0][@"title"], @"First updated");
+    XCTAssertEqualObjects(items[1][@"url"], @"https://example.com/third");
+    XCTAssertEqualObjects(items[2][@"url"], @"https://example.com/second");
+}
+
 - (void)testBookmarkForSameURLIsUpdatedInsteadOfDuplicated {
     BrowserLibraryStore *store = [BrowserLibraryStore sharedStore];
     XCTAssertTrue([store addBookmarkURL:@"https://example.com" title:@"Example"]);
