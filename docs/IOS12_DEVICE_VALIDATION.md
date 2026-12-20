@@ -61,7 +61,9 @@ If Safari also fails, classify the result as a possible site, network, TLS, or s
 - [ ] Open a test URL with a dummy `refresh_token` fragment parameter; confirm sharing is blocked.
 - [ ] Confirm ordinary non-sensitive query parameters and fragments remain shareable.
 - [ ] Follow a direct user-tapped GET link to a response type that WKWebView cannot display; confirm TWIN offers Download in TWIN and Open in Safari after explicit choice.
-- [ ] Follow a direct user-tapped GET link returning a normally renderable MIME type with `Content-Disposition: attachment`; confirm TWIN still offers the file-download flow.
+- [ ] Open ordinary pages whose responses have no `Content-Disposition` header; confirm they load normally.
+- [ ] Follow a direct user-tapped GET link returning a normally renderable MIME type with `Content-Disposition: attachment`; confirm TWIN offers the file-download flow.
+- [ ] Test `Content-Disposition: inline; filename="attachment.txt"`; confirm the filename does not trigger attachment handling.
 - [ ] Download a public file below 25 MB; confirm the share sheet opens with the correct filename and that Save to Files can consume the file.
 - [ ] Try a file over 25 MB and confirm the download is canceled with a clear message.
 - [ ] Test a redirect chain with five safe redirects and then one with more than five redirects; confirm the latter is blocked.
