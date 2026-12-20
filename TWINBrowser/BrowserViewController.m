@@ -136,11 +136,22 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
 }
 
 
-- (WKWebView *)createWebView {
-    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+- (void)configureWebViewConfiguration:(WKWebViewConfiguration *)configuration {
     configuration.websiteDataStore = [WKWebsiteDataStore defaultDataStore];
     configuration.allowsInlineMediaPlayback = YES;
     configuration.mediaPlaybackRequiresUserAction = YES;
+    if (@available(iOS 13.0, *)) {
+        configuration.defaultWebpagePreferences.preferredContentMode = WKContentModeMobile;
+    }
+
+    NSString *viewportScript = @"(function(){if(!document.querySelector('meta[name=\\\"viewport\\\"]')){var v=document.createElement('meta');v.name='viewport';v.content='width=device-width, initial-scale=1';(document.head||document.documentElement).appendChild(v);}})();";
+    WKUserScript *responsiveScript = [[WKUserScript alloc] initWithSource:viewportScript injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];
+    [configuration.userContentController addUserScript:responsiveScript];
+}
+
+- (WKWebView *)createWebView {
+    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+    [self configureWebViewConfiguration:configuration];
     WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
     webView.allowsBackForwardNavigationGestures = YES;
     webView.allowsAirPlayForMediaPlayback = YES;
@@ -415,6 +426,28 @@ static void *TWINEstimatedProgressContext = &TWINEstimatedProgressContext;
         return;
     }
     [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+}
+
+- (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    NSURL *URL = navigationAction.request.URL;
+    NSString *scheme = URL.scheme.lowercaseString;
+    if ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]) {
+        decisionHandler(WKNavigationActionPolicyAllow);
+        return;
+    }
+
+    NSSet<NSString *> *externalSchemes = [NSSet setWithArray:@[@"tel", @"mailto", @"sms", @"facetime"]];
+    if ([externalSchemes containsObject:scheme]) {
+        decisionHandler(WKNavigationActionPolicyCancel);
+        if (@available(iOS 10.0, *)) {
+            [UIApplication.sharedApplication openURL:URL options:@{} completionHandler:nil];
+        } else {
+            [UIApplication.sharedApplication openURL:URL];
+        }
+        return;
+    }
+
+    decisionHandler(WKNavigationActionPolicyCancel);
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
