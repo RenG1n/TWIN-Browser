@@ -4,6 +4,7 @@
 #import "TBBookmarkStore.h"
 #import "TBHistoryStore.h"
 #import "TBWebsitePreferencesStore.h"
+#import "TBBrowserTabStore.h"
 
 @interface TBBrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
@@ -21,6 +22,9 @@
 @property (nonatomic, strong) TBBookmarkStore *bookmarkStore;
 @property (nonatomic, strong) TBHistoryStore *historyStore;
 @property (nonatomic, strong) TBWebsitePreferencesStore *websitePreferencesStore;
+@property (nonatomic, strong) TBBrowserTabStore *normalTabStore;
+@property (nonatomic, strong, nullable) TBBrowserTabStore *privateTabStore;
+@property (nonatomic, strong) UIButton *tabsButton;
 @property (nonatomic, assign) BOOL observingProgress;
 @property (nonatomic, strong) NSURL *recoveryAttemptedURL;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
@@ -42,6 +46,15 @@
 - (void)installWebView:(WKWebView *)webView;
 - (void)confirmPrivateBrowsingToggleTapped;
 - (void)applyPrivateBrowsingMode:(BOOL)enabled;
+- (TBBrowserTabStore *)activeTabStore;
+- (void)replaceActiveWebView;
+- (void)updateTabsButton;
+- (void)saveCurrentTabSnapshot;
+- (void)showTabsTapped;
+- (void)createNewTabTapped;
+- (void)switchToTabIdentifier:(NSString *)identifier;
+- (void)closeCurrentTabTapped;
+- (void)loadSelectedTab;
 @end
 
 @implementation TBBrowserViewController
@@ -56,6 +69,7 @@
     self.bookmarkStore = [[TBBookmarkStore alloc] init];
     self.historyStore = [[TBHistoryStore alloc] init];
     self.websitePreferencesStore = [[TBWebsitePreferencesStore alloc] init];
+    self.normalTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:[NSUserDefaults standardUserDefaults] allowsSensitiveURLs:NO];
     self.applicationInBackground = UIApplication.sharedApplication.applicationState == UIApplicationStateBackground;
     NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
     [notificationCenter addObserver:self selector:@selector(applicationDidEnterBackground:) name:UIApplicationDidEnterBackgroundNotification object:nil];
@@ -146,9 +160,14 @@
     self.privacyButton = [self toolbarButton:@"⋯" action:@selector(showPrivacyOptionsTapped)];
     self.privacyButton.accessibilityLabel = @"Browser menu";
     self.privacyButton.accessibilityHint = @"Opens bookmarks and privacy options.";
+    self.tabsButton = [self toolbarButton:@"▢1" action:@selector(showTabsTapped)];
+    self.tabsButton.titleLabel.font = [UIFont systemFontOfSize:15.0 weight:UIFontWeightSemibold];
+    self.tabsButton.accessibilityLabel = @"Tabs";
+    self.tabsButton.accessibilityHint = @"Shows open tabs and lets you create, switch, or close a tab.";
     [toolbar addSubview:self.backButton];
     [toolbar addSubview:self.forwardButton];
     [toolbar addSubview:self.privacyButton];
+    [toolbar addSubview:self.tabsButton];
     [toolbar addSubview:self.diagnosticsButton];
     [toolbar addSubview:self.reloadButton];
 
@@ -182,11 +201,13 @@
         [toolbar.heightAnchor constraintEqualToConstant:48],
         [self.backButton.leadingAnchor constraintEqualToAnchor:toolbar.leadingAnchor constant:20],
         [self.backButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
-        [self.forwardButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:-75],
+        [self.forwardButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:-96],
         [self.forwardButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
-        [self.privacyButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor],
+        [self.privacyButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:-36],
         [self.privacyButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
-        [self.diagnosticsButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:75],
+        [self.tabsButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:36],
+        [self.tabsButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
+        [self.diagnosticsButton.centerXAnchor constraintEqualToAnchor:toolbar.centerXAnchor constant:96],
         [self.diagnosticsButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
         [self.reloadButton.trailingAnchor constraintEqualToAnchor:toolbar.trailingAnchor constant:-20],
         [self.reloadButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
@@ -196,6 +217,7 @@
         [self.statusLabel.heightAnchor constraintEqualToConstant:14]
     ]];
     [self updateNavigationButtons];
+    [self updateTabsButton];
 }
 
 - (WKWebView *)newWebViewForPrivateMode:(BOOL)privateMode {
@@ -252,9 +274,24 @@
 - (void)applyPrivateBrowsingMode:(BOOL)enabled {
     if (self.privateBrowsingEnabled == enabled) return;
 
+    [self saveCurrentTabSnapshot];
     NSURL *currentURL = self.webView.URL;
-    BOOL canRestorePage = [self.addressParser isSupportedWebNavigationURL:currentURL];
     BOOL leavingPrivateBrowsing = self.privateBrowsingEnabled && !enabled;
+    if (enabled) {
+        self.privateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
+        [self.privateTabStore updateActiveTabWithTitle:(self.webView.title ?: @"Private Tab") URL:currentURL];
+    } else {
+        self.privateTabStore = nil;
+        NSString *normalActiveID = self.normalTabStore.activeTabIdentifier;
+        for (NSDictionary<NSString *, NSString *> *tab in [self.normalTabStore allTabs]) {
+            if ([tab[@"id"] isEqualToString:normalActiveID]) {
+                NSString *savedURL = tab[@"url"];
+                currentURL = savedURL.length ? [NSURL URLWithString:savedURL] : nil;
+                break;
+            }
+        }
+    }
+    BOOL canRestorePage = [self.addressParser isSupportedWebNavigationURL:currentURL];
     self.historySuppressedNavigation = nil;
 
     self.diagnosticsGeneration += 1;
@@ -266,22 +303,8 @@
     self.recoveryAttemptedURL = nil;
     self.memoryWarningSinceLastNavigation = NO;
 
-    WKWebView *oldWebView = self.webView;
-    [oldWebView stopLoading];
-    oldWebView.navigationDelegate = nil;
-    oldWebView.UIDelegate = nil;
-    [NSLayoutConstraint deactivateConstraints:self.webViewConstraints ?: @[]];
-    self.webViewConstraints = @[];
-    if (self.observingProgress) {
-        [oldWebView removeObserver:self forKeyPath:@"estimatedProgress"];
-        self.observingProgress = NO;
-    }
-    [oldWebView removeFromSuperview];
-    self.webView = nil;
-
     self.privateBrowsingEnabled = enabled;
-    self.webView = [self newWebViewForPrivateMode:enabled];
-    [self installWebView:self.webView];
+    [self replaceActiveWebView];
 
     self.statusLabel.text = enabled ? @"Private browsing started." : @"Private browsing ended.";
     self.statusLabel.accessibilityHint = enabled
@@ -289,10 +312,181 @@
         : @"The temporary private session has been discarded.";
 
     if (canRestorePage) {
+        self.addressField.text = currentURL.absoluteString;
+        [self applyWebsitePreferencesForURL:currentURL];
         [self.compatibilityManager prepareWebView:self.webView forURL:currentURL];
         WKNavigation *restorationNavigation = [self.webView loadRequest:[NSURLRequest requestWithURL:currentURL]];
-        if (leavingPrivateBrowsing) self.historySuppressedNavigation = restorationNavigation;
+        self.historySuppressedNavigation = restorationNavigation;
+    } else {
+        self.addressField.text = @"";
+        self.historySuppressedNavigation = [self.webView loadHTMLString:
+            @"<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'></head><body></body></html>"
+            baseURL:nil];
     }
+    [self updateTabsButton];
+    [self updateNavigationButtons];
+}
+
+
+- (TBBrowserTabStore *)activeTabStore {
+    if (self.privateBrowsingEnabled) {
+        if (!self.privateTabStore) {
+            self.privateTabStore = [[TBBrowserTabStore alloc] initWithUserDefaults:nil allowsSensitiveURLs:YES];
+        }
+        return self.privateTabStore;
+    }
+    return self.normalTabStore;
+}
+
+- (void)replaceActiveWebView {
+    WKWebView *oldWebView = self.webView;
+    if (oldWebView) {
+        [oldWebView stopLoading];
+        oldWebView.navigationDelegate = nil;
+        oldWebView.UIDelegate = nil;
+        [NSLayoutConstraint deactivateConstraints:self.webViewConstraints ?: @[]];
+        self.webViewConstraints = @[];
+        if (self.observingProgress) {
+            [oldWebView removeObserver:self forKeyPath:@"estimatedProgress"];
+            self.observingProgress = NO;
+        }
+        [oldWebView removeFromSuperview];
+        self.webView = nil;
+        oldWebView = nil;
+    }
+    self.webView = [self newWebViewForPrivateMode:self.privateBrowsingEnabled];
+    [self installWebView:self.webView];
+}
+
+- (void)updateTabsButton {
+    NSUInteger count = [self.activeTabStore allTabs].count;
+    [self.tabsButton setTitle:[NSString stringWithFormat:@"▢%lu", (unsigned long)count]
+                     forState:UIControlStateNormal];
+    self.tabsButton.accessibilityLabel = [NSString stringWithFormat:@"Tabs, %lu open", (unsigned long)count];
+    self.tabsButton.accessibilityHint = count >= TBBrowserTabStore.maximumTabCount
+        ? @"The five-tab limit is reached. Open the tab list to switch or close a tab."
+        : @"Open the tab list to switch tabs or create a new tab.";
+}
+
+- (void)saveCurrentTabSnapshot {
+    if (!self.webView || !self.activeTabStore) return;
+    NSURL *url = self.webView.URL;
+    if ([self.addressParser isSupportedWebNavigationURL:url]) {
+        [self.activeTabStore updateActiveTabWithTitle:(self.webView.title ?: @"Loading…") URL:url];
+    } else {
+        [self.activeTabStore updateActiveTabWithTitle:@"New Tab" URL:nil];
+    }
+    [self updateTabsButton];
+}
+
+- (void)showTabsTapped {
+    [self saveCurrentTabSnapshot];
+    TBBrowserTabStore *store = self.activeTabStore;
+    NSArray<NSDictionary<NSString *, NSString *> *> *tabs = [store allTabs];
+    NSString *activeID = store.activeTabIdentifier;
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:@"Tabs"
+                                                                  message:[NSString stringWithFormat:@"%lu of %lu tabs. Only the selected tab keeps a live web view to reduce memory use.", (unsigned long)tabs.count, (unsigned long)TBBrowserTabStore.maximumTabCount]
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    if (tabs.count < TBBrowserTabStore.maximumTabCount) {
+        [menu addAction:[UIAlertAction actionWithTitle:@"＋ New Tab"
+                                                  style:UIAlertActionStyleDefault
+                                                handler:^(UIAlertAction *action) {
+            [weakSelf createNewTabTapped];
+        }]];
+    }
+    NSUInteger tabNumber = 0;
+    for (NSDictionary<NSString *, NSString *> *tab in tabs) {
+        tabNumber += 1;
+        NSString *identifier = tab[@"id"];
+        NSString *title = tab[@"title"].length ? tab[@"title"] : @"New Tab";
+        NSString *prefix = [identifier isEqualToString:activeID] ? @"✓ " : @"";
+        NSString *actionTitle = [NSString stringWithFormat:@"%@%lu. %@", prefix, (unsigned long)tabNumber, title];
+        [menu addAction:[UIAlertAction actionWithTitle:actionTitle
+                                                  style:UIAlertActionStyleDefault
+                                                handler:^(UIAlertAction *action) {
+            [weakSelf switchToTabIdentifier:identifier];
+        }]];
+    }
+    [menu addAction:[UIAlertAction actionWithTitle:@"Close Current Tab"
+                                              style:UIAlertActionStyleDestructive
+                                            handler:^(UIAlertAction *action) {
+        [weakSelf closeCurrentTabTapped];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:@"Done" style:UIAlertActionStyleCancel handler:nil]];
+    if (menu.popoverPresentationController) {
+        menu.popoverPresentationController.sourceView = self.tabsButton;
+        menu.popoverPresentationController.sourceRect = self.tabsButton.bounds;
+    }
+    [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)createNewTabTapped {
+    [self saveCurrentTabSnapshot];
+    NSString *identifier = [self.activeTabStore createTab];
+    if (!identifier) {
+        self.statusLabel.text = @"The maximum of five tabs is open.";
+        [self updateTabsButton];
+        return;
+    }
+    [self loadSelectedTab];
+}
+
+- (void)switchToTabIdentifier:(NSString *)identifier {
+    [self saveCurrentTabSnapshot];
+    if (![self.activeTabStore selectTabWithIdentifier:identifier]) return;
+    [self loadSelectedTab];
+}
+
+- (void)closeCurrentTabTapped {
+    [self saveCurrentTabSnapshot];
+    NSString *identifier = self.activeTabStore.activeTabIdentifier;
+    if (![self.activeTabStore closeTabWithIdentifier:identifier]) return;
+    [self loadSelectedTab];
+}
+
+- (void)loadSelectedTab {
+    NSString *identifier = self.activeTabStore.activeTabIdentifier;
+    NSDictionary<NSString *, NSString *> *selectedTab = nil;
+    for (NSDictionary<NSString *, NSString *> *tab in [self.activeTabStore allTabs]) {
+        if ([tab[@"id"] isEqualToString:identifier]) {
+            selectedTab = tab;
+            break;
+        }
+    }
+    if (!selectedTab) return;
+
+    self.pendingSafeUnsupportedResponseHandoff = NO;
+    self.pendingWebContentRecovery = NO;
+    self.recoveryAttemptedURL = nil;
+    self.memoryWarningSinceLastNavigation = NO;
+    self.diagnosticsGeneration += 1;
+    self.diagnosticsInProgress = NO;
+    self.diagnosticsButton.enabled = YES;
+    self.latestCapabilityReport = nil;
+    self.latestDiagnosticsURL = nil;
+    self.historySuppressedNavigation = nil;
+    [self replaceActiveWebView];
+
+    NSString *urlString = selectedTab[@"url"];
+    NSURL *url = urlString.length ? [NSURL URLWithString:urlString] : nil;
+    BOOL canLoadURL = [self.addressParser isSupportedWebNavigationURL:url];
+    if (canLoadURL && !self.privateBrowsingEnabled) {
+        canLoadURL = [self.addressParser isSafeToShareURL:url];
+    }
+    if (canLoadURL) {
+        self.addressField.text = url.absoluteString;
+        [self applyWebsitePreferencesForURL:url];
+        [self.compatibilityManager prepareWebView:self.webView forURL:url];
+        self.historySuppressedNavigation = [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+    } else {
+        self.addressField.text = @"";
+        self.statusLabel.text = self.privateBrowsingEnabled ? @"Private · New Tab" : @"New Tab";
+        self.historySuppressedNavigation = [self.webView loadHTMLString:
+            @"<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'></head><body></body></html>"
+            baseURL:nil];
+    }
+    [self updateTabsButton];
     [self updateNavigationButtons];
 }
 
@@ -528,9 +722,18 @@
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     if (webView != self.webView) return;
     self.pendingSafeUnsupportedResponseHandoff = NO;
-    self.addressField.text = webView.URL.absoluteString;
+    BOOL isWebPage = [self.addressParser isSupportedWebNavigationURL:webView.URL];
+    self.addressField.text = isWebPage ? webView.URL.absoluteString : @"";
     if (self.recoveryAttemptedURL && ![self.recoveryAttemptedURL isEqual:webView.URL]) {
         self.recoveryAttemptedURL = nil;
+    }
+    if (!isWebPage) {
+        [self.activeTabStore updateActiveTabWithTitle:@"New Tab" URL:nil];
+        self.statusLabel.text = self.privateBrowsingEnabled ? @"Private · New Tab" : @"New Tab";
+        self.progressView.hidden = YES;
+        [self updateTabsButton];
+        [self updateNavigationButtons];
+        return;
     }
     TBCompatibilityProfile *profile = [self.compatibilityManager profileForURL:webView.URL];
     NSString *pageTitle = webView.title.length ? webView.title : @"Loaded";
@@ -540,6 +743,8 @@
         [self.historyStore recordTitle:pageTitle URL:webView.URL];
     }
     [self applySavedTextScaleToWebView:webView];
+    [self.activeTabStore updateActiveTabWithTitle:pageTitle URL:webView.URL];
+    [self updateTabsButton];
     self.statusLabel.text = self.privateBrowsingEnabled
         ? [NSString stringWithFormat:@"Private · %@ · %@", pageTitle, profile.siteName]
         : [NSString stringWithFormat:@"%@ · %@", pageTitle, profile.siteName];
