@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #import <Foundation/Foundation.h>
 #import "TBAddressParser.h"
+#import "TBSiteDetector.h"
 
 static void Check(BOOL condition, NSString *name) {
     if (!condition) {
@@ -75,7 +76,25 @@ int main(void) {
         url = Parse(parser, controlInput, @"Google", &kind);
         Check(url == nil && kind == TBAddressInputKindInvalid, @"control characters are rejected");
 
-        NSLog(@"All address parser smoke tests passed.");
+        TBSiteDetector *detector = [[TBSiteDetector alloc] init];
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://www.google.co.uk/search?q=test"]] == TBSiteKindGoogle,
+              @"Google country domain is detected");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://mail.google.com"]] == TBSiteKindGoogle,
+              @"Google subdomain is detected");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://yandex.kz"]] == TBSiteKindYandex,
+              @"Yandex regional domain is detected");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://music.youtube.com"]] == TBSiteKindYouTube,
+              @"YouTube subdomain is detected");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://www.youtube-nocookie.com/embed/example"]] == TBSiteKindYouTube,
+              @"YouTube privacy-enhanced domain is detected");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://player.twitch.tv"]] == TBSiteKindTwitch,
+              @"Twitch player subdomain is detected");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://google.com.attacker.invalid"]] == TBSiteKindUnknown,
+              @"lookalike suffix domain is not misclassified");
+        Check([detector siteKindForURL:[NSURL URLWithString:@"https://notgoogle.com"]] == TBSiteKindUnknown,
+              @"unrelated lookalike domain is not misclassified");
+
+        NSLog(@"All address parser and site detector smoke tests passed.");
     }
     return 0;
 }
