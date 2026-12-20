@@ -935,6 +935,14 @@
         }]];
 
     }
+    if (!self.privateBrowsingEnabled && self.fileDownloadManager.isDownloading) {
+        [menu addAction:[UIAlertAction actionWithTitle:@"Cancel file download"
+                                                 style:UIAlertActionStyleDestructive
+                                               handler:^(UIAlertAction *action) {
+            [weakSelf.fileDownloadManager cancelCurrentDownload];
+            weakSelf.statusLabel.text = @"Canceling file download…";
+        }]];
+    }
     if (currentHost.length > 0) {
         [menu addAction:[UIAlertAction actionWithTitle:@"Clear data for this website…"
                                                  style:UIAlertActionStyleDestructive
