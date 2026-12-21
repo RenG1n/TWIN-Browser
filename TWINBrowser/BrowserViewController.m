@@ -14,6 +14,8 @@
 
 @implementation BrowserViewController
 
+// First compatibility baseline: preserve the iOS system WebKit runtime.
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor colorWithRed:0.965 green:0.965 blue:0.98 alpha:1.0];
