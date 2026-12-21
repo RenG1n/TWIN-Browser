@@ -136,7 +136,7 @@
         NSString *encoded = [trimmed stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet];
         NSString *search = [NSString stringWithFormat:@"https://www.google.com/search?q=%@", encoded ?: @""];
         NSURL *searchURL = [NSURL URLWithString:search];
-        if (searchURL) [self.webView loadRequest:[NSURLRequest requestWithURL:searchURL timeoutInterval:30.0]];
+        if (searchURL) [self.webView loadRequest:[NSURLRequest requestWithURL:searchURL cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:30.0]];
     }
     [self.addressField resignFirstResponder];
 }
@@ -197,7 +197,7 @@
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
     NSURL *url = webView.URL;
-    if (url) [webView loadRequest:[NSURLRequest requestWithURL:url timeoutInterval:30.0]];
+    if (url) [webView loadRequest:[NSURLRequest requestWithURL:url cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:30.0]];
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context {
