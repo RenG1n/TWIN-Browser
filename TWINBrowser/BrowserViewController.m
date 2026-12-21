@@ -8,7 +8,7 @@
 @property (nonatomic, strong) UIButton *forwardButton;
 @property (nonatomic, strong) UIButton *reloadButton;
 @property (nonatomic, strong) UIButton *stopButton;
-@property (nonatomic, strong) id progressObservation;
+@property (nonatomic, assign) BOOL observingProgress;
 @end
 
 @implementation BrowserViewController
@@ -36,16 +36,16 @@
         [self.webView.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor]
     ]];
 
-    __weak typeof(self) weakSelf = self;
-    self.progressObservation = [self.webView observeValueForKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew context:NULL];
+    [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew context:NULL];
+    self.observingProgress = YES;
     [self loadAddressOrSearch:@"https://www.google.com"];
     [self updateNavigationButtons];
-    (void)weakSelf;
 }
 
 - (void)dealloc {
-    if (self.progressObservation) {
+    if (self.observingProgress) {
         @try { [self.webView removeObserver:self forKeyPath:@"estimatedProgress"]; } @catch (NSException *exception) {}
+        self.observingProgress = NO;
     }
 }
 
