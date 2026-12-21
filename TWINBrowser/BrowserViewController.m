@@ -8,6 +8,7 @@
 @property (nonatomic, strong) UIButton *forwardButton;
 @property (nonatomic, strong) UIButton *reloadButton;
 @property (nonatomic, strong) UIButton *stopButton;
+@property (nonatomic, strong) UIView *bottomToolbar;
 @property (nonatomic, assign) BOOL observingProgress;
 @end
 
@@ -33,7 +34,7 @@
         [self.webView.topAnchor constraintEqualToAnchor:self.progressView.bottomAnchor],
         [self.webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [self.webView.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor]
+        [self.webView.bottomAnchor constraintEqualToAnchor:self.bottomToolbar.topAnchor]
     ]];
 
     [self.webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew context:NULL];
@@ -70,17 +71,17 @@
     self.progressView.trackTintColor = UIColor.clearColor;
     [self.view addSubview:self.progressView];
 
-    UIView *toolbar = [[UIView alloc] initWithFrame:CGRectZero];
-    toolbar.translatesAutoresizingMaskIntoConstraints = NO;
-    toolbar.backgroundColor = UIColor.whiteColor;
-    [self.view addSubview:toolbar];
+    self.bottomToolbar = [[UIView alloc] initWithFrame:CGRectZero];
+    self.bottomToolbar.translatesAutoresizingMaskIntoConstraints = NO;
+    self.bottomToolbar.backgroundColor = UIColor.whiteColor;
+    [self.view addSubview:self.bottomToolbar];
 
     self.backButton = [self buttonWithTitle:@"‹" action:@selector(goBack)];
     self.forwardButton = [self buttonWithTitle:@"›" action:@selector(goForward)];
     self.reloadButton = [self buttonWithTitle:@"↻" action:@selector(reloadPage)];
     self.stopButton = [self buttonWithTitle:@"×" action:@selector(stopLoading)];
     for (UIButton *button in @[self.backButton, self.forwardButton, self.reloadButton, self.stopButton]) {
-        [toolbar addSubview:button];
+        [self.bottomToolbar addSubview:button];
     }
 
     [NSLayoutConstraint activateConstraints:@[
@@ -92,10 +93,10 @@
         [self.progressView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.progressView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [self.progressView.heightAnchor constraintEqualToConstant:2],
-        [toolbar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [toolbar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [toolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
-        [toolbar.heightAnchor constraintEqualToConstant:48],
+        [self.bottomToolbar.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.bottomToolbar.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.bottomToolbar.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
+        [self.bottomToolbar.heightAnchor constraintEqualToConstant:48],
         [self.backButton.leadingAnchor constraintEqualToAnchor:toolbar.leadingAnchor constant:18],
         [self.backButton.centerYAnchor constraintEqualToAnchor:toolbar.centerYAnchor],
         [self.forwardButton.leadingAnchor constraintEqualToAnchor:self.backButton.trailingAnchor constant:30],
