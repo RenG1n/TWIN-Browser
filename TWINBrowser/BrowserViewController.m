@@ -2,6 +2,8 @@
 
 @interface BrowserViewController ()
 @property (nonatomic, strong) UITextField *addressField;
+@property (nonatomic, strong) UIButton *searchEngineButton;
+@property (nonatomic, assign) BOOL usesYandexSearch;
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) UIProgressView *progressView;
 @property (nonatomic, strong) UIButton *backButton;
@@ -67,6 +69,15 @@
     self.addressField.delegate = self;
     [self.view addSubview:self.addressField];
 
+    self.searchEngineButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.searchEngineButton.translatesAutoresizingMaskIntoConstraints = NO;
+    self.searchEngineButton.titleLabel.font = [UIFont boldSystemFontOfSize:16.0];
+    self.searchEngineButton.tintColor = [UIColor colorWithRed:0.42 green:0.25 blue:0.78 alpha:1.0];
+    [self.searchEngineButton addTarget:self action:@selector(toggleSearchEngine) forControlEvents:UIControlEventTouchUpInside];
+    self.searchEngineButton.accessibilityLabel = @"Search engine";
+    [self.view addSubview:self.searchEngineButton];
+    [self updateSearchEngineButton];
+
     self.progressView = [[UIProgressView alloc] initWithProgressViewStyle:UIProgressViewStyleDefault];
     self.progressView.translatesAutoresizingMaskIntoConstraints = NO;
     self.progressView.progressTintColor = [UIColor colorWithRed:0.42 green:0.25 blue:0.78 alpha:1.0];
@@ -89,7 +100,11 @@
     [NSLayoutConstraint activateConstraints:@[
         [self.addressField.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
         [self.addressField.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
-        [self.addressField.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [self.addressField.trailingAnchor constraintEqualToAnchor:self.searchEngineButton.leadingAnchor constant:-6],
+        [self.searchEngineButton.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [self.searchEngineButton.centerYAnchor constraintEqualToAnchor:self.addressField.centerYAnchor],
+        [self.searchEngineButton.widthAnchor constraintEqualToConstant:34],
+        [self.searchEngineButton.heightAnchor constraintEqualToConstant:38],
         [self.addressField.heightAnchor constraintEqualToConstant:38],
         [self.progressView.topAnchor constraintEqualToAnchor:self.addressField.bottomAnchor constant:7],
         [self.progressView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
@@ -119,6 +134,16 @@
     return button;
 }
 
+- (void)updateSearchEngineButton {
+    [self.searchEngineButton setTitle:(self.usesYandexSearch ? @"Я" : @"G") forState:UIControlStateNormal];
+    self.searchEngineButton.accessibilityValue = self.usesYandexSearch ? @"Yandex" : @"Google";
+}
+
+- (void)toggleSearchEngine {
+    self.usesYandexSearch = !self.usesYandexSearch;
+    [self updateSearchEngineButton];
+}
+
 - (void)loadAddressOrSearch:(NSString *)input {
     NSString *trimmed = [input stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (trimmed.length == 0) return;
@@ -134,7 +159,9 @@
         [self.webView loadRequest:[NSURLRequest requestWithURL:url cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:30.0]];
     } else {
         NSString *encoded = [trimmed stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet];
-        NSString *search = [NSString stringWithFormat:@"https://www.google.com/search?q=%@", encoded ?: @""];
+        NSString *search = self.usesYandexSearch
+            ? [NSString stringWithFormat:@"https://yandex.com/search/?text=%@", encoded ?: @""]
+            : [NSString stringWithFormat:@"https://www.google.com/search?q=%@", encoded ?: @""];
         NSURL *searchURL = [NSURL URLWithString:search];
         if (searchURL) [self.webView loadRequest:[NSURLRequest requestWithURL:searchURL cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:30.0]];
     }
