@@ -4,6 +4,7 @@
 @property (nonatomic, strong) UITextField *addressField;
 @property (nonatomic, strong) UIButton *searchEngineButton;
 @property (nonatomic, assign) BOOL usesYandexSearch;
+@property (nonatomic, assign) BOOL didRecoverFromProcessTermination;
 @property (nonatomic, strong) WKWebView *webView;
 @property (nonatomic, strong) UIProgressView *progressView;
 @property (nonatomic, strong) UIButton *backButton;
@@ -158,7 +159,8 @@
     if (url && url.host.length > 0 && ([url.scheme.lowercaseString isEqualToString:@"http"] || [url.scheme.lowercaseString isEqualToString:@"https"])) {
         [self.webView loadRequest:[NSURLRequest requestWithURL:url cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:30.0]];
     } else {
-        NSString *encoded = [trimmed stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet];
+        NSCharacterSet *queryCharacters = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~"];
+        NSString *encoded = [trimmed stringByAddingPercentEncodingWithAllowedCharacters:queryCharacters];
         NSString *search = self.usesYandexSearch
             ? [NSString stringWithFormat:@"https://yandex.com/search/?text=%@", encoded ?: @""]
             : [NSString stringWithFormat:@"https://www.google.com/search?q=%@", encoded ?: @""];
@@ -197,6 +199,7 @@
 }
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
+    self.didRecoverFromProcessTermination = NO;
     self.addressField.text = webView.URL.absoluteString;
     [self.progressView setProgress:1.0 animated:YES];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -224,7 +227,15 @@
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
     NSURL *url = webView.URL;
-    if (url) [webView loadRequest:[NSURLRequest requestWithURL:url cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:30.0]];
+    if (url && !self.didRecoverFromProcessTermination) {
+        self.didRecoverFromProcessTermination = YES;
+        [webView loadRequest:[NSURLRequest requestWithURL:url cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:30.0]];
+        return;
+    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Страница завершила работу" message:@"WebKit остановил содержимое страницы. Попробуйте перезагрузить её." preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Перезагрузить" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { self.didRecoverFromProcessTermination = NO; [webView reload]; }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Закрыть" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey,id> *)change context:(void *)context {
