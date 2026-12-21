@@ -1,43 +1,53 @@
-# ADR: Twitch playback backend for iOS 12
+# ADR: Twitch playback and MobileVLCKit on iOS 12
 
-- Status: Proposed; implementation blocked until the application source/Xcode project is available.
+- Status: Superseded for Twitch playback; MobileVLCKit is not an approved Twitch backend without prior written permission from Twitch.
 - Date: 2026-12-21
 
 ## Decision
 
-Evaluate MobileVLCKit as the dedicated playback backend for Twitch streams on iOS 12.5.8, behind a TWIN media-player abstraction. Do not use AVPlayer in the Twitch playback path once MobileVLCKit passes device tests.
+Do not integrate MobileVLCKit to play Twitch live streams or VODs unless Twitch first grants explicit written permission for a third-party player.
 
-Keep the browser's ordinary web rendering independent from this native playback module. Do not replace WKWebView or the TWIN Engine.
+Twitch's Developer Services Agreement requires Twitch video content to use Twitch's embeddable player and prohibits displaying that content through another player or system without prior written permission. This requirement takes precedence over the technical possibility of decoding an HLS stream.
 
-## Why MobileVLCKit
+Official references:
+- https://legal.twitch.com/legal/developer-agreement
+- https://dev.twitch.tv/docs/embed/
+- https://dev.twitch.tv/docs/embed/video-and-clips/
 
-VideoLAN describes VLCKit as a libVLC-based multimedia engine intended for media that may not be handled by QuickTime/AVFoundation and documents MobileVLCKit support from iOS 8.4 for the documented release line. This makes it a plausible iOS 12 candidate, not a guarantee of Twitch compatibility.
+## Correct Twitch playback path
 
-References:
-- https://www.videolan.org/projects/vlckit/
-- https://github.com/videolan/vlckit
+For Twitch video, TWIN must use:
+1. Twitch's official JavaScript Embed API, with the required parent domain and embed dimensions; or
+2. Twitch's official direct iframe embed as a fallback.
 
-## Required compatibility gate
+Do not scrape private playback endpoints, reverse-engineer undocumented GraphQL calls, extract signed HLS URLs, or route Twitch media into AVPlayer/MobileVLCKit.
 
-Before adopting a binary or building the dependency:
-1. Pin an exact MobileVLCKit version known to build with the project's Xcode/toolchain.
-2. Verify its actual minimum iOS version, ARM64 device slice, and simulator/device architectures from the selected artifact.
-3. Review LGPLv2.1-or-later obligations and distribution implications; record exact version and notices in THIRD_PARTY_NOTICES.md.
-4. Test on a physical iPhone 6 running iOS 12.5.8.
+The public Twitch Helix API supplies stream and VOD metadata; it is not a documented source of supported direct HLS playback URLs for third-party players.
 
-## Twitch-specific test plan
+## Existing TWIN Engine boundary
 
-- Obtain the stream through a supported Twitch playback flow; do not assume Helix returns media URLs.
-- Never hardcode, publish, or log OAuth tokens, cookies, signed playback URLs, or authorization headers.
-- Test the actual Twitch HLS master/media playlist, segment container, codecs, encryption/key method, redirects, TLS negotiation, and required request headers.
-- Confirm whether the selected libVLC build can decode the exact codecs and handle the playlist features used by Twitch.
-- Measure startup time, buffering, memory use, thermal load, and stability on iPhone 6.
-- Test live streams and VOD separately if both are required.
+The separate TWIN repository already contains a native AVFoundation playback engine for explicitly authorized non-Twitch HLS sources. Its source-routing layer rejects Twitch media/CDN hosts. Preserve this boundary.
 
-## Fallback and scope
+The browser's ordinary web rendering and TWIN Engine must remain separate from the official Twitch Embed path. Do not replace WKWebView or the TWIN Engine to solve Twitch compatibility.
 
-If MobileVLCKit passes the Twitch tests, use it for Twitch playback. AVPlayer may remain available for other app media paths until separately migrated; this avoids destabilizing unrelated playback. If VLC fails, use captured evidence to choose the next backend rather than adding multiple large media engines speculatively.
+## What to validate on iPhone 6 / iOS 12.5.8
 
-## Current implementation status
+- Hosted wrapper loads over HTTPS and supplies the correct Twitch parent domain.
+- Official Embed SDK reaches its READY state.
+- A user tap starts playback.
+- Both picture and audio play continuously for at least 60 seconds.
+- Pause/resume, rotation and fullscreen behave as supported by iOS 12 WebKit.
+- SDK failure and iframe fallback are reported distinctly; iframe document load alone is not playback success.
+- Memory use and WebKit process stability are acceptable on iPhone 6.
 
-No source code has been changed because the public TWIN-Browser repository currently contains only the initial repository setup and no Xcode project or application source. This ADR records the proposed engineering decision and its validation requirements; it is not an implemented or tested player.
+Twitch's current supported-browser guidance does not list the legacy iOS 12 Safari/WebKit as a supported browser. This does not prove that the official Embed cannot work, but it means compatibility must be established by physical-device testing and must not be promised in advance.
+
+## MobileVLCKit scope
+
+MobileVLCKit may be evaluated only for local, user-owned media or a separate HLS source for which the user has playback rights and the source licence permits third-party playback. Before adding it, pin an exact release and verify its deployment target, ARM64 slice, Xcode compatibility, memory footprint and LGPL obligations.
+
+It must not be used for Twitch content unless written permission is obtained from Twitch.
+
+## Implementation status
+
+This document records a corrected architecture decision. It does not claim that a player has been integrated or tested. The TWIN-Browser repository still needs its application source and Xcode project before a browser-side implementation can be built.
